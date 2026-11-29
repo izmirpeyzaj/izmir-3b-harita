@@ -92,7 +92,7 @@
       if (neresi) parca.push('Neresi?: ' + neresi + ' puan');
       if (marti) parca.push('Martı uçuşu: ' + Math.floor(marti / 60) + ':' + String(Math.floor(marti % 60)).padStart(2, '0'));
       if (kaptan) parca.push('Vapur kaptanı: ' + kaptan + ' puan');
-      if (vatman) parca.push('Tramvay vatmanı: ' + vatman + ' puan');
+      if (vatman) parca.push('Tramvay ve İZBAN: ' + vatman + ' puan');
       rekor.textContent = 'Oyun rekorları · ' + parca.join(' · ');
       panel.appendChild(rekor);
     }

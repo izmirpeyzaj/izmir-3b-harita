@@ -10,7 +10,7 @@ Kurulum ve derleme gerektirmez; `index.html` dosyasını açmak yeterlidir.
 - Bilgi kartında genişletilmiş açıklama, resmi web sitesi, yol tarifi ve en yakın metro, İZBAN, tramvay ve vapur durakları.
 - Gündüz, gün batımı ve gece modları; gece yanan pencereler.
 - Hareket eden vapurlar, tramvaylar, trenler, otobüsler ve arabalar.
-- Dört oyun: "Neresi?" bulmacası, martı uçuşu, vapur kaptanı ve tramvay vatmanı (Konak ve Karşıyaka tramvayları, gerçek durak sırasıyla).
+- Dört oyun: "Neresi?" bulmacası, martı uçuşu, vapur kaptanı ve raylı sürüş (Konak ve Karşıyaka tramvayları, İZBAN kuzey ve güney; gerçek durak sırasıyla, aktarma duraklarıyla).
 - Keşif defteri: gezilen yerler ve rozetler tarayıcıda saklanır.
 
 ## Çalıştırma

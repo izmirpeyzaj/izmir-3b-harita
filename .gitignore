@@ -4,3 +4,6 @@ ilceler.geojson
 .claude/
 __pycache__/
 *.pyc
+yedek-izmir.cloud-canli-*/
+# API anahtarı içerir; yalnızca bu bilgisayarda kalır, depoya girmez
+elevenlabs.txt
