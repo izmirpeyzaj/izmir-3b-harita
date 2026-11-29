@@ -915,8 +915,10 @@
   }
   function listeyiCiz() {
     liste.innerHTML = '';
-    const aranan = ara.value.trim().toLocaleLowerCase('tr');
-    const gorunen = yerler.filter((y) => y.grup.visible && (!aranan || (y.veri.ad + ' ' + y.veri.semt + ' ' + y.veri.ilce + ' ' + y.veri.ilgi.map((i) => IZ.ILGILER[i].ad).join(' ')).toLocaleLowerCase('tr').includes(aranan)));
+    // Aramada Türkçe harfler sadeleşir: "IZMIR", "izmir", "İzmir" ve "ızmır" aynı sonucu verir.
+    const sade = (s) => s.toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/̇/g, '').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/[âà]/g, 'a').replace(/[îì]/g, 'i').replace(/[ûù]/g, 'u').replace(/\s+/g, ' ');
+    const aranan = sade(ara.value.trim());
+    const gorunen = yerler.filter((y) => y.grup.visible && (!aranan || sade(y.veri.ad + ' ' + (y.veri.semt || '') + ' ' + y.veri.ilce + ' ' + y.veri.ilgi.map((i) => IZ.ILGILER[i].ad).join(' ')).includes(aranan)));
     if (!gorunen.length) {
       const li = document.createElement('li');
       li.className = 'bos';
