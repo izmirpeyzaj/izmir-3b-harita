@@ -85,13 +85,14 @@
     });
 
     // Oyun rekorları
-    const neresi = oku('neresi'), marti = oku('marti'), kaptan = oku('kaptan');
-    if (neresi || marti || kaptan) {
+    const neresi = oku('neresi'), marti = oku('marti'), kaptan = oku('kaptan'), vatman = oku('vatman');
+    if (neresi || marti || kaptan || vatman) {
       const rekor = el('p', 'defterNot');
       const parca = [];
       if (neresi) parca.push('Neresi?: ' + neresi + ' puan');
       if (marti) parca.push('Martı uçuşu: ' + Math.floor(marti / 60) + ':' + String(Math.floor(marti % 60)).padStart(2, '0'));
       if (kaptan) parca.push('Vapur kaptanı: ' + kaptan + ' puan');
+      if (vatman) parca.push('Tramvay vatmanı: ' + vatman + ' puan');
       rekor.textContent = 'Oyun rekorları · ' + parca.join(' · ');
       panel.appendChild(rekor);
     }

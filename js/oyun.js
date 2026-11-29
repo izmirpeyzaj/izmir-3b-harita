@@ -1,4 +1,4 @@
-// Oyunlar: "Neresi?" bulmacası ve martı uçuşu. Sahneye IZ.sahne üzerinden bağlanır.
+// Oyunlar: "Neresi?" bulmacası, martı uçuşu, vapur kaptanı ve tramvay vatmanı. Sahneye IZ.sahne üzerinden bağlanır.
 (function () {
   const THREE = window.THREE, IZ = window.IZ, S = IZ.sahne;
   if (!S) return;
@@ -43,11 +43,13 @@
     kutu.innerHTML = '<div class="oyunUst"><b>Oyunlar</b><span></span><button id="oyunCik" aria-label="Kapat">×</button></div>' +
       '<button class="oyunSecenek" id="oyunNeresi"><b>Neresi?</b><small>İpucunu okuyun, haritada doğru yapıya tıklayın. 10 soru.</small></button>' +
       '<button class="oyunSecenek" id="oyunMarti"><b>Martı uçuşu</b><small>Körfezin üstünde uçun, yapıların tepesindeki 20 simidi toplayın.</small></button>' +
-      '<button class="oyunSecenek" id="oyunKaptan"><b>Vapur kaptanı</b><small>Vapuru iskeleler arasında sürün, 3 dakikada en çok yolcuyu taşıyın.</small></button>';
+      '<button class="oyunSecenek" id="oyunKaptan"><b>Vapur kaptanı</b><small>Vapuru iskeleler arasında sürün, 3 dakikada en çok yolcuyu taşıyın.</small></button>' +
+      '<button class="oyunSecenek" id="oyunVatman"><b>Tramvay vatmanı</b><small>Konak ya da Karşıyaka tramvayını gerçek durak sırasıyla sürün; platformda durun, kırmızıda bekleyin.</small></button>';
     $('oyunCik').addEventListener('click', bitir);
     $('oyunNeresi').addEventListener('click', neresi);
     $('oyunMarti').addEventListener('click', marti);
     $('oyunKaptan').addEventListener('click', kaptan);
+    $('oyunVatman').addEventListener('click', vatman);
   }
   function sonEkrani(baslik, satirlar, tekrar) {
     S.tiklamaYakala = null;
@@ -493,6 +495,365 @@
     };
   }
 
+  // ---------- Tramvay vatmanı ----------
+  // Hatlar belediyenin açık verisindeki tramvay duraklarından, gerçek sıralarıyla kurulur. Ray parçaları
+  // açık veride kesik kesik olduğu için yol durak noktalarından geçer; iki durak arasına düşen ray
+  // noktaları da eklenir ki tramvay virajlarda gerçek hattı izlesin.
+  const HATLAR = [
+    { ad: 'Konak Tramvayı', renk: '#1aa3a3', duraklar: ['Halkapınar', 'Üniversite', 'Havagazı', 'Alsancak Stadyumu', 'Alsancak Gar', 'Atatürk Kapalı Spor Salonu', 'Hocazade Camii', 'Kültürpark', 'Gazi Bulvarı', 'Konak İskele', 'Karataş', 'Karantina', 'Köprü', 'Sadıkbey', 'Göztepe', 'Güzelyalı', 'Ahmet Adnan Saygun S.M.', 'Üçkuyular', 'Fahrettin Altay'] },
+    { ad: 'Karşıyaka Tramvayı', renk: '#e0703a', duraklar: ['Alaybey', 'Karşıyaka İskele', 'Nikah Sarayı', 'Yunuslar', 'Bostanlı İskele', 'Çarşı', 'Vilayet Evi', 'Selçuk Yaşar', 'Atakent', 'Bilim Müzesi', 'Mustafa Kemal Spor Salonu', 'Mavişehir', 'Çevreyolu', 'Ataşehir'] }
+  ];
+  const DURAK_ADI = { 'Ahmet Adnan Saygun S.M.': 'Ahmed Adnan Saygun Sanat Merkezi' };
+  function hatKur(hat, tersine) {
+    const C = IZ.COG;
+    const sade = (ad) => ad.replace(/ \([^)]*\)| Sağ Peron| Sol Peron/g, '');
+    const ist = (C.istasyonlar || []).filter((i) => i[0] === 'tramvay');
+    const duraklar = hat.duraklar.map((ad) => {
+      const i = ist.find((o) => sade(o[1]) === ad);
+      return i && { ad: DURAK_ADI[ad] || ad, x: i[2], y: i[3] };
+    }).filter(Boolean);
+    if (tersine) duraklar.reverse();
+    const ray = (C.yollar.tramvay || []).flat();
+    const noktalar = [];
+    duraklar.forEach((d, k) => {
+      noktalar.push([d.x, d.y]);
+      const e = duraklar[k + 1];
+      if (!e) return;
+      const dx = e.x - d.x, dy = e.y - d.y, L2 = dx * dx + dy * dy, L = Math.sqrt(L2);
+      ray.map((p) => {
+        const t = ((p[0] - d.x) * dx + (p[1] - d.y) * dy) / L2;
+        return { p, t, yan: Math.abs((p[0] - d.x) * dy - (p[1] - d.y) * dx) / L };
+      }).filter((o) => o.t > 0.08 && o.t < 0.92 && o.yan < Math.min(4, Math.max(1.5, L * 0.22)))
+        .sort((a, b) => a.t - b.t)
+        .forEach((o) => noktalar.push(o.p));
+    });
+    // Birbirine çok yakın noktaları (iki yönün rayları) tek noktada topla, yol zikzak yapmasın
+    const temiz = [];
+    noktalar.forEach((p) => {
+      const son = temiz[temiz.length - 1];
+      if (son && Math.hypot(p[0] - son[0], p[1] - son[1]) < 1.4) { son[0] = (son[0] + p[0]) / 2; son[1] = (son[1] + p[1]) / 2; } else temiz.push(p.slice());
+    });
+    // Durak noktaları ortalamayla kaymış olabilir: yoldaki en yakın örnekle eşlenir
+    const egri = new THREE.CatmullRomCurve3(temiz.map((p) => new THREE.Vector3(p[0], 0, -p[1])), false, 'centripetal');
+    const toplam = egri.getLength();
+    const N = Math.max(20, Math.ceil(toplam * 3));
+    const ornek = egri.getSpacedPoints(N);
+    const adim = toplam / N;
+    duraklar.forEach((d) => {
+      let en = 0, enU = Infinity;
+      ornek.forEach((p, i) => { const u = Math.hypot(p.x - d.x, p.z + d.y); if (u < enU) { enU = u; en = i; } });
+      d.s = en * adim;
+    });
+    // Sıra bozulmasın: her durak bir öncekinden ileride olmalı
+    for (let k = 1; k < duraklar.length; k++) duraklar[k].s = Math.max(duraklar[k].s, duraklar[k - 1].s + 1.5);
+    function yer(s) {
+      const f = Math.min(N, Math.max(0, s / adim)), i = Math.min(N - 1, Math.floor(f)), t = f - i;
+      const a = ornek[i], b = ornek[i + 1];
+      return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, yon: Math.atan2(b.z - a.z, b.x - a.x) };
+    }
+    return { ad: hat.ad, renk: hat.renk, duraklar, toplam, ornek, adim, yer };
+  }
+
+  function vatman() {
+    hazirla('oyun');
+    kutu.innerHTML = '<div class="oyunUst"><b>Tramvay vatmanı</b><span></span><button id="oyunCik" aria-label="Kapat">×</button></div>' +
+      '<p>Hangi hatta çalışacaksınız? Duraklar gerçek sırasıyla; her durakta platformda durun, kırmızı ışıkta bekleyin.</p>' +
+      HATLAR.map((h, i) => '<button class="oyunSecenek" data-hat="' + i + '"><b></b><small></small></button>').join('');
+    kutu.querySelectorAll('[data-hat]').forEach((b) => {
+      const h = HATLAR[+b.dataset.hat];
+      b.querySelector('b').textContent = h.ad;
+      b.querySelector('small').textContent = h.duraklar[0] + ' – ' + h.duraklar[h.duraklar.length - 1] + ' · ' + h.duraklar.length + ' durak (yön rastgele)';
+      b.addEventListener('click', () => vatmanSur(+b.dataset.hat));
+    });
+    $('oyunCik').addEventListener('click', bitir);
+    const tus = (e) => { if (e.key === 'Escape') bitir(); };
+    window.addEventListener('keydown', tus);
+    aktif = () => window.removeEventListener('keydown', tus);
+  }
+
+  function vatmanSur(hatNo) {
+    hazirla('ucus');
+    S.kameraSerbest = true;
+    S.controls.enabled = false;
+    const sahne = S.scene, kamera = S.camera;
+    const H = hatKur(HATLAR[hatNo], Math.random() < 0.5);
+    const D = H.duraklar;
+    const VMAX = 9; // birim/sn; göstergede ×6 km/sa
+    const eklenen = [];
+    const ekle = (n) => { sahne.add(n); eklenen.push(n); return n; };
+
+    // Ray yatağı: çimli tramvay yolu ve iki ray (şerit geometrisi)
+    function serit(ofs, gen, yuk, renk) {
+      const p = H.ornek, konum = [], idx = [];
+      p.forEach((a, i) => {
+        const b = p[Math.min(p.length - 1, i + 1)], o = p[Math.max(0, i - 1)];
+        let dx = b.x - o.x, dz = b.z - o.z;
+        const L = Math.hypot(dx, dz) || 1;
+        dx /= L; dz /= L;
+        const nx = -dz, nz = dx;
+        konum.push(a.x + nx * (ofs - gen / 2), yuk, a.z + nz * (ofs - gen / 2), a.x + nx * (ofs + gen / 2), yuk, a.z + nz * (ofs + gen / 2));
+        if (i) { const j = i * 2; idx.push(j - 2, j, j - 1, j - 1, j, j + 1); }
+      });
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(konum, 3));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: renk, flatShading: true, side: THREE.DoubleSide }));
+      m.receiveShadow = true;
+      return ekle(m);
+    }
+    serit(0, 1.5, 0.03, '#6f9a4f');
+    serit(-0.32, 0.08, 0.07, '#8a8f96');
+    serit(0.32, 0.08, 0.07, '#8a8f96');
+
+    // Durak platformları ve tabelaları
+    const platformMat = new THREE.MeshStandardMaterial({ color: '#d9d4c7', flatShading: true });
+    const tenteMat = new THREE.MeshStandardMaterial({ color: H.renk, flatShading: true });
+    D.forEach((d) => {
+      const y = H.yer(d.s), g = new THREE.Group();
+      const pl = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.22, 0.7), platformMat);
+      pl.position.set(0, 0.11, 1.15);
+      const tente = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.06, 0.6), tenteMat);
+      tente.position.set(0, 1.25, 1.25);
+      const direk = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.05, 0.06), platformMat);
+      direk.position.set(0, 0.7, 1.4);
+      g.add(pl, tente, direk);
+      g.position.set(y.x, 0, y.z);
+      g.rotation.y = -y.yon;
+      ekle(g);
+    });
+    // Sonraki durak işareti: durma bölgesini gösteren parlayan şerit ve ışık sütunu
+    const isaret = new THREE.Group();
+    const bolge = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.03, 1.6), new THREE.MeshBasicMaterial({ color: '#ffb347', transparent: true, opacity: 0.45, depthWrite: false }));
+    bolge.position.y = 0.09;
+    const sutun = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 50, 6), new THREE.MeshBasicMaterial({ color: '#ffd27a', transparent: true, opacity: 0.25, depthWrite: false, fog: false }));
+    sutun.position.set(0, 25, 1.2);
+    isaret.add(bolge, sutun);
+    ekle(isaret);
+
+    // Trafik ışıkları: uzun aralıkların yarısında birer kavşak
+    const isiklar = [];
+    for (let k = 0; k < D.length - 1; k++) {
+      const L = D[k + 1].s - D[k].s;
+      if (L < 12 || Math.random() > 0.5) continue;
+      const s = D[k].s + L * (0.45 + Math.random() * 0.15);
+      const y = H.yer(s), g = new THREE.Group();
+      const direk = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.0, 6), new THREE.MeshStandardMaterial({ color: '#3a3f45', flatShading: true }));
+      direk.position.set(0, 1.0, -1.0);
+      const kasa = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.75, 0.3), new THREE.MeshStandardMaterial({ color: '#23272b', flatShading: true }));
+      kasa.position.set(0.05, 2.2, -1.0);
+      const lamba = ['#e5332a', '#f0b429', '#3bb54a'].map((renk, i) => {
+        const m = new THREE.MeshStandardMaterial({ color: '#333333', emissive: new THREE.Color(renk), emissiveIntensity: 0, flatShading: true });
+        const l = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.17, 0.17), m);
+        l.position.set(0.18, 2.44 - i * 0.24, -1.0);
+        g.add(l);
+        return m;
+      });
+      const cizgi = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.02, 1.6), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
+      cizgi.position.set(0, 0.09, 0);
+      g.add(direk, kasa, cizgi);
+      g.position.set(y.x, 0, y.z);
+      g.rotation.y = -y.yon;
+      ekle(g);
+      const isik = { s, lamba, durum: 'yesil', sure: 0, tetik: false, ihlal: false };
+      isiklarRenk(isik);
+      isiklar.push(isik);
+    }
+    function isiklarRenk(i) {
+      i.lamba[0].emissiveIntensity = i.durum === 'kirmizi' ? 1.4 : 0;
+      i.lamba[1].emissiveIntensity = i.durum === 'sari' ? 1.4 : 0;
+      i.lamba[2].emissiveIntensity = i.durum === 'yesil' ? 1.2 : 0;
+    }
+
+    // Tramvay: üç modüllü Citadis benzeri araç, önü yerel +x
+    const modulMat = (renk, isik) => new THREE.MeshStandardMaterial({ color: renk, flatShading: true, emissive: new THREE.Color(isik || '#000000'), emissiveIntensity: isik ? 0.6 : 0 });
+    const beyaz = modulMat('#f4f4f0'), serM = modulMat(H.renk), cam = modulMat('#2b3a4a', '#ffe9b0'), koyu = modulMat('#3a3f45'), gri = modulMat('#c9ccd0');
+    function modul(on, arka) {
+      const g = new THREE.Group();
+      const k = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y + h / 2, z); o.castShadow = true; g.add(o); return o; };
+      k(1.62, 0.16, 0.78, koyu, 0, 0.04, 0);
+      k(1.62, 0.78, 0.82, beyaz, 0, 0.2, 0);
+      k(1.64, 0.14, 0.84, serM, 0, 0.26, 0);
+      k(1.4, 0.32, 0.84, cam, 0, 0.58, 0);
+      k(0.05, 0.5, 0.3, cam, 0.2, 0.3, 0.42);
+      k(0.05, 0.5, 0.3, cam, -0.4, 0.3, 0.42);
+      k(1.0, 0.12, 0.52, gri, 0, 0.98, 0);
+      [-1, 1].forEach((u) => { if ((u > 0 && on) || (u < 0 && arka)) {
+        k(0.28, 0.6, 0.78, beyaz, u * 0.92, 0.2, 0);
+        k(0.05, 0.36, 0.7, cam, u * 1.07, 0.5, 0);
+        k(0.05, 0.08, 0.14, modulMat('#fff6c8', '#fff2b0'), u * 1.07, 0.32, 0.26);
+        k(0.05, 0.08, 0.14, modulMat('#fff6c8', '#fff2b0'), u * 1.07, 0.32, -0.26);
+        k(0.3, 0.12, 0.84, serM, u * 0.92, 0.2, 0);
+      } });
+      return g;
+    }
+    const moduller = [modul(true, false), modul(false, false), modul(false, true)];
+    // Pantograf orta modülün tavanında
+    const pant = new THREE.Group();
+    [[0.5, 0.03, 0.03, 0, 1.38, 0], [0.04, 0.32, 0.04, -0.1, 1.2, 0], [0.04, 0.32, 0.04, 0.1, 1.2, 0]].forEach(([w, h, d, x, y, z]) => {
+      const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), koyu);
+      o.position.set(x, y, z);
+      pant.add(o);
+    });
+    moduller[1].add(pant);
+    const MODUL_ARA = 1.7;
+    moduller.forEach(ekle);
+
+    kutu.innerHTML = '<div class="oyunUst"><b id="oyunBaslik"></b><span id="oyunPuan"></span><button id="oyunCik" aria-label="Oyundan çık">×</button></div>' +
+      '<p id="oyunMetin"></p><p id="oyunIpucu">Hızlan: W ya da ↑ · Fren: S ya da ↓ · Turuncu bölgede durun, kapılar kendiliğinden açılır</p>';
+    $('oyunBaslik').textContent = H.ad;
+    $('oyunCik').addEventListener('click', bitir);
+    const metin = $('oyunMetin');
+
+    const basili = { yukari: false, asagi: false };
+    const TUS = { ArrowUp: 'yukari', w: 'yukari', W: 'yukari', ArrowDown: 'asagi', s: 'asagi', S: 'asagi' };
+    const tusBas = (e) => {
+      if (e.key === 'Escape') { bitir(); return; }
+      if (TUS[e.key]) { basili[TUS[e.key]] = true; e.preventDefault(); }
+    };
+    const tusBirak = (e) => { if (TUS[e.key]) basili[TUS[e.key]] = false; };
+    window.addEventListener('keydown', tusBas);
+    window.addEventListener('keyup', tusBirak);
+    tuslar.hidden = false;
+    tuslar.innerHTML = '<div><button data-t="asagi" aria-label="Fren">▼</button><button data-t="yukari" aria-label="Hızlan">▲</button></div>';
+    tuslar.querySelectorAll('button').forEach((b) => {
+      const ayarla = (durum) => (e) => { basili[b.dataset.t] = durum; b.classList.toggle('basili', durum); e.preventDefault(); };
+      b.addEventListener('pointerdown', ayarla(true));
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach((olay) => b.addEventListener(olay, ayarla(false)));
+    });
+
+    let s = D[0].s, hiz = 0, sonraki = 1, kapi = 2.2, bekleme = 0, sure = 0, araSure = 0, puan = 0, yolcu = 0, mesaj = 0;
+    let isabetli = 0, kacan = 0, ihlal = 0, bitti = false;
+    yolcu = 10 + Math.floor(Math.random() * 30);
+    function yaz(yazi, sinif, sn) { metin.className = sinif || ''; metin.textContent = yazi; mesaj = sn || 2.8; }
+    yaz(D[0].ad + ': kapılar açık, ' + yolcu + ' yolcu bindi.', 'dogru');
+    function isaretKoy() {
+      if (sonraki >= D.length) { isaret.visible = false; return; }
+      const y = H.yer(D[sonraki].s);
+      isaret.position.set(y.x, 0, y.z);
+      isaret.rotation.y = -y.yon;
+    }
+    isaretKoy();
+    function son() {
+      bitti = true;
+      const eski = rekor.oku('vatman');
+      if (puan > eski) rekor.yaz('vatman', puan);
+      tuslar.hidden = true;
+      sonEkrani('Sefer tamam: ' + D[D.length - 1].ad, [
+        H.ad + ', ' + D.length + ' durak, ' + sureYaz(sure) + '.',
+        isabetli + ' durakta durdunuz, ' + kacan + ' durağı kaçırdınız' + (ihlal ? ', ' + ihlal + ' kez kırmızıda geçtiniz' : '') + '.',
+        puan + ' puan. ' + (puan > eski ? 'Yeni rekor!' + (eski ? ' Önceki: ' + eski + '.' : '') : 'En iyi sonucunuz: ' + eski + ' puan.')
+      ], vatman);
+    }
+    const bak = new THREE.Vector3(), kamHedef = new THREE.Vector3();
+    { const y = H.yer(s - 9); kamera.position.set(y.x, 12, y.z); }
+
+    S.kareler.push((dt) => {
+      if (bitti) return;
+      sure += dt;
+      araSure += dt;
+      // Sürüş: kapılar açıkken araç kıpırdamaz
+      if (kapi > 0) {
+        kapi -= dt;
+        hiz = 0;
+        if (kapi <= 0) { araSure = 0; if (sonraki >= D.length) { son(); return; } }
+      } else {
+        hiz += ((basili.yukari ? 3.2 : 0) - (basili.asagi ? 7.5 : 0) - 0.25) * dt;
+        hiz = Math.min(VMAX, Math.max(0, hiz));
+      }
+      s = Math.min(H.toplam, s + hiz * dt);
+      if (s >= H.toplam) hiz = 0; // hat sonu: tampon
+
+      // Trafik ışıkları: tramvay yaklaşınca sarıya, sonra bir süre kırmızıya döner
+      let onIsik = null;
+      isiklar.forEach((i) => {
+        const fark = i.s - s;
+        if (!i.tetik && kapi <= 0 && hiz > 0.5 && fark < 17 && fark > 4) { i.tetik = true; i.durum = 'sari'; i.sure = 1.1; isiklarRenk(i); }
+        if (i.durum !== 'yesil') {
+          i.sure -= dt;
+          if (i.sure <= 0) { i.durum = i.durum === 'sari' ? 'kirmizi' : 'yesil'; i.sure = 3 + Math.random() * 3; isiklarRenk(i); }
+        }
+        // Ön burun çizgiyi kırmızıda geçerse ceza
+        if (!i.ihlal && i.durum !== 'yesil' && s + 2.5 > i.s && s + 2.5 - hiz * dt <= i.s && i.durum === 'kirmizi') {
+          i.ihlal = true; ihlal++; puan = Math.max(0, puan - 40); yaz('Kırmızı ışıkta geçtiniz (−40 puan).', 'yanlis');
+        }
+        if (fark > -2.5 && fark < 22 && i.durum !== 'yesil' && !onIsik) onIsik = i;
+      });
+
+      // Durak: turuncu bölgede (±1,5 birim) durunca kapılar açılır
+      if (kapi <= 0 && sonraki < D.length) {
+        const d = D[sonraki], fark = s - d.s;
+        if (Math.abs(fark) <= 1.5 && hiz < 0.3) {
+          bekleme += dt;
+          if (bekleme > 0.5) {
+            const hedefSure = (d.s - D[sonraki - 1].s) / 6 + 3;
+            const k = 60 + Math.round(40 * (1 - Math.abs(fark) / 1.5)) + Math.max(-30, Math.min(40, Math.round((hedefSure - araSure) * 4)));
+            const inen = Math.min(yolcu, Math.floor(Math.random() * 25)), binen = Math.floor(Math.random() * 30);
+            yolcu += binen - inen;
+            puan += k;
+            isabetli++;
+            yaz(d.ad + ': ' + inen + ' indi, ' + binen + ' bindi (+' + k + ' puan).', 'dogru', 3);
+            hiz = 0;
+            kapi = 2;
+            bekleme = 0;
+            sonraki++;
+            isaretKoy();
+          }
+        } else bekleme = 0;
+        if (fark > 1.5 && kapi <= 0) {
+          kacan++;
+          puan = Math.max(0, puan - 30);
+          yaz(d.ad + ' durağını kaçırdınız (−30 puan). Yolcular bekliyordu.', 'yanlis', 3);
+          sonraki++;
+          isaretKoy();
+          if (sonraki >= D.length) { son(); return; }
+        }
+      }
+      if (s >= H.toplam && hiz === 0 && kapi <= 0 && sonraki >= D.length) { son(); return; }
+
+      // Modüller hattın eğrisine göre ayrı ayrı döner
+      moduller.forEach((m, i) => {
+        const y = H.yer(s + (1 - i) * MODUL_ARA);
+        m.position.set(y.x, 0.12, y.z);
+        m.rotation.y = -y.yon;
+      });
+      bolge.material.opacity = 0.35 + Math.sin(sure * 5) * 0.12;
+
+      // Arkadan, epey yukarıdan izleyen kamera: hattın kenarındaki yapılar görüşü kapatmasın
+      const a = H.yer(s - 9), b = H.yer(s + 5);
+      kamHedef.set(a.x, 12, a.z);
+      kamera.position.lerp(kamHedef, 1 - Math.exp(-dt * 3));
+      bak.set(b.x, 0.8, b.z);
+      kamera.lookAt(bak);
+      S.controls.target.copy(bak);
+
+      $('oyunPuan').textContent = puan + ' puan · ' + Math.round(hiz * 6) + ' km/sa · ' + sureYaz(sure);
+      if (mesaj > 0) { mesaj -= dt; return; }
+      if (sonraki >= D.length) return;
+      const d = D[sonraki], kalan = d.s - s;
+      let yazi = 'Sonraki durak: ' + d.ad + ' (' + (sonraki + 1) + '/' + D.length + ') · ' + Math.max(0, Math.round(kalan)) + ' birim';
+      let sinif = '';
+      if (onIsik && onIsik.durum === 'kirmizi' && onIsik.s - s - 2.5 > -0.5) { yazi = 'Kırmızı ışık! Çizginin önünde durun. ' + yazi; sinif = 'yanlis'; }
+      else if (onIsik && onIsik.durum === 'sari') yazi = 'Sarı ışık, yavaşlayın. ' + yazi;
+      else if (kalan < 1.5 && kalan > -1.5) yazi = hiz < 0.3 ? 'Kapılar açılıyor…' : 'Durun! ' + yazi;
+      else if (kalan < hiz * hiz / 15 + 2) yazi = 'Fren yapın! ' + yazi;
+      metin.className = sinif;
+      metin.textContent = yazi;
+    });
+
+    aktif = () => {
+      window.removeEventListener('keydown', tusBas);
+      window.removeEventListener('keyup', tusBirak);
+      eklenen.forEach((n) => sahne.remove(n));
+      const y = H.yer(s);
+      S.controls.target.set(y.x, 0, y.z);
+      kamera.position.set(y.x - 30, 36, y.z + 30);
+      S.kameraSerbest = false;
+      S.controls.enabled = true;
+      S.controls.update();
+    };
+  }
+
   $('oyunDugme').addEventListener('click', menu);
-  IZ.oyun = { menu, neresi, marti, kaptan, bitir };
+  IZ.oyun = { menu, neresi, marti, kaptan, vatman, bitir };
 })();

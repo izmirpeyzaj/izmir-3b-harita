@@ -4,7 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>İzmir 3B Şehir Haritası</title>
-  <link rel="stylesheet" href="css/stil.css?s=52">
+  <meta name="description" content="İzmir'in on merkez ilçesinin üç boyutlu, etkileşimli haritası: simge yapılar, müzeler, restoranlar, meyhaneler, konser mekânları, AVM'ler ve parklar. Gerçek kıyı, yol, metro, İZBAN, tramvay ve vapur verisiyle; tarayıcıda oynanan dört oyunla.">
+  <meta property="og:title" content="İzmir 3B Şehir Haritası">
+  <meta property="og:description" content="İzmir'in on ilçesi üç boyutlu: 216 yer, gerçek raylı sistem ve iskele verisi, tramvay ve vapur oyunları.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://izmirpeyzaj.github.io/izmir-3b-harita/">
+  <link rel="canonical" href="https://izmirpeyzaj.github.io/izmir-3b-harita/">
+  <link rel="stylesheet" href="css/stil.css?s=53">
 </head>
 <body>
   <canvas id="sahne"></canvas>
@@ -14,6 +20,7 @@
     <div>
       <h1>İzmir 3B Şehir Haritası</h1>
       <p>On ilçeden simge yapılar, müzeler, lezzet durakları, alışveriş ve eğlence yerleri. İlgi alanı seçin ya da bir yapıya tıklayın.</p>
+      <p class="hazirlayan">Hazırlayan: <a href="https://izmirpeyzaj.com.tr" target="_blank" rel="noopener">İzmir Peyzaj ve Sulama Sistemleri</a> · <button id="hakkindaDugme" type="button">Hakkında</button></p>
     </div>
     <div id="araclar">
       <button id="tur">▶ Tur</button>
@@ -67,13 +74,36 @@
   <div id="ucusTuslari" hidden></div>
   <section id="defter" class="panel" hidden aria-label="Keşif defteri"></section>
   <div id="bildirim" class="panel" hidden role="status"></div>
+  <section id="hakkinda" class="panel" hidden aria-labelledby="hakkindaBaslik">
+    <div class="oyunUst"><b id="hakkindaBaslik">Bu harita hakkında</b><span></span><button id="hakkindaKapat" aria-label="Kapat">×</button></div>
+    <p>İzmir'in on merkez ilçesini (Konak, Karşıyaka, Bayraklı, Bornova, Buca, Çiğli, Gaziemir, Karabağlar, Balçova, Narlıdere) üç boyutlu gösteren, tarayıcıda çalışan bir şehir haritası. Simge yapılar, müzeler, restoranlar, meyhaneler, konser mekânları, AVM'ler ve parklar ilgi alanına göre süzülebilir; her yerin kartında açıklama, en yakın duraklar ve harita bağlantıları var.</p>
+    <h3>Veri kaynakları</h3>
+    <p>İlçe sınırları, metro, İZBAN ve tramvay durakları, vapur iskeleleri: <a href="https://acikveri.bizizmir.com" target="_blank" rel="noopener">İzmir Büyükşehir Belediyesi Açık Veri Portalı</a> (CC BY 4.0). Kıyı ve yollar: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap katkıcıları</a>. Yerlerin bilgileri resmi siteler ve Vikipedi'den derlendi.</p>
+    <h3>Hazırlayan</h3>
+    <ul class="hakkindaListe">
+      <li><a href="https://izmirpeyzaj.com.tr" target="_blank" rel="noopener">İzmir Peyzaj ve Sulama Sistemleri</a>: İzmir'de peyzaj proje ve uygulama, otomatik sulama ve kurumsal bahçe bakımı; 1998'den beri.</li>
+      <li><a href="https://izmirsulama.com.tr" target="_blank" rel="noopener">İzmir Sulama</a>: sulama projesi ve montajı, otomatik, sprinkler ve damla sulama kurulumu.</li>
+      <li><a href="https://izmirhavuz.com" target="_blank" rel="noopener">İzmir Havuz</a>: yüzme havuzu, süs havuzu ve biyolojik gölet yapımı.</li>
+      <li><a href="https://sulamaproje.com.tr" target="_blank" rel="noopener">Sulama Proje</a>: otomatik sulama projesi çizimi, hidrolik hesap, zonlama ve metraj.</li>
+      <li><a href="https://irriform.com" target="_blank" rel="noopener">irriform</a>: DWG ya da krokiden otomatik peyzaj sulama projesi çizen Türkçe program.</li>
+      <li><a href="https://oncu.cc" target="_blank" rel="noopener">oncu.cc</a>: Bulut Öncü; peyzaj, otomatik sulama, bitki koruma ve yazılım çalışmaları.</li>
+    </ul>
+    <p class="defterNot">Kaynak kodu: <a href="https://github.com/izmirpeyzaj/izmir-3b-harita" target="_blank" rel="noopener">GitHub</a>.</p>
+  </section>
   <div id="not" class="panel">Kıyı, ilçe sınırları ve yollar gerçektir; merkez büyütülmüştür, uzaklıklar ölçekli değildir. İlçe sınırları, raylı sistemler ve iskeleler: İzmir Büyükşehir Belediyesi Açık Veri Portalı (CC BY 4.0). Yol verisi © OpenStreetMap katkıcıları.</div>
   <div id="yukleniyor">Harita yükleniyor…</div>
 
   <script>
+    // Hakkında paneli (harita yüklenmeden de çalışır)
+    (function () {
+      var panel = document.getElementById('hakkinda');
+      document.getElementById('hakkindaDugme').addEventListener('click', function () { panel.hidden = !panel.hidden; });
+      document.getElementById('hakkindaKapat').addEventListener('click', function () { panel.hidden = true; });
+      window.addEventListener('keydown', function (e) { if (e.key === 'Escape') panel.hidden = true; });
+    })();
     // Dosyalar değişince tarayıcı önbelleğini atlatmak için bu sayıyı artırın (stil.css bağlantısındakiyle birlikte).
     // Hepsi klasik betiktir: sayfa çift tıklanarak (file://) açıldığında da çalışır.
-    var SURUM = 51;
+    var SURUM = 53;
     (function () {
       var dosyalar = ['vendor/three.klasik.js', 'vendor/OrbitControls.klasik.js', 'js/mekanlar.js', 'js/veri.js', 'js/ilceler.js', 'js/cografya.js', 'js/yardimci.js', 'js/yapilar.js', 'js/mekanmodelleri.js', 'js/sahne.js', 'js/oyun.js', 'js/defter.js'];
       function hata(e) {
