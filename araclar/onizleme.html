@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><title>Model önizleme</title>
+<style>body{margin:0;background:#cfe3ee;font:13px system-ui}#b{position:fixed;left:8px;top:8px;background:#fffc;padding:4px 8px;border-radius:6px;white-space:pre}canvas{display:block}</style></head>
+<body><div id="b">…</div><canvas id="c"></canvas>
+<script>
+// Tek modelleri ızgarada gösterir: onizleme.html?id=saat-kulesi,asansor&aci=35&yuk=28&gece=1&yakin=1
+// id: yer kimlikleri (virgüllü) ya da 'tur:cami' gibi tür. aci: yatay bakış açısı (derece), yuk: yükseklik açısı, yakin: yakınlaştırma çarpanı.
+(function () {
+  var P = new URLSearchParams(location.search), hatalar = [];
+  window.addEventListener('error', function (e) { hatalar.push(e.message + ' ' + (e.filename || '').split('/').pop() + ':' + e.lineno); yaz(''); });
+  function yaz(s) { document.getElementById('b').textContent = s + (hatalar.length ? '\nHATA: ' + hatalar.join('\n') : ''); }
+  var d = ['vendor/three.klasik.js', 'js/mekanlar.js', 'js/veri.js', 'js/yardimci.js', 'js/parcalar.js', 'js/yapilar-merkez.js', 'js/yapilar-alsancak.js', 'js/yapilar-cevre.js', 'js/mekanmodelleri.js'];
+  (function sonraki(i) {
+    if (i >= d.length) return ciz();
+    var s = document.createElement('script'); s.src = '../' + d[i] + '?t=' + Date.now();
+    s.onload = s.onerror = function () { sonraki(i + 1); }; document.head.appendChild(s);
+  })(0);
+  function ciz() {
+    var T = THREE, W = innerWidth, H = innerHeight, gece = P.get('gece') === '1';
+    var r = new T.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+    r.setSize(W, H); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
+    r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.autoClear = false; r.setScissorTest(true);
+    var ids = (P.get('id') || 'saat-kulesi').split(','), n = ids.length, sut = Math.ceil(Math.sqrt(n * W / H)), sat = Math.ceil(n / sut), rapor = [];
+    var aci = (+(P.get('aci') || 35)) * Math.PI / 180, yuk = (+(P.get('yuk') || 28)) * Math.PI / 180;
+    ids.forEach(function (id, i) {
+      var g, v;
+      if (id.indexOf('tur:') === 0) { v = IZ.YERLER.find(function (y) { return y.tur === id.slice(4); }) || { id: id, ad: id, tur: id.slice(4) }; g = IZ.mekanModeli(v); }
+      else { v = IZ.YERLER.find(function (y) { return y.id === id; }); g = IZ.yapilar[id] ? IZ.yapilar[id]() : IZ.mekanModeli(v); }
+      IZ.birlestir(g);
+      if (g.userData.guncelle) g.userData.guncelle(1);
+      var s = new T.Scene(); s.background = new T.Color(gece ? '#0c1830' : '#cfe3ee');
+      s.add(new T.HemisphereLight(gece ? '#42598f' : '#dcebff', gece ? '#101829' : '#b9a98a', gece ? 0.8 : 1.1));
+      var ku = new T.Box3().setFromObject(g), m = ku.getCenter(new T.Vector3()), R = ku.getSize(new T.Vector3()).length() / 2;
+      var l = new T.DirectionalLight(gece ? '#8fb0ff' : '#fff0d8', gece ? 0.5 : 2.6); l.position.copy(m).add(new T.Vector3(-R, R * 1.6, R * 1.1)); l.target.position.copy(m); l.castShadow = true;
+      l.shadow.mapSize.set(2048, 2048); l.shadow.normalBias = 0.03; var c = l.shadow.camera; c.left = c.bottom = -R; c.right = c.top = R; c.far = R * 5; s.add(l, l.target);
+      var y = new T.Mesh(new T.PlaneGeometry(200, 200).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: '#cbbf9f' })); y.position.y = -0.02; y.receiveShadow = true; s.add(y);
+      s.add(g);
+      if (gece && IZ.isikliMalzemeler) IZ.isikliMalzemeler.forEach(function (q) { q.emissiveIntensity = 1.6 * (q.userData.guc || 1); });
+      var w = W / sut, h = H / sat, k = new T.PerspectiveCamera(30, w / h, 0.1, 500), u = R / Math.sin(15 * Math.PI / 180) / (+(P.get('yakin') || 1.25));
+      k.position.set(m.x + Math.sin(aci) * Math.cos(yuk) * u, m.y + Math.sin(yuk) * u, m.z + Math.cos(aci) * Math.cos(yuk) * u); k.lookAt(m);
+      var x0 = (i % sut) * w, y0 = H - (Math.floor(i / sut) + 1) * h; r.setViewport(x0, y0, w, h); r.setScissor(x0, y0, w, h); r.clear(); r.render(s, k);
+      rapor.push((v && v.ad || id) + ': ' + r.info.render.triangles + ' üçgen (gölge dahil), ' + r.info.render.calls + ' çağrı');
+    });
+    yaz(rapor.join('\n')); document.title = 'TAMAM';
+  }
+})();
+</script></body></html>

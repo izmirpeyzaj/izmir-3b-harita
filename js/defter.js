@@ -7,7 +7,7 @@
   const ANAHTAR = 'izmir-defter';
   const yerler = S.yerler.map((y) => y.veri);
   const TOPLAM = yerler.length;
-  const ROZETLER = [[5, 'Meraklı', '🔎'], [15, 'Gezgin', '🧭'], [30, 'Kâşif', '🗺️'], [60, 'Rehber', '🎒'], [100, 'Şehir kurdu', '🧿'], [TOPLAM, 'İzmirli', '🏅']].filter(([e], i, d) => e <= TOPLAM && (e < TOPLAM || i === d.length - 1));
+  const ROZETLER = [[5, 'Meraklı', 'ara'], [15, 'Gezgin', 'tumu'], [30, 'Kâşif', 'genis'], [60, 'Rehber', 'canta'], [100, 'Şehir kurdu', 'nazar'], [TOPLAM, 'İzmirli', 'kule']].filter(([e], i, d) => e <= TOPLAM && (e < TOPLAM || i === d.length - 1));
 
   let kayit = {};
   try { kayit = JSON.parse(localStorage.getItem(ANAHTAR) || '{}') || {}; } catch (e) { kayit = {}; }
@@ -22,13 +22,17 @@
 
   const panel = $('defter'), dugme = $('defterDugme'), bildirim = $('bildirim');
   let bildirimZaman = null;
-  function bildir(yazi) {
+  function bildir(yazi, simge) {
     bildirim.textContent = yazi;
+    bildirim.prepend(IZ.ikon(simge));
     bildirim.hidden = false;
     clearTimeout(bildirimZaman);
     bildirimZaman = setTimeout(() => { bildirim.hidden = true; }, 4200);
   }
-  function dugmeYaz() { dugme.textContent = '📓 ' + sayi() + '/' + TOPLAM; }
+  function dugmeYaz() { 
+    dugme.querySelector('span').textContent = sayi() + '/' + TOPLAM;
+    dugme.setAttribute('aria-label', 'Keşif defteri: ' + sayi() + '/' + TOPLAM + ' yer');
+  }
 
   function el(etiket, sinif, yazi) {
     const e = document.createElement(etiket);
@@ -58,7 +62,9 @@
     // Toplam rozetleri
     const rozetler = el('div', 'defterRozetler');
     ROZETLER.forEach(([esik, ad, simge]) => {
-      const r = el('span', 'rozet' + (n >= esik ? ' kazanildi' : ''), simge + ' ' + ad);
+      const r = el('span', 'rozet' + (n >= esik ? ' kazanildi' : ''), ad);
+      r.prepend(IZ.ikon(simge));
+      r.appendChild(el('small', '', esik));
       r.title = esik + ' yer' + (n >= esik ? ' (kazanıldı)' : ' (' + (esik - n) + ' yer kaldı)');
       rozetler.appendChild(r);
     });
@@ -71,11 +77,12 @@
       const bolum = el('div', 'defterIlce');
       const baslik = el('div', 'defterIlceBaslik');
       baslik.appendChild(el('b', '', ilce));
-      baslik.appendChild(el('span', '', d.gezilen + '/' + d.hepsi.length + (d.gezilen === d.hepsi.length ? ' · 🏅 tamam' : '')));
+      baslik.appendChild(el('span', '', d.gezilen + '/' + d.hepsi.length + (d.gezilen === d.hepsi.length ? ' · tamam' : '')));
       bolum.appendChild(baslik);
       const liste = el('div', 'defterYerler');
       d.hepsi.forEach((v) => {
-        const b = el('button', gezildi(v.id) ? 'gezildi' : '', (gezildi(v.id) ? '✓ ' : '') + v.ad);
+        const b = el('button', gezildi(v.id) ? 'gezildi' : '', v.ad);
+        if (gezildi(v.id)) b.prepend(IZ.ikon('onay'));
         b.title = gezildi(v.id) ? 'Gezildi: ' + new Date(kayit[v.id]).toLocaleDateString('tr-TR') : 'Henüz gezilmedi; gitmek için tıklayın';
         b.addEventListener('click', () => { kapa(); S.sec(v.id); });
         liste.appendChild(b);
@@ -130,10 +137,10 @@
     const n = once + 1;
     let yazi = 'Yeni keşif: ' + v.ad + ' (' + n + '/' + TOPLAM + ')';
     const d = ilceDurumu(v.ilce);
-    if (d.gezilen === d.hepsi.length) yazi += ' · ' + v.ilce + ' ilçesi tamamlandı 🏅';
+    if (d.gezilen === d.hepsi.length) yazi += ' · ' + v.ilce + ' ilçesi tamamlandı';
     const rozet = ROZETLER.find(([esik]) => esik === n);
-    if (rozet) yazi += ' · Rozet: ' + rozet[2] + ' ' + rozet[1];
-    bildir(yazi);
+    if (rozet) yazi += ' · Rozet: ' + rozet[1];
+    bildir(yazi, rozet ? rozet[2] : 'defter');
     dugmeYaz();
     S.listeyiCiz();
     if (!panel.hidden) ciz();
