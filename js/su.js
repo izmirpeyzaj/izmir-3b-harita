@@ -4,8 +4,7 @@
   const IZ = window.IZ;
   IZ.kur = IZ.kur || {};
 
-  const PAY = 80; // haritanın dışına taşan bölge (birim)
-  const COZ = 2;  // birim başına örnek
+  const PAY = 20, COZ = 2; // il kutusunun dışına taşan bölge (birim), birim başına örnek; araclar/cografya_dis.py ile aynı
 
   // Bir boyutlu kareli uzaklık dönüşümü (Felzenszwalb)
   function uzaklik1B(f, n, d, v, z) {
@@ -84,18 +83,25 @@
   }
 
   IZ.kur.su = function (B) {
-  const { scene, camera, COG, KX0, KY0, KX1, KY1, araziKodu, rnd, gok } = B;
+  const { scene, camera, COG, rnd, gok } = B, [KX0, KY0, KX1, KY1] = COG.dis.kutu;
   const haritaX = (KX0 + KX1) / 2, haritaZ = -(KY0 + KY1) / 2;
 
   // ---------- Kıyıya uzaklık (artı: kara, eksi: deniz) ----------
-  // Harita içi gerçek kıyı çokgenlerinden, dışı ise kenar hücrelerinin girintili çıkıntılı uzantısından
-  const X0 = KX0 - PAY, Y0 = KY0 - PAY, EN = KX1 - KX0 + 2 * PAY, BOY = KY1 - KY0 + 2 * PAY, W = EN * COZ, H = BOY * COZ;
+  const X0 = KX0 - PAY, Y0 = KY0 - PAY, EN = KX1 - KX0 + 2 * PAY, BOY = KY1 - KY0 + 2 * PAY;
+  const W = EN * COZ, H = BOY * COZ;
   const kiyi = (function () {
-    const tuval = document.createElement('canvas');
-    tuval.width = W; tuval.height = H;
+    // Bütün il: js/cografya-dis.js'teki kara maskesi (satır başına, denizle başlayan koşu uzunlukları; boş satır bir öncekinin aynısı)
+    const maske = new Uint8Array(W * H);
+    COG.dis.maske.split('|').forEach((s, j) => {
+      if (!s) { maske.copyWithin(j * W, (j - 1) * W, j * W); return; }
+      let i = j * W, kara = 0;
+      s.split(' ').forEach((n) => { const son = i + parseInt(n, 36); if (kara) maske.fill(1, i, son); i = son; kara ^= 1; });
+    });
+    // Merkez harita kendi kıyı çokgenlerinden, eskisi gibi
+    const [MX0, MY0, MX1, MY1] = COG.kutu, w = (MX1 - MX0) * COZ, h = (MY1 - MY0) * COZ, tuval = document.createElement('canvas');
+    tuval.width = w; tuval.height = h;
     const c = tuval.getContext('2d', { willReadFrequently: true });
-    c.setTransform(COZ, 0, 0, COZ, -X0 * COZ, -Y0 * COZ);
-    c.lineWidth = 0.7; // komşu parçaların arasındaki ince çatlaklar kapansın
+    c.setTransform(COZ, 0, 0, COZ, -MX0 * COZ, -MY0 * COZ);
     COG.parcalar.forEach((p) => {
       c.beginPath();
       p.halka.forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])));
@@ -103,14 +109,8 @@
       c.fill();
     });
     COG.ic.forEach(([j, i0, i1]) => c.fillRect(COG.arazi.x0 + i0, COG.arazi.y0 + j, i1 - i0, 1));
-    const px = c.getImageData(0, 0, W, H).data, maske = new Uint8Array(W * H);
-    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-      const x = X0 + (i + 0.5) / COZ, y = Y0 + (j + 0.5) / COZ;
-      const disX = Math.max(KX0 - x, x - KX1, 0), disY = Math.max(KY0 - y, y - KY1, 0), dis = Math.hypot(disX, disY);
-      if (!dis) { maske[j * W + i] = px[(j * W + i) * 4 + 3] > 127 ? 1 : 0; continue; }
-      const oyna = Math.min(1, dis / 30) * 34, kx = x + (gurultu2(x * 0.035, y * 0.035 + 9) - 0.5) * oyna, ky = y + (gurultu2(x * 0.035 + 5, y * 0.035) - 0.5) * oyna;
-      maske[j * W + i] = araziKodu(Math.min(KX1 - 0.5, Math.max(KX0 + 0.5, kx)), Math.min(KY1 - 0.5, Math.max(KY0 + 0.5, ky))) > 0 ? 1 : 0;
-    }
+    const px = c.getImageData(0, 0, w, h).data, bas = ((MY0 - Y0) * W + (MX0 - X0)) * COZ;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) maske[bas + j * W + i] = px[(j * w + i) * 4 + 3] > 127 ? 1 : 0;
     const denize = uzaklikAlani(maske, W, H, 0), karaya = uzaklikAlani(maske, W, H, 1);
     for (let i = 0; i < W * H; i++) denize[i] = (denize[i] - karaya[i]) / COZ;
     return denize;
@@ -131,7 +131,7 @@
   const suMat = new THREE.ShaderMaterial({
     uniforms: Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.lights, THREE.UniformsLib.fog]), {
       dalga: { value: dalgaDokusu(256, rnd) }, gurultu: { value: gok.gurultu }, kiyi: { value: kiyiDoku },
-      kutu: { value: new THREE.Vector4(X0, Y0, EN, BOY) }, zaman: { value: 0 }, gece: { value: 0 },
+      kutu: { value: new THREE.Vector4(X0, Y0, W / COZ, H / COZ) }, zaman: { value: 0 }, gece: { value: 0 },
       derin: { value: new THREE.Color() }, gunesRenk: { value: new THREE.Color() }, ortamRenk: { value: new THREE.Color() }
     }, gok.uniforms),
     vertexShader: `
@@ -173,50 +173,62 @@
         vec3 a = texture2D(dalga, p / 31.0 + zaman * vec2(0.010, 0.006)).rgb - 0.5;
         vec3 b = texture2D(dalga, mat2(0.8, 0.6, -0.6, 0.8) * p / 12.5 + zaman * vec2(-0.015, 0.018)).rgb - 0.5;
         vec3 c = texture2D(dalga, mat2(0.6, -0.8, 0.8, 0.6) * p / 4.3 + zaman * vec2(0.035, 0.022)).rgb - 0.5;
-        float ruzgar = 0.55 + 0.9 * texture2D(gurultu, p / 260.0 + zaman * 0.0012).a; // geniş esinti lekeleri
+        // İmbat: geniş esinti lekeleri ve rüzgâr boyunca uzayan durgun akıntı şeritleri
+        vec4 genis = texture2D(gurultu, p / 290.0 + zaman * 0.0010);
+        vec2 q = mat2(0.88, 0.47, -0.47, 0.88) * p + (genis.rb - 0.5) * 46.0;
+        vec4 serit = texture2D(gurultu, q * vec2(1.0 / 520.0, 1.0 / 105.0) + zaman * vec2(0.0006, 0.0));
+        float esinti = smoothstep(0.30, 0.72, genis.a * 0.65 + serit.r * 0.35);
+        float durgun = smoothstep(0.56, 0.72, serit.a) * (1.0 - 0.6 * esinti);
+        float ruzgar = (0.45 + 0.95 * esinti) * (1.0 - 0.6 * durgun);
         float yakin = 1.0 / (1.0 + uzak * 0.006);
-        vec2 egim = (a.xy * 0.30 + b.xy * 0.26 + c.xy * 0.20 * yakin) * ruzgar * (0.35 + 0.65 * yakin) * mix(0.55, 1.0, smoothstep(0.0, 7.0, d));
+        vec2 egim = (a.xy * 0.20 + b.xy * 0.26 + c.xy * 0.24 * yakin) * ruzgar * (0.28 + 0.72 * yakin) * mix(0.55, 1.0, smoothstep(0.0, 7.0, d));
         vec3 N = normalize(vec3(-egim.x, 1.0, -egim.y));
 
-        float golge = getShadowMask();
+        float golge = getShadowMask() * bulutIsigi(p);
         float ince = c.z * 0.5 + b.z;
+        vec3 gunesli = gunesRenk * golge * max(0.0, gokGunes.y);
 
-        // Su kütlesi: sığda kumlu turkuaz, açıkta derin mavi
-        float dd = max(0.0, d + ince * 1.4);
-        vec3 sig = mix(vec3(0.30, 0.36, 0.28), vec3(0.075, 0.27, 0.27), smoothstep(0.0, 2.2, dd));
-        vec3 govde = mix(sig, derin * 1.25, 1.0 - exp(-max(0.0, dd - 0.4) * 0.30));
-        govde *= 0.9 + 0.35 * (a.z + b.z) * yakin;
-        vec3 isikli = ortamRenk * 0.55 + gunesRenk * (0.12 + 0.88 * golge) * max(0.0, gokGunes.y) * 0.32;
-        // Kıyıda ışık ağı (kostik)
-        float ag = texture2D(gurultu, p / 7.0 + egim * 0.35 + zaman * 0.01).g * texture2D(gurultu, p / 5.3 - egim * 0.35 - zaman * 0.013).g;
-        govde *= 1.0 + smoothstep(0.30, 0.62, ag) * exp(-dd * 0.45) * 0.8 * golge * (1.0 - gece);
-        vec3 renk = govde * isikli;
+        // Su kütlesi: kumlu sığlık, turkuaz sahanlık, açıkta lacivert. Sahanlığın genişliği dipteki engebeyle değişir.
+        float dd = max(0.0, d + ince * 1.2);
+        float dip = dd * mix(1.75, 0.60, smoothstep(0.35, 0.68, genis.b * 0.4 + serit.g * 0.6));
+        vec3 sig = mix(vec3(0.36, 0.40, 0.29), vec3(0.075, 0.30, 0.31), smoothstep(0.0, 1.8, dd));
+        sig = mix(sig, vec3(0.030, 0.185, 0.245), smoothstep(1.2, 7.0, dip));
+        vec3 govde = mix(sig, derin * 1.15, 1.0 - exp(-max(0.0, dip - 0.6) * 0.15));
+        govde *= mix(vec3(1.22, 1.16, 1.08), vec3(0.80, 0.86, 0.94), esinti); // rüzgârlı yer koyu, durgun yer sütlü
+        govde *= 0.92 + 0.5 * (a.z * 0.6 + b.z) * yakin * ruzgar;
+        vec3 isikli = ortamRenk * 0.55 + (gunesli * 0.88 + gunesRenk * max(0.0, gokGunes.y) * 0.12) * 0.32;
 
-        // Gökyüzü yansıması
+        // Gökyüzü yansıması; pürüzlü yüzey sıyırma açısında tam ayna olmaz ve göğün daha yükseğini gösterir
         float yuz = max(dot(N, bak), 0.0);
-        float F = 0.02 + 0.98 * pow(1.0 - yuz, 5.0);
-        F *= 0.78; // pürüzlü yüzey sıyırma açısında tam ayna olmaz
+        float F = (0.02 + 0.98 * pow(1.0 - yuz, 5.0)) * mix(0.70, 0.92, durgun) + 0.035 * durgun;
         vec3 R = reflect(-bak, N);
-        R.y = abs(R.y) + 0.03;
-        renk = mix(renk, gokRengi(normalize(R)), F);
+        R.y = abs(R.y) + 0.03 + 0.09 * esinti;
 
         // Güneş / ay pırıltısı: geniş yumuşak yol ve keskin kıvılcımlar
         vec3 Y = normalize(gokGunes + bak);
-        vec2 ip = (a.xy * 0.14 + b.xy * 0.34 + c.xy * 0.42 * yakin) * ruzgar; // pırıltıyı ince dalgalar kırar
-        float nh = max(dot(normalize(vec3(-ip.x, 1.0, -ip.y)), Y), 0.0);
-        float us = mix(520.0, 160.0, smoothstep(40.0, 420.0, uzak));
-        renk += gunesRenk * golge * (pow(nh, us) * mix(0.8, 0.4, gece) + pow(nh, 36.0) * 0.045) * mix(1.0, 0.45, smoothstep(140.0, 420.0, uzak));
+        vec2 ip = (a.xy * 0.14 + b.xy * 0.34 + c.xy * 0.42 * yakin) * (0.4 + 0.6 * ruzgar); // pırıltıyı ince dalgalar kırar
+        float nh = max(dot(normalize(vec3(-ip.x, 1.0, -ip.y)), Y), 0.0), uzakta = smoothstep(40.0, 420.0, uzak);
+        float pirilti = pow(nh, mix(520.0, 120.0, uzakta)) * mix(0.8, 0.16, max(gece, uzakta * 0.6)) + pow(nh, 30.0) * 0.05;
 
-        // Köpük: kıyı çizgisinde ince şerit ve açıktan gelen kısa dalga sırtları
-        float leke = texture2D(gurultu, p / 6.0 + zaman * vec2(0.008, -0.006)).g, lekeB = texture2D(gurultu, p / 38.0).r;
-        float kenar = smoothstep(0.75, 0.0, d + (leke - 0.5) * 0.9 + 0.12 * sin(zaman * 0.9 + lekeB * 30.0));
-        float faz = d * 1.9 + zaman * 0.55 + lekeB * 16.0;
-        float sirt = smoothstep(0.90, 1.0, sin(faz)) * smoothstep(4.6, 0.8, d) * smoothstep(0.42, 0.7, leke);
-        float kopuk = clamp(kenar * (0.35 + leke * 0.75) + sirt * 0.55, 0.0, 0.9) * mix(1.0, 0.25, smoothstep(180.0, 420.0, uzak));
-        renk = mix(renk, vec3(0.92, 0.96, 0.97) * (ortamRenk * 0.45 + gunesRenk * golge * max(0.0, gokGunes.y) * 0.30), kopuk);
+        // Kıyıya yakın pikseller: kostik ve köpük (türevler dışarıda alınır, açık denizde okuma yapılmaz)
+        vec2 px = dFdx(p), py = dFdy(p);
+        float kopuk = 0.0;
+        if (d < 9.0) {
+          float ag = textureGrad(gurultu, p / 7.0 + egim * 0.35 + zaman * 0.01, px / 7.0, py / 7.0).g * textureGrad(gurultu, p / 5.3 - egim * 0.35 - zaman * 0.013, px / 5.3, py / 5.3).g;
+          govde *= 1.0 + smoothstep(0.30, 0.62, ag) * exp(-dd * 0.45) * 0.8 * golge * (1.0 - gece);
+          // Köpük: kıyı çizgisinde kırık bir şerit, yer yer açıktan gelen kısa dalga sırtları; korunaklı kıyıda azalır
+          float leke = textureGrad(gurultu, p / 6.0 + zaman * vec2(0.008, -0.006), px / 6.0, py / 6.0).g, acik = textureGrad(gurultu, p / 38.0, px / 38.0, py / 38.0).r;
+          float vuran = smoothstep(0.36, 0.62, acik);
+          float kenar = smoothstep(0.62, 0.0, d + (leke - 0.5) * 1.3 + 0.14 * sin(zaman * 0.9 + acik * 30.0));
+          float sirt = smoothstep(0.90, 1.0, sin(d * 1.9 + zaman * 0.55 + acik * 16.0)) * smoothstep(4.2, 0.8, d) * smoothstep(0.46, 0.74, leke);
+          kopuk = clamp(kenar * (0.25 + leke * 0.8) * (0.35 + 0.65 * vuran) + sirt * 0.6 * vuran, 0.0, 0.85) * mix(1.0, 0.3, smoothstep(140.0, 380.0, uzak));
+        }
+        vec3 renk = mix(govde * isikli, gokRengi(normalize(R)), F);
+        renk += gunesRenk * golge * pirilti * mix(1.0, 0.6, uzakta);
+        renk = mix(renk, vec3(0.92, 0.96, 0.97) * (ortamRenk * 0.45 + gunesli * 0.30), kopuk);
 
-        // Gece kent ışıkları kıyı suyuna düşer
-        renk += gece * vec3(1.0, 0.56, 0.22) * exp(-max(d, 0.0) * 0.30) * (0.03 + 0.16 * smoothstep(0.05, 0.4, b.z + c.z * 0.8)) * smoothstep(0.35, 0.65, lekeB);
+        // Gece kent ışıkları kıyı suyuna düşer: kıyıda parlak, açığa doğru dalgaların kırdığı soluk izler
+        renk += gece * mix(vec3(1.0, 0.50, 0.18), vec3(0.95, 0.72, 0.45), genis.b) * (exp(-max(d, 0.0) * 0.30) * 0.10 + exp(-max(d, 0.0) * 0.16) * smoothstep(22.0, 8.0, d) * 0.12 * smoothstep(-0.05, 0.40, b.z + c.z * 0.8)) * smoothstep(0.30, 0.62, serit.g);
 
         gl_FragColor = vec4(renk, 1.0);
         #include <fog_fragment>
@@ -239,22 +251,35 @@
   const cevreUniform = { kameraYon: { value: new THREE.Vector3() }, gurultu: { value: gok.gurultu } };
   cevreMat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, cevreUniform);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 kameraYon;\nvarying vec3 vYer;')
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 kameraYon;\nvarying vec3 vYer;\nvarying float vDik;')
       .replace('#include <begin_vertex>', `vec3 transformed = position;
         vec2 cy = normalize(position.xz - vec2(${haritaX.toFixed(1)}, ${haritaZ.toFixed(1)}));
         float egil = kameraYon.z * smoothstep(0.35, 0.8, dot(cy, kameraYon.xy));
         if (position.y > 0.0) transformed.y *= 1.0 - 0.94 * egil;
-        vYer = transformed;`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D gurultu;\nvarying vec3 vYer;')
+        vYer = transformed;
+        vDik = 1.0 - abs(normal.y);`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D gurultu;\nvarying vec3 vYer;\nvarying float vDik;')
       .replace('#include <color_fragment>', `#include <color_fragment>
-        float ag = texture2D(gurultu, vYer.xz / 26.0).b, genis = texture2D(gurultu, vYer.xz / 150.0).r;
-        float maki = smoothstep(0.47, 0.60, ag * 0.55 + genis * 0.45);
-        diffuseColor.rgb *= mix(vec3(1.06, 1.02, 0.95), vec3(0.60, 0.72, 0.52), maki);`);
+        // Ege yamacı: güneşte ağarmış kuru ot, çukurda maki, dik yerde kireç taşı, düzlükte tarla ve zeytinlik
+        vec4 cA = texture2D(gurultu, vYer.xz / 170.0), cB = texture2D(gurultu, vYer.xz / 47.0 + 0.3), cC = texture2D(gurultu, vYer.xz / 13.0);
+        float cYuksek = smoothstep(2.0, 16.0, vYer.y);
+        float cYakin = smoothstep(420.0, 160.0, distance(cameraPosition, vYer)); // uzakta ince desen söner, kırpışmaz
+        float cMaki = smoothstep(0.42, 0.60, cA.r * 0.45 + cB.r * 0.35 + mix(0.5, cC.b, 0.4 + 0.6 * cYakin) * 0.20 + cYuksek * 0.05);
+        vec3 cYer = mix(vec3(0.39, 0.32, 0.17), vec3(0.27, 0.26, 0.12), cB.b);
+        cYer = mix(cYer, mix(vec3(0.085, 0.115, 0.045), vec3(0.14, 0.155, 0.070), cC.r), cMaki * 0.85);
+        // Tarlalar: yamuk ızgara, her parselin kendi tonu
+        vec2 cT = mat2(0.91, 0.42, -0.42, 0.91) * vYer.xz / vec2(15.0, 10.0) + (cA.gb - 0.5) * 3.0, cK = floor(cT), cF = abs(fract(cT) - 0.5);
+        float cR = fract(sin(dot(cK, vec2(12.9898, 78.233))) * 43758.5453);
+        vec3 cTarla = cR < 0.3 ? vec3(0.42, 0.34, 0.18) : cR < 0.55 ? vec3(0.17, 0.21, 0.075) : cR < 0.8 ? vec3(0.25, 0.25, 0.12) : vec3(0.32, 0.22, 0.13);
+        cTarla *= (0.86 + 0.28 * cC.b) * (1.0 - 0.45 * smoothstep(0.44, 0.49, max(cF.x, cF.y)) * cYakin);
+        cYer = mix(cYer, cTarla, (1.0 - cYuksek) * smoothstep(0.50, 0.60, cA.a) * smoothstep(0.10, 0.03, vDik));
+        cYer = mix(cYer, vec3(0.36, 0.32, 0.26) * (0.75 + 0.5 * cC.g), smoothstep(0.16, 0.42, vDik + (cB.g - 0.5) * 0.3) * 0.75);
+        cYer *= 0.72 + 0.5 * cB.g; // dere yatakları ve sırtlar
+        diffuseColor.rgb = mix(cYer, vec3(0.45, 0.38, 0.23), vColor.r);`);
   };
   (function () {
     const N = 480, halkalar = [-1.5, 0, 3, 7, 12, 18, 25, 33, 42, 52, 63, 75, 88, 102, 118, 136, 156, 178, 203, 231, 263, 300, 342, 390, 446, 512, 590, 690, 830, 1050, 1400];
     const kon = [], renk = [], ind = [], cevreBoy = 2 * (KX1 - KX0 + KY1 - KY0);
-    const ova = new THREE.Color('#b1b388'), yamac = new THREE.Color('#727a58'), kaya = new THREE.Color('#877d6c'), kum = new THREE.Color('#b3a684'), r = new THREE.Color();
     for (let k = 0; k < N; k++) {
       // Harita dikdörtgeninin çevresinde bir nokta; dışa doğru merkezden uzaklaşır
       let s = (k / N) * cevreBoy, x, y;
@@ -268,10 +293,7 @@
         const kara = Math.min(1, Math.max(0, (d + 1.5) / 3)), icte = Math.min(1, Math.max(0, (d - 2) / 45));
         const z = u <= 0 ? (d > 0 ? -0.06 : -3) : -3 + kara * 2.94 + yuk * icte;
         kon.push(px, z, -py);
-        const e = Math.min(1, z / 30);
-        r.copy(ova).lerp(yamac, Math.min(1, Math.max(0, u / 110))).lerp(kaya, Math.max(0, e - 0.35) * 0.9);
-        if (d < 3) r.lerp(kum, 0.7);
-        renk.push(r.r, r.g, r.b);
+        renk.push(d < 3 ? 0.7 : 0, 0, 0); // kırmızı kanal: kumluk (renk gölgelendiricide kurulur)
       });
     }
     const M = halkalar.length;
@@ -290,6 +312,7 @@
   })();
 
   return {
+    kiyiUzakligi,
     // renk: gün modunun su rengi (THREE.Color), her karede verilir
     guncelle: function (dt, t, isik, renk) {
       const u = suMat.uniforms;

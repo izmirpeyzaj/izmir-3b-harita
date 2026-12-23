@@ -1,4 +1,4 @@
-// Oyunlar: "Neresi?" bulmacası, martı uçuşu, vapur kaptanı ve tramvay vatmanı. Sahneye IZ.sahne üzerinden bağlanır.
+// Oyunlar: taksi (js/taksi.js), "Neresi?" bulmacası, martı uçuşu, vapur kaptanı ve tramvay vatmanı. Sahneye IZ.sahne üzerinden bağlanır.
 (function () {
   const THREE = window.THREE, IZ = window.IZ, S = IZ.sahne;
   if (!S) return;
@@ -14,13 +14,16 @@
   const sureYaz = (sn) => Math.floor(sn / 60) + ':' + String(Math.floor(sn % 60)).padStart(2, '0');
 
   let aktif = null; // çalışan oyunun temizleyicisi
+  let kalici = null; // oyundan önce kayıtlı kare işlevleri (etkinlik katmanı gibi): oyun bitince korunur
+  const kareleriGeriAl = () => { if (kalici) S.kareler.splice(0, S.kareler.length, ...kalici); };
   function bitir() {
     if (aktif) aktif();
     aktif = null;
     S.oyunAktif = false;
     S.tiklamaYakala = null;
-    S.kareler.length = 0;
-    document.body.classList.remove('oyun', 'ucus');
+    kareleriGeriAl();
+    kalici = null;
+    document.body.classList.remove('oyun', 'ucus', 'taksi');
     kutu.hidden = true;
     kutu.innerHTML = '';
     tuslar.hidden = true;
@@ -28,6 +31,7 @@
   }
   function hazirla(sinif) {
     bitir();
+    kalici = S.kareler.slice();
     S.turDurdur();
     S.kartiKapat();
     S.oyunAktif = true;
@@ -41,11 +45,13 @@
     bitir();
     kutu.hidden = false;
     kutu.innerHTML = '<div class="oyunUst"><b>Oyunlar</b><span></span><button id="oyunCik" aria-label="Kapat">×</button></div>' +
+      '<button class="oyunSecenek" id="oyunTaksi"><b>İzmir Taksi</b><small>Müşteriyi al, yetiştir. Drift, nitro, gevrek ve biraz da efsane; süre bitene kadar.</small></button>' +
       '<button class="oyunSecenek" id="oyunNeresi"><b>Neresi?</b><small>İpucunu okuyun, haritada doğru yapıya tıklayın. 10 soru.</small></button>' +
       '<button class="oyunSecenek" id="oyunMarti"><b>Martı uçuşu</b><small>Körfezin üstünde uçun, yapıların tepesindeki 20 simidi toplayın.</small></button>' +
       '<button class="oyunSecenek" id="oyunKaptan"><b>Vapur kaptanı</b><small>Vapuru iskeleler arasında sürün, 3 dakikada en çok yolcuyu taşıyın.</small></button>' +
       '<button class="oyunSecenek" id="oyunVatman"><b>Tramvay ve İZBAN</b><small>Konak, Karşıyaka tramvayını ya da İZBAN\'ı gerçek durak sırasıyla sürün; platformda durun, kırmızıda bekleyin.</small></button>';
     $('oyunCik').addEventListener('click', bitir);
+    $('oyunTaksi').addEventListener('click', () => IZ.oyun.taksi());
     $('oyunNeresi').addEventListener('click', neresi);
     $('oyunMarti').addEventListener('click', marti);
     $('oyunKaptan').addEventListener('click', kaptan);
@@ -53,7 +59,7 @@
   }
   function sonEkrani(baslik, satirlar, tekrar) {
     S.tiklamaYakala = null;
-    S.kareler.length = 0;
+    kareleriGeriAl();
     kutu.innerHTML = '<div class="oyunUst"><b></b><span></span><button id="oyunCik" aria-label="Kapat">×</button></div>' +
       satirlar.map(() => '<p></p>').join('') + '<div class="oyunAlt"><button id="oyunTekrar">Tekrar oyna</button><button id="oyunMenu">Diğer oyun</button></div>';
     kutu.querySelector('b').textContent = baslik;
@@ -278,7 +284,7 @@
     // Simitler: rastgele 20 yapının tepesinde
     const ADET = 20;
     const simitGeo = simitGeometrisi(), simitMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, emissive: new THREE.Color('#c46a14'), emissiveIntensity: 0.3 });
-    const simitler = karistir(S.yerler).slice(0, ADET).map((y) => {
+    const simitler = karistir(S.yerler.filter((y) => !y.veri.dis)).slice(0, ADET).map((y) => {
       const v = y.veri, g = new THREE.Group();
       const yuk = (v.kot || 0) + v.boy + 2.6;
       const simit = new THREE.Mesh(simitGeo, simitMat);
@@ -405,7 +411,7 @@
     const [KX0, KY0, KX1, KY1] = C.kutu;
     const SURE = 180;
     // İskeleler: İZDENİZ'in gerçek iskeleleri (belediye açık verisi); yanaşma noktası iskelenin açığındadır
-    const iskeleler = (C.iskeleler || [])
+    const iskeleler = (C.iskeleler || []).filter((i) => Math.hypot(i.x, i.y) < 100)
       .map((i) => ({ ad: i.ad, x: i.x + i.nx * i.uzak, y: i.y + i.ny * i.uzak, nx: i.nx, ny: i.ny }))
       .filter((i) => S.araziKodu(i.x, i.y) === 0);
 
@@ -590,7 +596,7 @@
     }).filter(Boolean);
     if (tersine) duraklar.reverse();
     const ray = (C.yollar[hat.tur] || []).flat();
-    const noktalar = [];
+    let noktalar = [];
     duraklar.forEach((d, k) => {
       noktalar.push([d.x, d.y]);
       const e = duraklar[k + 1];
@@ -603,6 +609,17 @@
         .sort((a, b) => a.t - b.t)
         .forEach((o) => noktalar.push(o.p));
     });
+    // Hattın kesintisiz güzergâhı biliniyorsa (js/hatlar.js) iki uç durak arasındaki bölümü aynen kullanılır
+    const guz = (C.guzergah || []).filter((g) => g.tur === hat.tur).map((g) => {
+      const enYakin = (d) => g.z.reduce((s, p, i) => { const u = Math.hypot(p[0] - d.x, p[1] - d.y); return u < s[0] ? [u, i] : s; }, [Infinity, 0]);
+      const uc = [enYakin(duraklar[0]), enYakin(duraklar[duraklar.length - 1])];
+      return { z: g.z, a: uc[0][1], b: uc[1][1], u: Math.max(uc[0][0], uc[1][0]) };
+    }).sort((p, q) => p.u - q.u)[0];
+    if (guz && guz.u < 6 && guz.a !== guz.b) {
+      const p = guz.z.slice(Math.min(guz.a, guz.b), Math.max(guz.a, guz.b) + 1);
+      if (guz.a > guz.b) p.reverse();
+      noktalar = [[duraklar[0].x, duraklar[0].y], ...p, [duraklar[duraklar.length - 1].x, duraklar[duraklar.length - 1].y]];
+    }
     // Birbirine çok yakın noktaları (iki yönün rayları) tek noktada topla, yol zikzak yapmasın
     const temiz = [];
     noktalar.forEach((p) => {
@@ -897,5 +914,9 @@
   }
 
   $('oyunDugme').addEventListener('click', menu);
-  IZ.oyun = { menu, neresi, marti, kaptan, vatman, bitir };
+  // ortak: kendi dosyasındaki oyunların (js/taksi.js) kullandığı parçalar
+  IZ.oyun = {
+    menu, neresi, marti, kaptan, vatman, bitir,
+    ortak: { hazirla, bitir, rekor, sonEkrani, kamerayiBirak, kutu, tuslar, temizleyici: (f) => { aktif = f; } }
+  };
 })();

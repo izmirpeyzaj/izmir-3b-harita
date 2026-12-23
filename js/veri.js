@@ -1,4 +1,4 @@
-// İzmir şehir merkezi: yer listesi ve bilgi kartı verileri.
+// İzmir: yer listesi ve bilgi kartı verileri.
 // konum: stilize harita koordinatı [x (doğu), y (kuzey)]. Coğrafi olarak birebir değildir.
 window.IZ = window.IZ || {};
 
@@ -102,7 +102,7 @@ IZ.YERLER = [
   },
   {
     id: 'ataturk-aniti', ad: 'Atatürk Anıtı', kategori: 'anit', semt: 'Cumhuriyet Meydanı', yil: '1932',
-    aciklama: 'İtalyan heykeltıraş Pietro Canonica\'nın eseri olan atlı Atatürk heykeli; 27 Temmuz 1932\'de açıldı. Canonica, İstanbul\'daki Taksim Cumhuriyet Anıtı\'nın da heykeltıraşıdır. Bronz heykelde Atatürk, mareşal üniformasıyla atının üzerinde sağ eliyle denizi işaret eder; bu duruş Ordular, ilk hedefiniz Akdeniz\'dir, ileri! emrini simgeler. Kırmızı Afyon mermerinden kaidenin tasarımı mimar Asım Kömürcü\'ye aittir; kaidedeki bronz kabartmalar Kurtuluş Savaşı\'nı ve ordunun İzmir\'e girişini anlatır. 1922 yangınından sonra planlanan Cumhuriyet Meydanı\'nın merkezindedir; meydan, kutlama ve törenlerin yapıldığı başlıca alandır. Pasaport iskelesine ve Kordon\'a birkaç dakikalık yürüme mesafesindedir.',
+    aciklama: 'İtalyan heykeltıraş Pietro Canonica\'nın eseri olan atlı Atatürk heykeli; 1932\'de açıldı. Canonica, İstanbul\'daki Taksim Cumhuriyet Anıtı\'nın da heykeltıraşıdır. Bronz heykelde Atatürk, mareşal üniformasıyla atının üzerinde sağ eliyle denizi işaret eder; bu duruş Ordular, ilk hedefiniz Akdeniz\'dir, ileri! emrini simgeler. Kaidenin tasarımı mimar Asım Kömürcü\'ye aittir; kaidedeki bronz kabartmalar Kurtuluş Savaşı\'nı ve ordunun İzmir\'e girişini anlatır. 1922 yangınından sonra planlanan Cumhuriyet Meydanı\'nın merkezindedir; meydan, kutlama ve törenlerin yapıldığı başlıca alandır. Pasaport iskelesine ve Kordon\'a birkaç dakikalık yürüme mesafesindedir.',
     web: 'https://www.visitizmir.org/tr/Destinasyon/9439', webTur: 'resmi',
     ilgi: ['tarih'],
     konum: [3, 45], donus: Math.PI / 2, boy: 6, alan: 6, hazir: false
@@ -116,7 +116,7 @@ IZ.YERLER = [
   },
   {
     id: 'cumhuriyet-agaci', ad: 'Cumhuriyet Ağacı Anıtı', kategori: 'anit', semt: 'Gündoğdu Meydanı', yil: '2003',
-    aciklama: 'Kordon\'daki Gündoğdu Meydanı\'nda yer alan anıt. Cumhuriyet\'in 80. yılı için heykeltıraş Ferit Özşen tarafından yapıldı ve 2003\'te dikildi; klasik anıt heykellerden farklı, ağaç biçimli soyut tasarımıyla dikkat çeker. Meydan, İzmir Büyükşehir Belediyesi tarafından denizden doldurulan alan üzerinde 1999\'da düzenlendi. Gündoğdu Meydanı bugün kentin konser, miting ve kutlamalarının başlıca adresidir; özellikle 29 Ekim ve 9 Eylül kutlamalarında çok kalabalık olur. Kordon\'un yürüyüş ve bisiklet yolu üzerindedir; Pasaport ve Alsancak iskeleleri arasında, Kordon boyunca yürüyerek kolayca ulaşılır.',
+    aciklama: 'Kordon\'daki Gündoğdu Meydanı\'nda yer alan anıt. Cumhuriyet\'in 80. yılı için heykeltıraş Ferit Özşen tarafından yapıldı ve 2003\'te dikildi; kabartmalı beyaz mermer bir dikmenin üstünde dörtnala koşan tunç atlılardan oluşan, uzaktan ağacı andıran biçimiyle dikkat çeker. Meydan, İzmir Büyükşehir Belediyesi tarafından denizden doldurulan alan üzerinde 1999\'da düzenlendi. Gündoğdu Meydanı bugün kentin konser, miting ve kutlamalarının başlıca adresidir; özellikle 29 Ekim ve 9 Eylül kutlamalarında çok kalabalık olur. Kordon\'un yürüyüş ve bisiklet yolu üzerindedir; Pasaport ve Alsancak iskeleleri arasında, Kordon boyunca yürüyerek kolayca ulaşılır.',
     web: 'https://www.visitizmir.org/tr/Destinasyon/8206', webTur: 'resmi',
     ilgi: ['tarih', 'eglence', 'doga'],
     konum: [6, 61], boy: 6, alan: 6, hazir: false
@@ -130,7 +130,7 @@ IZ.YERLER = [
   },
   {
     id: 'folkart', ad: 'Folkart Towers', kategori: 'modern', semt: 'Bayraklı', yil: '2014',
-    aciklama: 'Bayraklı\'daki yeni iş merkezinin simgesi olan, 200 metre yüksekliğindeki ikiz gökdelenler. Mimarı Mehmet Yağcıoğlu\'dur (Yağcıoğlu Mimarlık); temeli 2010\'da atıldı, inşaatı 2011-2014 arasında sürdü. Her biri 47 katlı kulelerde ofisler, konutlar ve ticari alanlar bir arada yer alır; kat sayısı bazı kaynaklarda 45 olarak geçer. Alt katlarında dalgalanan beyaz balkon bantlarıyla tanınır ve tamamlandığında İzmir\'in en yüksek yapıları arasına girdi. Manas Bulvarı üzerindedir; en yakın raylı durak İZBAN\'ın Salhane istasyonudur, kuleler Körfez\'in karşı yakasından, özellikle Kordon\'dan gün batımında iyi görünür.',
+    aciklama: 'Bayraklı\'daki yeni iş merkezinin simgesi olan, 200 metre yüksekliğindeki ikiz gökdelenler. Mimarı Mehmet Yağcıoğlu\'dur (Yağcıoğlu Mimarlık); temeli 2010\'da atıldı, inşaatı 2011-2014 arasında sürdü. Her biri 47 katlı kulelerde ofisler, konutlar ve ticari alanlar bir arada yer alır; kat sayısı bazı kaynaklarda 45 olarak geçer. Yandan bakıldığında S çizen gövdeleri, altta öne kabaran cam cepheleri ve beyaz çerçeveli yan şeritleriyle tanınır; tamamlandığında İzmir\'in en yüksek yapıları arasına girdi. Manas Bulvarı üzerindedir; en yakın raylı durak İZBAN\'ın Salhane istasyonudur, kuleler Körfez\'in karşı yakasından, özellikle Kordon\'dan gün batımında iyi görünür.',
     web: 'https://tr.wikipedia.org/wiki/Folkart_Towers', webTur: 'vikipedi',
     ilgi: ['alisveris'],
     konum: [84, 88], boy: 6, alan: 11.5, hazir: false
@@ -165,7 +165,7 @@ IZ.YERLER = [
   },
   {
     id: 'basmane-gari', ad: 'Basmane Garı', kategori: 'tarihi', semt: 'Basmane', yil: '1866',
-    aciklama: 'İzmir-Kasaba (Turgutlu) demiryolunun başlangıç istasyonu. Hattı işleten İngiliz şirketi (Smyrna Cassaba Railway) tarafından yapıldı ve 25 Ekim 1866\'da açıldı; Alsancak Garı\'ndan sonra Türkiye\'nin en eski ikinci garı olarak anılır. Simetrik, üç bölümlü kesme taş bina neoklasik alınlık ve silmelerle süslüdür; peron saçağını çelik makaslar taşır. Binayı Gustave Eiffel\'in tasarladığı yönündeki yaygın söylentiyi kaynaklar doğrulamaz. 1922 yangınında ağır hasar gördü, sonra onarıldı; 1934\'te TCDD\'ye geçti ve 2022\'de yeni bir restorasyon başladı. Bugün şehirlerarası ve bölgesel trenlerin kalktığı gara M1 metro hattının Basmane istasyonundan doğrudan geçilir.',
+    aciklama: 'İzmir-Kasaba (Turgutlu) demiryolunun başlangıç istasyonu. Hattı işleten İngiliz şirketi (Smyrna Cassaba Railway) tarafından yapıldı ve 25 Ekim 1866\'da açıldı; Alsancak Garı\'ndan sonra Türkiye\'nin en eski ikinci garı olarak anılır. Simetrik, iki katlı bina ortada üçüncü bir katla yükselir, iki yanında üçgen alınlıklar vardır; peron saçağını çelik makaslar taşır. Binayı Gustave Eiffel\'in tasarladığı yönündeki yaygın söylentiyi kaynaklar doğrulamaz. 1922 yangınında ağır hasar gördü, sonra onarıldı; 1934\'te TCDD\'ye geçti ve 2022\'de yeni bir restorasyon başladı. Bugün şehirlerarası ve bölgesel trenlerin kalktığı gara M1 metro hattının Basmane istasyonundan doğrudan geçilir.',
     web: 'https://tr.wikipedia.org/wiki/Basmane_Gar%C4%B1', webTur: 'vikipedi',
     ilgi: ['tarih'],
     konum: [33, 25], boy: 6, alan: 7
@@ -279,6 +279,14 @@ IZ.YERLER = [
     konum: [-86, -33.2], boy: 6, alan: 6
   },
   {
+    // Kaynak: Yeni Asır (11 Eylül 2009), Vikipedi (Atatürk Mask), kulturenvanteri.com. Modeli ve bakış açısı js/gurur.js ile ilgilidir.
+    id: 'ataturk-maski', ad: 'Atatürk Maskı', kategori: 'anit', semt: 'Yeşildere, Buca', yil: '2009',
+    aciklama: 'Yeşildere yamacına yerleştirilen 42 metrelik Atatürk rölyefi. Buca Belediyesi\'nin yaptırdığı eserin heykeltıraşı Harun Atalayman\'dır. Yapımı üç yıl sürdü, 450 ton çelik taşıyıcı kullanıldı ve 10 Eylül 2009\'da törenle açıldı. Sol alt köşesinde "Yurtta barış, dünyada barış" sözü yer alır. Gece aydınlatılır.',
+    web: 'https://en.wikipedia.org/wiki/Atat%C3%BCrk_Mask', webTur: 'vikipedi',
+    ilgi: ['tarih'],
+    konum: [37.3, -35.5], donus: -0.513, kot: 2.3, boy: 10.6, alan: 7, hazir: true, bakis: [-0.4, 0.17, 0.9], uzaklik: 26
+  },
+  {
     id: 'su-kemerleri', ad: 'Kızılçullu Su Kemerleri', kategori: 'antik', semt: 'Şirinyer, Buca', yil: 'Roma-Bizans',
     aciklama: 'Meles Çayı vadisini aşarak Smyrna\'ya su taşıyan kemerler. Yapımı kaynaklara göre Roma ya da Bizans dönemine tarihlenir; Osmanlı döneminde onarılmıştır. İzmir İl Kültür ve Turizm Müdürlüğü yapımı İmparator Augustus dönemine bağlar ve kemerlerin Bizans ve Selçuklu dönemlerinde de onarılarak kullanıldığını belirtir. Kesme taş ve tuğladan örülen yapı üst üste iki sıra kemerden oluşur; ortadaki kemer ötekilerden daha geniş ve yuvarlaktır, yanlardakiler hafif sivridir. Bulunduğu yer eskiden Kızılçullu ya da Paradiso diye anılırdı; 1674\'te tamamlanan Osmanlı dönemi Vezirsuyu kemeriyle karıştırılmamalıdır. Kemerler Şirinyer\'dedir; İZBAN\'ın Şirinyer durağı yakındadır.',
     web: 'https://izmir.ktb.gov.tr/EN-243128/aqueducts-and-bridges.html', webTur: 'resmi',
@@ -367,6 +375,197 @@ IZ.YERLER = [
     web: 'https://tr.wikipedia.org/wiki/Kavacık,_Karabağlar', webTur: 'vikipedi',
     ilgi: ['doga', 'yeme', 'tarih'],
     konum: [28, -74], boy: 6, alan: 8
+  },
+
+  // Merkez dışındaki yirmi ilçe (dis: true). Modeller js/yapilar-ilceler.js; konumu js/cografya-dis.js'te olanlar oradan alınır.
+  {
+    id: 'efes', ad: 'Efes Antik Kenti', kategori: 'antik', semt: 'Efes', ilce: 'Selçuk', yil: 'MÖ 10. yy',
+    aciklama: 'UNESCO Dünya Mirası (2015). İyonya\'nın on iki kentinden biri, Roma döneminde Asya eyaletinin en önemli şehri. Yerleşimin kökleri Cilalı Taş Devri\'ne iner; bugün gezilen mermer kent Helenistik ve Roma dönemlerindendir. Celsus Kütüphanesi\'ni, Romalı senatör Celsus için oğlu Aquila yaptırdı; içinde yaklaşık 12.000 rulo bulunduğu ve Celsus\'un kütüphanenin altındaki lahitte yattığı kabul edilir. Cephedeki dört heykel bilgelik, bilgi, düşünce ve erdemi simgeler; bugün görülenler kopyadır, asılları Viyana\'dadır. Yamaçtaki Büyük Tiyatro yaklaşık 25.000 seyirci alıyordu. Antik dünyanın yedi harikasından Artemis Tapınağı da hemen yakındadır. Ören yeri 2024\'te 2 milyon 634 bin ziyaretçiyle Türkiye\'nin en çok gezilen müzesi oldu.',
+    web: 'https://tr.wikipedia.org/wiki/Efes', webTur: 'vikipedi',
+    ilgi: ['tarih'],
+    konum: [61.8, -174.1], boy: 5, alan: 7, uzaklik: 30, dis: true, hazir: true
+  },
+  {
+    id: 'sirince', ad: 'Şirince', kategori: 'kultur', semt: 'Şirince', ilce: 'Selçuk', yil: '19. yy',
+    aciklama: 'Yamaca sıralanmış beyaz sıvalı, kiremit çatılı evleriyle bilinen köy; hiçbir evin ötekinin manzarasını kapatmadığı söylenir. 19. yüzyılda incir üretimiyle ünlü, 1.800 haneli bir Rum kasabasıydı. 1923 nüfus mübadelesinden sonra Kavala\'nın köylerinden gelen mübadiller yerleşti. Kırkınca, Kirkince ve Çirkince diye anılan adı, Cumhuriyet\'in ilk yıllarında Vali Kâzım Dirik\'in girişimiyle Şirince oldu. Sabahattin Ali\'nin "Çirkince" öyküsü burayı anlatır. Köyde iki eski kilise bulunur. Selçuk merkezine 8 kilometre uzaklıktadır.',
+    web: 'https://tr.wikipedia.org/wiki/Şirince,_Selçuk', webTur: 'vikipedi',
+    ilgi: ['tarih', 'doga', 'yeme'],
+    konum: [84.7, -168.2], boy: 5, alan: 6, uzaklik: 28, dis: true, hazir: true
+  },
+  {
+    id: 'meryem-ana', ad: 'Meryem Ana Evi', kategori: 'dini', semt: 'Bülbüldağı', ilce: 'Selçuk',
+    aciklama: 'Bülbüldağı\'nda, Selçuk\'a 7 kilometre uzaklıkta küçük bir taş yapı. Bir inanışa göre Hz. İsa\'nın annesi Meryem, Havari Yuhanna tarafından buraya getirildi ve son yıllarını burada geçirdi. Ev, Alman rahibe Anne Catherine Emmerich\'in anlattığı görümlerin izi sürülerek 19. yüzyılda bulundu. Katolik Kilisesi evin gerçekten Meryem Ana\'ya ait olup olmadığı konusunda görüş bildirmemiştir; yine de burası bir hac yeridir. Bahçedeki dilek duvarına ziyaretçiler küçük kâğıtlar ve bezler bağlar. Efes\'in bir parçası olarak UNESCO Dünya Mirası alanı içindedir.',
+    web: 'https://tr.wikipedia.org/wiki/Meryem_Ana_Evi', webTur: 'vikipedi',
+    ilgi: ['tarih'],
+    konum: [55.6, -181.1], boy: 3, alan: 3.6, uzaklik: 24, dis: true, hazir: true
+  },
+  {
+    id: 'bergama-akropol', ad: 'Bergama Akropolü', kategori: 'antik', semt: 'Akropol', ilce: 'Bergama', yil: 'MÖ 3. yy',
+    aciklama: 'UNESCO Dünya Mirası (2014). MÖ 282-133 arasında Pergamon Krallığı\'nın başkentiydi. Kent düz yere değil, 335 metrelik bir tepeye, birbirini izleyen teraslarla kuruldu; bu düzen antik şehirciliğin eşsiz örneklerinden sayılır. Yamaca oturan tiyatro yaklaşık 10.000 kişiliktir ve antik dünyanın en dik tiyatroları arasındadır. En tepedeki beyaz mermer sütunlar, İmparator Trajan ve Zeus\'a adanan tapınağındır; tapınak 6\'ya 9 sütunluydu. Kentin kalıntılarını 1870\'lerde Alman mühendis Carl Humann tanıttı, ilk kazılar 1878\'de başladı. Tepeden bütün Bakırçay Ovası görünür.',
+    web: 'https://tr.wikipedia.org/wiki/Pergamon', webTur: 'vikipedi',
+    ilgi: ['tarih'],
+    konum: [13.6, 205.5], boy: 8, alan: 6.5, uzaklik: 32, dis: true, hazir: true
+  },
+  {
+    id: 'kizil-avlu', ad: 'Kızıl Avlu ve Asklepion', kategori: 'antik', semt: 'Bergama merkez', ilce: 'Bergama', yil: '2. yy',
+    aciklama: 'Bergama\'nın ovadaki iki büyük Roma mirası, haritada yan yana. Kızıl Avlu, MS 2. yüzyılda, büyük olasılıkla Hadrianus döneminde, Mısır tanrıları için yapılmış dev bir tapınaktır; adını kırmızı tuğlalarından alır. İki yuvarlak kulesinden biri bugün cami olarak kullanılır. Kentin batısındaki Asklepion ise antik dünyanın ünlü şifa merkezlerindendi: hastalar su ve çamur banyosu, müzik, telkin ve uykuda görülen düşlerin yorumuyla iyileştirilirdi. Hekim Galenos da Bergamalıdır. İkisi de Bergama\'nın UNESCO Dünya Mirası alanı içindedir.',
+    web: 'https://tr.wikipedia.org/wiki/Kızıl_Avlu', webTur: 'vikipedi',
+    ilgi: ['tarih'],
+    konum: [13.8, 196.1], boy: 4, alan: 5, uzaklik: 28, dis: true, hazir: true
+  },
+  {
+    id: 'cesme-kalesi', ad: 'Çeşme Kalesi', kategori: 'tarihi', semt: 'Çeşme merkez', ilce: 'Çeşme', yil: '1508',
+    aciklama: 'II. Bayezid döneminde, 1508\'de deniz akınlarına karşı yapıldı. Dikdörtgen planlı kalenin üç cephesinde altı burç vardır. Aslında deniz kıyısındaydı; önü doldurulunca içeride kaldı. Bugün Çeşme Müzesi\'ni ve yaz etkinliklerini barındırır. Önündeki anıt Cezayirli Gazi Hasan Paşa\'yı, yanından ayırmadığı aslanıyla gösterir: 1770\'teki Çeşme baskınının ardından kaptan-ı deryalığa getirilmiş, sonra sadrazam olmuştu. Kale 2020\'den beri UNESCO Dünya Mirası Geçici Listesi\'ndedir.',
+    web: 'https://tr.wikipedia.org/wiki/Çeşme_Kalesi', webTur: 'vikipedi',
+    ilgi: ['tarih', 'muze'],
+    konum: [-192.7, -39.5], boy: 4.5, alan: 4.4, uzaklik: 28, dis: true, hazir: true
+  },
+  {
+    id: 'alacati', ad: 'Alaçatı', kategori: 'kultur', semt: 'Alaçatı', ilce: 'Çeşme', yil: '19. yy',
+    aciklama: 'Taş evleri, cumbaları, dar sokakları ve tepedeki yel değirmenleriyle Çeşme\'nin sevilen mahallesi. Antik çağdaki adı Agrilia\'ydı; Alacaat adı 1525 kayıtlarında geçer. 1904\'te yaklaşık 15.000 kişilik bir Rum kasabasıydı; mübadeleden sonra Kavala, Kesriye ve Karaferya\'dan gelenler yerleşti. Tepedeki taş değirmenler için genellikle 1850\'ler verilir. Güneydeki sığ ve rüzgârlı koyu, rüzgâr sörfçülerinin buluşma yeridir. Çeşme merkezine yaklaşık 9 kilometre uzaklıktadır.',
+    web: 'https://tr.wikipedia.org/wiki/Alaçatı', webTur: 'vikipedi',
+    ilgi: ['tarih', 'yeme', 'doga'],
+    konum: [-185.7, -45.9], boy: 3, alan: 4.6, uzaklik: 26, dis: true, hazir: true
+  },
+  {
+    id: 'foca', ad: 'Foça ve Beşkapılar', kategori: 'tarihi', semt: 'Eski Foça', ilce: 'Foça', yil: '1539',
+    aciklama: 'Antik Phokaia: usta denizcileriyle Marsilya\'yı, Samsun\'u ve Akdeniz\'de daha birçok kenti kuran İyonya şehri. Adını denizindeki foklardan aldığı düşünülür. Yarımadayı saran kale 11. ya da 12. yüzyıldandır; Cenevizliler yeniden yaptı, Osmanlılar 1538-1539\'da onardı ve kuleler ekledi. Kıyıdaki beş kemerli Beşkapılar, Osmanlı döneminde kayıkhane olarak kullanıldı. Kale 2013\'ten beri UNESCO Dünya Mirası Geçici Listesi\'ndedir. Taş evleri ve balıkçı tekneleriyle Eski Foça, şehir merkezine yaklaşık 69 kilometredir.',
+    web: 'https://tr.wikipedia.org/wiki/Foça_Kalesi', webTur: 'vikipedi',
+    ilgi: ['tarih', 'yeme', 'doga'],
+    konum: [-128.5, 110.4], boy: 3.5, alan: 4.7, uzaklik: 26, dis: true, hazir: true
+  },
+  {
+    id: 'siren-kayaliklari', ad: 'Siren Kayalıkları', kategori: 'doga', semt: 'Orak Adası', ilce: 'Foça',
+    aciklama: 'Foça açıklarında, Orak Adası\'nın batı kıyısındaki sivri kayalıklar. Adı, Homeros\'un Odysseia\'sında şarkılarıyla denizcileri kayalara çeken Sirenlerden gelir; söylencenin burada geçtiğine inanılır. Kayalıkların mağaraları, soyu tehlikedeki Akdeniz fokunun barınma ve yavrulama yerleri olduğu için yaşamsal önemdedir. Erişkin bir Akdeniz foku 2-3 metre boya, 200-300 kilograma ulaşır. Foça, foklar için özel çevre koruma bölgesidir: adaya çıkılmaz, kayalıklar yalnızca uzaktan, tekneyle izlenir.',
+    web: 'https://izmir.ktb.gov.tr/EN-291506/foca-siren-cliffs.html', webTur: 'resmi',
+    ilgi: ['doga', 'cocuk'],
+    konum: [-137, 106.3], boy: 3, alan: 2.8, uzaklik: 22, dis: true, hazir: true
+  },
+  {
+    id: 'urla-klazomenai', ad: 'Klazomenai ve Urla İskele', kategori: 'antik', semt: 'İskele Mahallesi', ilce: 'Urla', yil: 'MÖ 6. yy',
+    aciklama: 'On iki İyonya kentinden biri. Burada bulunan MÖ 6. yüzyıl zeytinyağı işliği, tanımlanabilen en eski zeytinyağı üretim tesisi sayılır; 2004-2005\'te Ege Üniversitesi\'nin eşgüdümünde yeniden ayağa kaldırıldı. Kent, pişmiş toprak lahitleri ve seramikleriyle de ünlüydü. Yanı başındaki Limantepe Höyüğü MÖ 4000\'lere uzanır; limanı Ege\'nin bilinen en eski limanlarından biridir. Kazılar 1981\'den beri Ege Üniversitesi\'nce yürütülür. Balıkçı kayıklarıyla Urla İskele hemen yanındadır; modeldeki bağlar da Urla\'nın bağcılığını anlatır.',
+    web: 'https://tr.wikipedia.org/wiki/Klazomenai', webTur: 'vikipedi',
+    ilgi: ['tarih', 'yeme'],
+    konum: [-159.6, -34.6], boy: 2.5, alan: 4.8, uzaklik: 26, dis: true, hazir: true
+  },
+  {
+    id: 'sigacik-kalesi', ad: 'Sığacık Kalesi', kategori: 'tarihi', semt: 'Sığacık', ilce: 'Seferihisar', yil: '1522',
+    aciklama: 'İçinde yaşam süren bir sahil kalesi: surların içinde evler, dar sokaklar ve avlular vardır. Selçuklular döneminde yapıldığı tahmin edilir. Bugünkü görünümünü 1521-1522\'de aldı: Kanuni Sultan Süleyman\'ın Rodos Seferi hazırlığında, Piri Reis\'in önerisiyle donanma komutanı Parlak Mustafa Paşa tarafından onarıldı. Bu onarımda yakındaki Teos\'un taşları kullanıldı. Günümüzde de kullanılan Sığacık Limanı, kalenin hemen güneybatısındadır.',
+    web: 'https://tr.wikipedia.org/wiki/Sığacık_Kalesi', webTur: 'vikipedi',
+    ilgi: ['tarih', 'yeme'],
+    konum: [-128.9, -102.8], boy: 3, alan: 4.5, uzaklik: 26, dis: true, hazir: true
+  },
+  {
+    id: 'teos', ad: 'Teos Antik Kenti', kategori: 'antik', semt: 'Sığacık', ilce: 'Seferihisar', yil: 'MÖ 1080',
+    aciklama: 'On iki İyonya kentinden biri, şarap ve tiyatro tanrısı Dionysos\'un şehri. Zeytinliklerin arasındaki Dionysos Tapınağı, Helenistik dönemin ünlü mimarı Hermogenes\'e atfedilir ve Anadolu\'da bu tanrıya adanmış en büyük tapınak olarak tanıtılır. İyon düzeninde, 6\'ya 11 sütunlu yapıdan bugün basamaklı kaide ile birkaç sütun ayaktadır. Kentte ayrıca bir tiyatro kalıntısı bulunur. Sığacık\'ın hemen güneyindedir.',
+    web: 'https://tr.wikipedia.org/wiki/Teos', webTur: 'vikipedi',
+    ilgi: ['tarih', 'doga'],
+    konum: [-123.4, -110.4], boy: 2.5, alan: 4, uzaklik: 24, dis: true, hazir: true
+  },
+  {
+    id: 'birgi', ad: 'Birgi', kategori: 'tarihi', semt: 'Birgi', ilce: 'Ödemiş', yil: '1312',
+    aciklama: 'Bozdağ\'ın eteğinde, Aydınoğulları Beyliği\'nden bugüne gelen tarihi yerleşim. Soldaki Çakırağa Konağı\'nı 1761-1764 arasında tüccar Çakıroğlu Mehmet Bey yaptırdı. Üç katlı ahşap konağın orta katı kışlık, üst katı yazlıktı; duvarlarındaki İzmir ve İstanbul manzaraları, beyin iki şehirden gelen eşleri için çizildi. Konak bugün müzedir. Sağdaki Ulu Cami\'yi beyliğin kurucusu Aydınoğlu Mehmed Bey 1312\'de yaptırdı; güneydoğu köşesinde mermer bir aslan heykeli bulunur.',
+    web: 'https://tr.wikipedia.org/wiki/Çakırağa_Konağı', webTur: 'vikipedi',
+    ilgi: ['tarih', 'muze'],
+    konum: [199.3, -44], boy: 4.5, alan: 6, uzaklik: 28, dis: true, hazir: true
+  },
+  {
+    id: 'bozdag', ad: 'Bozdağ', kategori: 'doga', semt: 'Bozdağ', ilce: 'Ödemiş',
+    aciklama: '2.159 metrelik doruğuyla Ege\'nin en yüksek dağlarından biri ve İzmir\'in karlı tepesi. Doruğa en yakın yerleşim, yaklaşık 1.150 metredeki Bozdağ\'dır. Güneyden çıkan yol, tarihi Birgi\'den ve bir set gölü olan Gölcük\'ten geçer. Kışın beyaza bürünen dağda kayak pisti bulunur; tesisin açık olup olmadığını gitmeden önce sormakta yarar vardır. Yazın serin yaylaları sıcaktan kaçanların uğrağıdır.',
+    web: 'https://tr.wikipedia.org/wiki/Bozdağlar', webTur: 'vikipedi',
+    ilgi: ['doga'],
+    konum: [202.1, -19.5], boy: 5, alan: 8.5, uzaklik: 32, bakis: [-0.22, 1, 0.75], dis: true, hazir: true
+  },
+  {
+    id: 'candarli-kalesi', ad: 'Çandarlı Kalesi', kategori: 'tarihi', semt: 'Çandarlı', ilce: 'Dikili', yil: '15. yy',
+    aciklama: 'Çandarlı yarımadasının boynunda, kuleleriyle uzaktan seçilen kale. İlk yapıldığı yıl bilinmez; Cenevizliler 14. yüzyılda onardı, bugünkü kale 15. yüzyılda Sadrazam Çandarlı Halil Paşa\'nın emriyle yeniden yapıldı ve beldeye adını verdi. 2009\'da başlayan son onarım 2014\'te tamamlandı. 2013\'ten beri UNESCO Dünya Mirası Geçici Listesi\'ndedir.',
+    web: 'https://tr.wikipedia.org/wiki/Çandarlı_Kalesi', webTur: 'vikipedi',
+    ilgi: ['tarih'],
+    konum: [-55.5, 184.7], boy: 4.5, alan: 4.6, uzaklik: 26, dis: true, hazir: true
+  },
+  {
+    id: 'karaburun', ad: 'Karaburun', kategori: 'doga', semt: 'Karaburun İskelesi', ilce: 'Karaburun',
+    aciklama: 'İzmir Körfezi\'nin ağzını kapatan yarımadanın kuzeydoğusunda, il merkezine 106 kilometre uzaklıkta sakin bir kıyı kasabası. Yarımadada ilk yerleşim Bakır Çağı\'nda başladı; antik çağda Erythrai\'ye bağlı kentler buradaydı. 1910\'da Çeşme\'den ayrılarak ilçe oldu. Balıkçı barınağının bulunduğu İskele akşam yürüyüşlerinin yeridir; dalış merkezleri ve balık lokantaları da burada toplanır. Karşısındaki Büyük Ada kıyıdan görünür.',
+    web: 'https://tr.wikipedia.org/wiki/Karaburun,_İzmir', webTur: 'vikipedi',
+    ilgi: ['doga'],
+    konum: [-174.8, 77.5], boy: 4, alan: 4, uzaklik: 26, dis: true, kucuk: true, tur: 'sahil'
+  },
+  {
+    id: 'kubilay-aniti', ad: 'Kubilay Anıtı', kategori: 'anit', semt: 'Ayyıldız Tepesi', ilce: 'Menemen', yil: '1934',
+    aciklama: 'Cumhuriyet\'in genç öğretmeni Mustafa Fehmi Kubilay ile bekçiler Hasan ve Şevki\'nin anısına. Yedek subay olarak askerliğini yapan 24 yaşındaki Kubilay, 23 Aralık 1930\'da Menemen\'de Cumhuriyet karşıtı bir kalkışmanın önüne geçmek isterken öldürüldü; yardımına koşan iki bekçi de can verdi. Menemen\'e bakan tepedeki anıt, halkın bağışlarıyla yapıldı ve 26 Aralık 1934\'te açıldı. Heykeltıraş Ratip Aşir\'in eserinde, kademeli granit kütlenin önünde mızrak tutan bir genç durur. Her yıl 23 Aralık\'ta burada anma töreni düzenlenir.',
+    web: 'https://www.visitizmir.org/tr/Destinasyon/11688', webTur: 'resmi',
+    ilgi: ['tarih'],
+    konum: [-38, 132], boy: 5, alan: 4.2, uzaklik: 26, dis: true, hazir: true
+  },
+  {
+    id: 'claros', ad: 'Klaros', kategori: 'antik', semt: 'Ahmetbeyli', ilce: 'Menderes', yil: 'MÖ 13. yy',
+    aciklama: 'Antik dünyanın büyük bilicilik merkezlerinden: Kolophon kentinin Apollon\'a adanmış kutsal alanı. MÖ 13. yüzyıldan MS 4. yüzyıla kadar insanlar geleceği sormak için buraya geldi. 6\'ya 11 sütunlu Apollon Tapınağı Dor düzenindedir; içinde 7-8 metre yüksekliğindeki Apollon, Artemis ve Leto heykelleri dururdu. Tapınağın önündeki halkalı taş bloklar, yüz hayvanın aynı anda kurban edildiği hekatomb törenlerinin arkeolojik kanıtıdır. Kazılarda çıkan eserler İzmir Arkeoloji Müzesi\'ndedir.',
+    web: 'https://tr.wikipedia.org/wiki/Klaros', webTur: 'vikipedi',
+    ilgi: ['tarih'],
+    konum: [21.5, -171.4], boy: 3, alan: 4.2, uzaklik: 24, dis: true, hazir: true
+  },
+  {
+    id: 'karabel', ad: 'Karabel Kaya Kabartması', kategori: 'antik', semt: 'Karabel Geçidi', ilce: 'Kemalpaşa', yil: 'MÖ 13. yy',
+    aciklama: 'Kemalpaşa ile Torbalı arasındaki geçitte, kayaya oyulmuş üç bin yıllık bir savaşçı. Yaklaşık 2,5 metrelik figür sağa yürür; bir elinde yay, ötekinde mızrak taşır. Yanındaki Luvi hiyeroglifleri onun Mira Kralı Tarkasnawa olduğunu söyler. Herodotos kabartmayı bir Mısır firavunu sanmıştı. Kemalpaşa\'nın eski adı Nif\'ti: Mustafa Kemal Paşa 9 Eylül 1922\'de buraya gelmiş, ordunun İzmir\'e girişini buradan izleyip geceyi burada geçirmiş, ilçenin adı bu anıyla Kemalpaşa olmuştur.',
+    web: 'https://tr.wikipedia.org/wiki/Karabel_Geçidi', webTur: 'vikipedi',
+    ilgi: ['tarih'],
+    konum: [153.8, -28.8], boy: 3, alan: 4.6, uzaklik: 19, donus: -1.3, dis: true, hazir: true
+  },
+  {
+    id: 'tire-pazari', ad: 'Tire Salı Pazarı', kategori: 'alisveris', semt: 'Tire merkez', ilce: 'Tire',
+    aciklama: 'Her salı ilçe merkezinin sokaklarını dolduran, Türkiye\'nin en büyük açık pazarlarından biri olarak bilinen pazar. Gün pazar duasıyla başlar; tezgâhlarda ot, zeytinyağı, pekmez, reçel ve el işleri dizilir. Yanında Tire köftesi yemek âdettendir. Aydınoğulları ve Osmanlı döneminde bilim ve ticaret merkezi olan Tire\'yi Evliya Çelebi "Şehr-i Muazzam Tire" diye anar.',
+    web: 'https://tr.wikipedia.org/wiki/Tire,_İzmir', webTur: 'vikipedi',
+    ilgi: ['alisveris', 'yeme'],
+    konum: [159.4, -110.9], boy: 3, alan: 4, uzaklik: 24, dis: true, kucuk: true, tur: 'pazar'
+  },
+  {
+    id: 'metropolis', ad: 'Metropolis', kategori: 'antik', semt: 'Yeniköy', ilce: 'Torbalı', yil: 'MÖ 3. bin',
+    aciklama: 'Adı "Ana Tanrıça Kenti" demektir. Torbalı\'nın 5 kilometre güneybatısında, Küçük Menderes Ovası\'na bakan bir tepede kurulu İyonya kentinin geçmişi yaklaşık beş bin yıl geriye gider. Yakındaki Uyuzdere Mağarası\'nda çok sayıda pişmiş toprak Ana Tanrıça heykelciği bulundu. Kazılarda Helenistik tiyatro, meclis binası ve stoa ile Roma hamamları ortaya çıkarıldı. Efes\'e 30, İzmir\'e 40 kilometredir.',
+    web: 'https://tr.wikipedia.org/wiki/Metropolis_(antik_kent)', webTur: 'vikipedi',
+    ilgi: ['tarih'],
+    konum: [77, -148], boy: 3, alan: 3.6, uzaklik: 24, dis: true, kucuk: true, tur: 'antik'
+  },
+  {
+    id: 'bayindir', ad: 'Bayındır Çiçek Bahçeleri', kategori: 'doga', semt: 'Bayındır merkez', ilce: 'Bayındır',
+    aciklama: 'İzmir\'in çiçek bahçesi: Bayındır, süs bitkisi üretimiyle tanınır. Nisan sonu ile mayıs başında düzenlenen Uluslararası Çiçek Festivali\'nde sokaklar üreticilerin stantlarıyla renklenir. İlçe, antik çağda Efes ile Sardes\'i bağlayan Kral Yolu üzerindeydi; 14. yüzyılda Aydınoğulları\'na, 1425\'te Osmanlı\'ya geçti. Şehir merkezine 78 kilometredir.',
+    web: 'https://bayindircicekfestivali.izmir.bel.tr/en/index.html', webTur: 'resmi',
+    ilgi: ['doga', 'cocuk'],
+    konum: [161.2, -77.2], boy: 3, alan: 3.6, uzaklik: 24, dis: true, kucuk: true, tur: 'bahce'
+  },
+  {
+    id: 'kyme', ad: 'Kyme', kategori: 'antik', semt: 'Nemrut Körfezi', ilce: 'Aliağa',
+    aciklama: 'Aiolis bölgesinin antik kentlerinden biri; Aliağa yakınında, bugün Nemrut Körfezi denen koyun kıyısındadır. Coğrafyacı Strabon\'a göre adını Amazon Kyme\'den alır; kentin sikkelerinde de bu kurucu Amazon\'un yüzü yer alır.',
+    web: 'https://tr.wikipedia.org/wiki/Kyme', webTur: 'vikipedi',
+    ilgi: ['tarih'],
+    konum: [-68.8, 157.7], boy: 3, alan: 3.6, uzaklik: 24, dis: true, kucuk: true, tur: 'antik'
+  },
+  {
+    id: 'kinik-su-kemeri', ad: 'Kınık Su Kemeri', kategori: 'tarihi', semt: 'Kınık merkez', ilce: 'Kınık',
+    aciklama: 'Kınık\'ın altı kemerli su kemeri, Yıldırım Beyazıt ve İbrahim Ağazade camileriyle birlikte ilçenin önemli yapılarındandır. İlçe adını Oğuzların Kınık boyundan alır; 1306\'da Karesi Beyliği ile Türk dönemi başlamış, 1948\'de Bergama\'dan ayrılarak ilçe olmuştur. Kemerin yapım yılını doğrulayamadık; modelin ayrıntıları temsilîdir.',
+    web: 'https://tr.wikipedia.org/wiki/Kınık,_İzmir', webTur: 'vikipedi',
+    ilgi: ['tarih'],
+    konum: [56.5, 197.2], boy: 2.5, alan: 4.2, uzaklik: 24, dis: true, hazir: true
+  },
+  {
+    id: 'guzelbahce', ad: 'Güzelbahçe Sahili', kategori: 'doga', semt: 'Yalı Mahallesi', ilce: 'Güzelbahçe',
+    aciklama: 'Körfezin güney kıyısında, ekonomisi balıkçılık ve tarıma dayanan sahil ilçesi. En eski adı Kilizman\'dır; 1936\'da Kızılbahçe, 1957\'de Güzelbahçe oldu. 1993\'te ilçe olan Güzelbahçe\'nin doğusunda Narlıdere, batısında Urla vardır.',
+    web: 'https://tr.wikipedia.org/wiki/Güzelbahçe', webTur: 'vikipedi',
+    ilgi: ['doga', 'yeme'],
+    konum: [-139, -35.8], boy: 3, alan: 3.6, uzaklik: 24, dis: true, kucuk: true, tur: 'sahil'
+  },
+  {
+    id: 'kiraz', ad: 'Kiraz', kategori: 'doga', semt: 'Kiraz merkez', ilce: 'Kiraz', yil: '1948',
+    aciklama: 'İzmir\'in en doğudaki ilçesi, şehir merkezine 142 kilometre. Tarih boyunca Kilbis ve Koloe, Osmanlı döneminde Keles adıyla anıldı; 1948\'de Ödemiş\'ten ayrılıp Kiraz adıyla ilçe oldu. Bozdağlar ile Aydın Dağları arasındaki Küçük Menderes havzasının yukarı ucunda yer alır.',
+    web: 'https://tr.wikipedia.org/wiki/Kiraz,_İzmir', webTur: 'vikipedi',
+    ilgi: ['doga'],
+    konum: [213, -52], boy: 3, alan: 3.4, uzaklik: 24, dis: true, kucuk: true, tur: 'park'
+  },
+  {
+    id: 'beydag-baraji', ad: 'Beydağ Barajı', kategori: 'doga', semt: 'Beydağ', ilce: 'Beydağ', yil: '2007',
+    aciklama: 'Keleş Çayı üzerinde, sulama için 1994-2007 arasında yapılan kaya dolgu baraj. Gövdesi akarsu yatağından 95 metre yükselir, gölü 13 kilometrekareye yayılır ve 13.055 hektar toprağı sular. Nüfusça İzmir\'in en küçük ilçesi olan Beydağ, 1926\'ya kadar Balyambolu adını taşıyordu; 1987\'de ilçe oldu.',
+    web: 'https://tr.wikipedia.org/wiki/Beydağ_Barajı', webTur: 'vikipedi',
+    ilgi: ['doga'],
+    konum: [193.5, -74], donus: -1.1, boy: 2.5, alan: 4.4, uzaklik: 26, dis: true, hazir: true
   }
 ];
 
@@ -374,7 +573,8 @@ IZ.YERLER = [
 (IZ.MEKANLAR || []).forEach((m) => IZ.YERLER.push(Object.assign({ kategori: IZ.TUR_KATEGORI[m.tur] || 'kultur', boy: 4, kucuk: true }, m)));
 
 // İlçeler: liste ve tur bu sırayla ilerler. Aşağıda adı geçmeyen yerler Konak'tadır.
-IZ.ILCELER = ['Konak', 'Çiğli', 'Karşıyaka', 'Bayraklı', 'Bornova', 'Buca', 'Gaziemir', 'Karabağlar', 'Balçova', 'Narlıdere'];
+IZ.ILCELER = ['Konak', 'Çiğli', 'Karşıyaka', 'Bayraklı', 'Bornova', 'Buca', 'Gaziemir', 'Karabağlar', 'Balçova', 'Narlıdere',
+  'Selçuk', 'Bergama', 'Çeşme', 'Foça', 'Urla', 'Seferihisar', 'Ödemiş', 'Dikili', 'Karaburun', 'Menemen', 'Menderes', 'Kemalpaşa', 'Tire', 'Torbalı', 'Bayındır', 'Aliağa', 'Kınık', 'Güzelbahçe', 'Kiraz', 'Beydağ'];
 (function () {
   const ilceYerleri = {
     'Çiğli': ['kus-cenneti', 'dogal-yasam', 'aosb'],
@@ -383,7 +583,7 @@ IZ.ILCELER = ['Konak', 'Çiğli', 'Karşıyaka', 'Bayraklı', 'Bornova', 'Buca',
     'Karşıyaka': ['karsiyaka-iskele', 'latife-kosku', 'zubeyde-hanim', 'bostanli'],
     'Bayraklı': ['folkart'],
     'Bornova': ['buyuk-park', 'ege-universitesi', 'yesilova', 'homeros'],
-    'Buca': ['su-kemerleri', 'hipodrom', 'hasanaga', 'buca-golet'],
+    'Buca': ['ataturk-maski', 'su-kemerleri', 'hipodrom', 'hasanaga', 'buca-golet'],
     'Balçova': ['teleferik', 'balcova-termal', 'deniz-muzesi'],
     'Narlıdere': ['yukarikoy', 'sahilevleri']
   };

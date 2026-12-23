@@ -115,6 +115,9 @@ def temizle(h):
 def main():
     veri = json.load(io.open(os.path.join(KOK, 'ilceler.geojson'), encoding='utf-8'))
     koordinat = json.load(io.open(os.path.join(KOK, 'araclar', 'koordinat.json'), encoding='utf-8'))
+    # Dış ilçe simge yapılarını araclar/cografya_dis.py yerleştirir; merkezin yerleşimini etkilemezler
+    from cografya_dis import YERLER as DIS_YERLER
+    koordinat = {k: v for k, v in koordinat.items() if k not in DIS_YERLER}
     veri_js = io.open(os.path.join(KOK, 'js', 'veri.js'), encoding='utf-8').read()
     yaricap = {m.group(1): float(m.group(2)) for m in re.finditer(r"id: '([^']+)'[\s\S]*?alan: ([\d.]+)", veri_js)}
     yaricap.update(EK_YARICAP)

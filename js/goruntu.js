@@ -15,11 +15,14 @@
       vec3 oranli = color * ( dot( ACESFilmicToneMapping( vec3( p ) ), PARLAKLIK ) / p );
       vec3 c = mix( kanal, min( oranli, vec3( 1.0 ) ), 0.3 );
       float g = dot( c, PARLAKLIK );
-      return saturate( mix( vec3( g ), c, 0.94 ) );
+      c = saturate( mix( vec3( g ), c, 1.03 ) );
+      c = mix( c, c * c * ( 3.0 - 2.0 * c ), 0.24 ); // hafif S eğrisi: koyular oturur, açıklar parlar
+      return c * mix( vec3( 0.985, 0.99, 1.03 ), vec3( 1.015, 0.99, 0.975 ), smoothstep( 0.0, 0.45, g ) ); // soğuk gölge, sıcak ışık
     }`);
 
   const TAM_VS = 'varying vec2 vUv;\nvoid main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }';
-  const gecis = (uniforms, fs, ek) => new THREE.ShaderMaterial(Object.assign({ uniforms, vertexShader: TAM_VS, fragmentShader: 'varying vec2 vUv;\n' + fs, depthTest: false, depthWrite: false }, ek));
+  const gecisler = []; // açılışta önden derlenir (hazirla)
+  const gecis = (uniforms, fs, ek) => gecisler[gecisler.push(new THREE.ShaderMaterial(Object.assign({ uniforms, vertexShader: TAM_VS, fragmentShader: 'varying vec2 vUv;\n' + fs, depthTest: false, depthWrite: false }, ek))) - 1];
 
   // piksel: en çok piksel oranı. Kare hızına göre otomatik kademe inişini sahne.js yönetir (kaliteIzle).
   const KALITE = {
@@ -31,7 +34,7 @@
   IZ.kur.goruntu = function (B) {
     const { scene, camera, renderer } = B;
     renderer.toneMapping = THREE.CustomToneMapping;
-    renderer.toneMappingExposure = 1;
+    renderer.toneMappingExposure = 1.12;
     renderer.info.autoReset = false; // sayaçlar bütün geçişlerin toplamını göstersin
     const hdrVar = renderer.capabilities.isWebGL2 && (renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float'));
 
@@ -49,7 +52,7 @@
       renderer.render(tamSahne, tamKamera);
     }
 
-    // Ortam örtmesi: derinlikten görüş uzayı konumu ve normal, sarmal 9 örnek
+    // Ortam örtmesi: derinlikten görüş uzayı konumu ve normal, sarmal 8 örnek
     const ssao = gecis({ derinlik: { value: null }, piksel: { value: new THREE.Vector2() }, iz: { value: new THREE.Vector2() }, yakinUzak: { value: new THREE.Vector2() } }, `
       uniform sampler2D derinlik;
       uniform vec2 piksel, iz, yakinUzak;
@@ -66,13 +69,13 @@
         vec2 ekran = cap / (iz * uzak) * 0.5;
         float don = 6.2831 * fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
         float t = 0.0;
-        for (int i = 0; i < 9; i++) {
-          float k = (float(i) + 0.5) / 9.0, a = don + float(i) * 2.399963;
+        for (int i = 0; i < 8; i++) {
+          float k = (float(i) + 0.5) / 8.0, a = don + float(i) * 2.399963;
           vec3 v = yer(vUv + vec2(cos(a), sin(a)) * k * ekran) - P;
           float vv = dot(v, v);
           t += max(0.0, dot(v, N) - 0.012 * cap - uzak * 0.0006) / (vv + 0.02 * cap) * cap * smoothstep(cap * cap * 2.2, cap * cap * 0.6, vv);
         }
-        float ortme = clamp(1.0 - t * 0.17, 0.0, 1.0);
+        float ortme = clamp(1.0 - t * 0.19, 0.0, 1.0);
         gl_FragColor = vec4(mix(ortme, 1.0, smoothstep(180.0, 420.0, uzak)), uzak / 1200.0, 0.0, 1.0);
       }`);
     const ssaoYumusat = gecis({ kaynak: { value: null }, adim: { value: new THREE.Vector2() } }, `
@@ -134,7 +137,7 @@
         vec3 c = texture2D(kaynak, vUv).rgb;
         float p = dot(c, vec3(0.2126, 0.7152, 0.0722));
         // Örtme gölgede belirgin, güneşte ve parlayan yüzeylerde hafif
-        float o = mix(1.0, texture2D(ortme, vUv).x, ortmeGuc * mix(1.0, 0.45, smoothstep(0.25, 1.1, p)));
+        float o = mix(1.0, texture2D(ortme, vUv).x, ortmeGuc * mix(1.0, 0.7, smoothstep(0.4, 1.6, p)));
         c *= mix(vec3(o), vec3(1.0), 0.12 * vec3(1.0, 0.55, 0.3) * (1.0 - o));
         c += texture2D(parilti, vUv).rgb * pariltiGuc;
         vec2 k = vUv - 0.5;
@@ -157,9 +160,11 @@
       h = null;
     }
     function hedefleriKur(w, y, ssaoVar) {
-      const hdr = { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
+      // 32 bitlik HDR biçimi (saydamlık kanalı yok): 64 bitliğin yarı bant genişliği. Desteklenmezse RGBA yarım kayan nokta.
+      const bicim = renderer.extensions.has('EXT_color_buffer_float') ? { type: THREE.HalfFloatType, format: 'RGB', internalFormat: 'R11F_G11F_B10F' } : { type: THREE.HalfFloatType };
+      const hdr = Object.assign({ depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }, bicim);
       const derinlik = new THREE.DepthTexture(w, y, THREE.UnsignedIntType);
-      h = { renk: new THREE.WebGLRenderTarget(w, y, { type: THREE.HalfFloatType, samples: 4, depthTexture: derinlik }), parilti: [], oA: null, oB: null };
+      h = { renk: new THREE.WebGLRenderTarget(w, y, Object.assign({ samples: 4, depthTexture: derinlik }, bicim)), parilti: [], oA: null, oB: null };
       const yari = (v, k) => Math.max(1, Math.round(v / Math.pow(2, k)));
       for (let i = 1; i <= ADIM; i++) h.parilti.push(new THREE.WebGLRenderTarget(yari(w, i), yari(y, i), hdr));
       if (ssaoVar) {
@@ -233,11 +238,25 @@
       boyut: function (w, y) { en = w; boy = y; uygula(); },
       // Sahne malzemelerini ana iş parçacığını bekletmeden derler. Hedef, çizimdekiyle aynı olmalı: renk uzayı programa girer.
       hazirla: async function () {
-        renderer.debug.checkShaderErrors = false; // hata sorgusu derlemeyi beklemeye zorlar
+        this.derle();
         renderer.setRenderTarget(h ? h.renk : null);
-        const bitti = renderer.compileAsync(scene, camera);
+        const bitti = [renderer.compileAsync(scene, camera)];
+        // Tam ekran geçişleri de önden derlenir; yoksa ilk kare hepsini tek tek bekler
+        if (h) gecisler.forEach((m) => {
+          levha.material = m;
+          renderer.setRenderTarget(m === son ? null : h.parilti[0]);
+          bitti.push(renderer.compileAsync(tamSahne, tamKamera));
+        });
         renderer.setRenderTarget(null);
-        await bitti;
+        await Promise.all(bitti);
+      },
+      // O ana kadar sahneye konan malzemelerin derlemesini başlatır; sürücü, modeller kurulurken arka planda derler
+      derle: function () {
+        renderer.debug.checkShaderErrors = false; // hata sorgusu derlemeyi beklemeye zorlar
+        const eski = renderer.getRenderTarget();
+        renderer.setRenderTarget(h ? h.renk : null);
+        renderer.compile(scene, camera);
+        renderer.setRenderTarget(eski);
       },
       ciz: function (dt, t, isik) {
         renderer.info.reset();

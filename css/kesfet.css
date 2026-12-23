@@ -1,0 +1,125 @@
+/* Keşfet paneli (js/etkinlik.js, js/test.js) ve bülten daveti. Renkler ve ortak öğeler css/stil.css'ten gelir. */
+#araclar { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: auto; }
+#kesfet { top: 76px; left: 50%; transform: translateX(-50%); width: min(600px, calc(100% - 32px)); max-height: calc(100% - 96px); overflow-y: auto; overscroll-behavior: contain; padding: 0 20px 20px; line-height: 1.5; z-index: 7; scrollbar-width: thin; scrollbar-color: var(--kenar) transparent; }
+#kesfet .oyunUst { border-bottom: 0; z-index: 2; }
+#kesfet .oyunUst button { width: 44px; height: 44px; }
+body:is(.oyun, .ucus, .taksi, .gunluk, .yurek) :is(#kesfet, .kesfetDonus) { display: none !important; }
+.sekmeler { position: sticky; top: 56px; z-index: 2; display: flex; gap: 4px; margin: 0 -20px; padding: 0 16px; background: var(--panel); border-bottom: 1px solid var(--kenar); }
+.sekmeler button { min-height: 44px; padding: 0 12px; color: var(--soluk); border-bottom: 3px solid transparent; }
+.sekmeler button:hover { color: var(--yazi); }
+.sekmeler [aria-selected="true"] { font-weight: 600; color: var(--yazi); border-bottom-color: var(--kiremit); }
+.sekmeler button:focus-visible { outline-offset: -4px; }
+.yurekDugme { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 12px; width: 100%; min-height: 56px; margin-bottom: 8px; padding: 9px 14px; text-align: left; color: #f8f3e8; background: #a8412a; border-radius: 4px; }
+.yurekDugme[hidden] { display: none; }
+.yurekDugme:hover { background: #8f3521; }
+.yurekDugme .ikon { grid-row: span 2; }
+.yurekDugme span { font: 700 18px/1.2 var(--baslik); }
+.yurekDugme small { font-size: 13px; line-height: 1.35; }
+.kesfetGovde h3 { margin: 22px 0 0; font: 700 18px/1.25 var(--baslik); }
+.kesfetGovde p, .bultenDavet p { margin: 6px 0 0; }
+.kesfetGovde a, .bultenDavet a { text-underline-offset: 2px; text-decoration-thickness: 1px; }
+.kesfetGovde a:hover, .bultenDavet a:hover { color: var(--kiremit); }
+.kesfetGovde .kesfetGiris { margin-top: 16px; font-size: 14.5px; text-wrap: pretty; }
+.kesfetGovde .kesfetBilgi { margin-top: 16px; padding: 12px 14px; background: var(--panel2); border-radius: 4px; }
+.kesfetGovde .kesfetKaynak, .bultenDavet .kesfetKaynak { margin-top: 16px; font-size: 12.5px; color: var(--soluk); }
+.kesfetGovde .gunBaslik { display: flex; align-items: baseline; gap: 10px; padding-bottom: 6px; border-bottom: 2px solid var(--yazi); }
+.gunBaslik small { font: 400 13px/1 var(--govde); color: var(--soluk); }
+
+.etkinlikler, .kisaListe, .testKacan { list-style: none; margin: 0; padding: 0; }
+.etkinlik { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 14px; padding: 14px 0 8px; border-bottom: 1px solid var(--kenar); overflow-wrap: anywhere; }
+.etkinlik:last-child { border-bottom: 0; }
+.etkinlikSaat b { display: block; font: 700 18px/1.15 var(--baslik); color: var(--kiremit); font-variant-numeric: tabular-nums; overflow-wrap: normal; }
+.takvim .etkinlikSaat b { font-size: 16.5px; }
+.etkinlikSaat small { display: block; margin-top: 3px; font-size: 12.5px; line-height: 1.3; color: var(--soluk); }
+.etkinlik h4 { margin: 0; font: 600 15px/1.3 var(--govde); }
+.etkinlik p { font-size: 13.5px; line-height: 1.45; }
+.etkinlik .etkinlikYer { margin-top: 2px; font-size: 13px; color: var(--soluk); }
+.etkinlikIs { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 2px; }
+.etkinlikIs :is(button, a) { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; font-size: 13px; }
+.etkinlikIs button:hover { color: var(--kiremit); }
+.etkinlikIs .ikon { width: 17px; height: 17px; color: var(--kiremit); }
+
+.katlanir { margin-top: 14px; border-top: 1px solid var(--kenar); border-bottom: 1px solid var(--kenar); }
+.katlanir + .katlanir { margin-top: -1px; }
+.katlanir summary { min-height: 44px; padding: 11px 0; font-weight: 600; cursor: pointer; }
+.katlanir summary:hover { color: var(--kiremit); }
+.kisaListe li { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; padding: 9px 0; border-top: 1px solid var(--kenar); font-size: 13.5px; line-height: 1.4; }
+.kisaListe b { font-weight: 600; color: var(--kiremit); }
+
+.kesfetIs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+.kesfetIs button, .bultenTamam button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px 0 14px; border: 1px solid var(--kenar); border-radius: 4px; }
+.kesfetIs button:hover, .bultenTamam button:hover { background: var(--panel2); }
+.kesfetIs .ana, .kesfetIs .ana:hover { font-weight: 600; color: var(--doluYazi); background: var(--dolu); border-color: var(--dolu); }
+.kesfetIs .ana:hover { text-decoration: underline; text-underline-offset: 3px; }
+.kesfetIs .ikon { width: 18px; height: 18px; }
+.kesfetIs a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; }
+.kesfetDonus { left: 50%; top: 20px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px 0 12px; font-weight: 600; color: #f8f3e8; background: #14263f; z-index: 6; }
+.kesfetDonus:hover { background: #29456a; }
+
+.alanAdi { display: block; margin-top: 16px; font-weight: 600; }
+.alan { font: inherit; font-size: 16px; color: inherit; display: block; width: 100%; height: 46px; margin-top: 6px; padding: 0 12px; border: 1px solid var(--soluk); border-radius: 4px; background: var(--panel); }
+.alan::placeholder { color: var(--soluk); opacity: 1; }
+.alan[aria-invalid] { border: 2px solid var(--kiremit); }
+.kartOnizleme { display: block; width: 100%; max-height: 56vh; margin-top: 14px; object-fit: contain; filter: drop-shadow(0 4px 10px rgba(12, 25, 45, 0.28)); }
+
+/* Test */
+.kesfetGovde .testBaslik { margin-top: 20px; font-size: 27px; line-height: 1.15; letter-spacing: -0.01em; text-wrap: balance; }
+.testBaslik:focus, .testSoru:focus, .bultenTamam:focus { outline: none; }
+.testIlerleme { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; margin-top: 16px; }
+.testIlerleme i { height: 6px; border-radius: 3px; background: var(--panel2); box-shadow: inset 0 0 0 1px var(--kenar); }
+.testIlerleme .simdi { background: var(--soluk); }
+.testIlerleme .dogru { background: var(--zeytin); }
+.testIlerleme .yanlis { background: var(--kiremit); }
+.kesfetGovde .testTur { margin-top: 10px; font-size: 13px; color: var(--soluk); font-variant-numeric: tabular-nums; }
+.kesfetGovde .testSoru { margin-top: 6px; font-size: 21px; line-height: 1.3; text-wrap: balance; }
+.testKare { display: block; width: 100%; height: auto; margin-top: 12px; border-radius: 4px; background: var(--deniz); }
+.testSiklar { display: grid; gap: 8px; margin-top: 14px; }
+.testSik { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 8px 14px 8px 10px; text-align: left; line-height: 1.35; border: 1px solid var(--kenar); border-radius: 4px; }
+.testSik b { flex: none; display: grid; place-items: center; width: 30px; height: 30px; font: 700 16px/1 var(--baslik); color: var(--kiremit); background: var(--panel2); border-radius: 50%; }
+.testSik:not(:disabled):hover { background: var(--panel2); border-color: var(--soluk); }
+.testSik:disabled { cursor: default; }
+.testSik:disabled:not(.dogru, .yanlis) { color: var(--soluk); }
+.testSik .ikon { margin-left: auto; stroke-width: 2.2; }
+.testSik.dogru { font-weight: 600; border-color: var(--zeytin); box-shadow: inset 0 0 0 1px var(--zeytin); }
+.testSik.dogru .ikon, .testCevap .dogru { color: var(--zeytin); }
+.testSik.yanlis { border-color: var(--kiremit); }
+.testSik.yanlis .ikon, .testCevap .yanlis { color: var(--kiremit); }
+.testCevap { margin-top: 14px; }
+.testKartlar { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 16px; }
+.testKartlar canvas { display: block; min-width: 0; height: auto; border-radius: 4px; box-shadow: 0 4px 14px rgba(12, 25, 45, 0.28); }
+.testKartlar canvas:first-child { width: 27%; }
+.testKartlar canvas:last-child { width: 66%; }
+.testKacan li { padding: 9px 0; border-top: 1px solid var(--kenar); font-size: 13.5px; line-height: 1.4; }
+.testKacan b { display: block; color: var(--kiremit); }
+
+/* Bülten */
+.bultenKutu { position: relative; margin-top: 24px; padding: 2px 18px 16px; background: var(--panel2); border-radius: 6px; }
+.bultenDavet { left: 50%; bottom: 20px; transform: translateX(-50%); width: min(460px, calc(100% - 32px)); max-height: calc(100% - 40px); overflow-y: auto; padding: 2px 18px 16px; line-height: 1.5; z-index: 8; animation: belir 0.25s; }
+.bultenDavet h3, .bultenKutu h3 { margin: 16px 44px 0 0; font: 700 20px/1.2 var(--baslik); }
+.bultenKapat { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; border-radius: 4px; font-size: 24px; line-height: 1; }
+.bultenKapat:hover { color: var(--kiremit); }
+.bultenOrnek { margin: 0 0 14px; padding: 14px 16px; color: #14263f; background: #fffdf7; border-top: 4px solid #a8412a; border-radius: 3px; --soluk: #555f6c; --kiremit: #a8412a; --kenar: rgba(20, 38, 63, 0.18); }
+.bultenOrnek small { display: block; font-size: 12.5px; color: var(--soluk); }
+.bultenOrnek > b { font: 700 19px/1.3 var(--baslik); }
+.bultenOrnek .kisaListe { margin-top: 8px; border-bottom: 1px solid var(--kenar); }
+.riza { display: flex; align-items: flex-start; gap: 10px; margin-top: 8px; padding: 8px 0; min-height: 44px; font-size: 13.5px; line-height: 1.45; cursor: pointer; }
+.riza input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: #a8412a; }
+.formHata:empty { display: none; }
+.formHata { font-weight: 600; color: var(--kiremit); }
+.bultenTamam { margin-top: 12px; }
+.bultenTamam > .ikon { width: 28px; height: 28px; color: var(--zeytin); stroke-width: 2.2; }
+.bultenTamam button { margin-top: 12px; }
+
+@media (max-width: 720px) {
+  #kesfet { top: 8px; width: calc(100% - 16px); max-height: calc(100% - 16px); padding-left: 16px; padding-right: 16px; }
+  #araclar button { padding-left: 3px; padding-right: 3px; }
+  .sekmeler { margin: 0 -16px; padding: 0 8px; }
+  .sekmeler button { flex: 1; padding: 0 6px; }
+  .etkinlik { grid-template-columns: 78px minmax(0, 1fr); gap: 12px; }
+  .etkinlikIs :is(button, a) { min-height: 44px; }
+  .testKartlar canvas:first-child { width: 48%; }
+  .testKartlar canvas:last-child { display: none; }
+  .kesfetIs button { flex: 1 1 auto; }
+  .kesfetDonus { top: 124px; }
+  #kesfet ~ .bultenDavet { bottom: 8px; width: calc(100% - 16px); }
+}

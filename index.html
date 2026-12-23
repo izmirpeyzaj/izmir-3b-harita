@@ -4,19 +4,381 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>İzmir 3B Şehir Haritası</title>
-  <meta name="description" content="İzmir'in on merkez ilçesinin üç boyutlu, etkileşimli haritası: simge yapılar, müzeler, restoranlar, meyhaneler, konser mekânları, AVM'ler ve parklar. Gerçek kıyı, yol, metro, İZBAN, tramvay ve vapur verisiyle; tarayıcıda oynanan dört oyunla.">
+  <meta name="description" content="İzmir'in otuz ilçesinin üç boyutlu, etkileşimli haritası: simge yapılar, müzeler, restoranlar, meyhaneler, konser mekânları, AVM'ler ve parklar. Gerçek kıyı, yol, metro, İZBAN, tramvay ve vapur verisiyle; tarayıcıda oynanan beş oyunla.">
   <meta property="og:title" content="İzmir 3B Şehir Haritası">
-  <meta property="og:description" content="İzmir'in on ilçesi üç boyutlu: 216 yer, gerçek raylı sistem ve iskele verisi, tramvay ve vapur oyunları.">
+  <meta property="og:description" content="Kordon'da gün batımı, vapurda martı, elde gevrek, meydanda Atatürk. İzmir'i üç boyutlu gez, bu hafta ne var bak, ne kadar İzmirli olduğunu ölç.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://izmir.cloud/">
+  <meta property="og:locale" content="tr_TR">
+  <meta property="og:site_name" content="İzmir 3B Şehir Haritası">
+  <meta property="og:image" content="https://izmir.cloud/gorsel/paylasim.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="İzmir'in üç boyutlu haritasından bir görünüm: Saat Kulesi ve Konak Meydanı">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="İzmir 3B Şehir Haritası">
+  <meta name="twitter:description" content="Kordon'da gün batımı, vapurda martı, elde gevrek, meydanda Atatürk. İzmir'i üç boyutlu gez.">
+  <meta name="twitter:image" content="https://izmir.cloud/gorsel/paylasim.jpg">
   <meta name="theme-color" content="#14263f">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%2314263f' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23f8f3e8' d='M9 28V16h1v-6h1V7c1-3 4-2 4.5-5h1c.5 3 3.5 2 4.5 5v3h1v6h1v12h-4v-5a3 3 0 0 0-6 0v5z'/%3E%3Ccircle cx='16' cy='13' r='2.5' fill='%23a8412a'/%3E%3C/svg%3E">
   <link rel="canonical" href="https://izmir.cloud/">
-  <link rel="stylesheet" href="css/stil.css?s=62">
+  <link rel="preload" as="image" href="gorsel/acilis.webp" media="(min-aspect-ratio: 4/5)" fetchpriority="high">
+  <link rel="preload" as="image" href="gorsel/acilis-dar.webp" media="(max-aspect-ratio: 4/5)" fetchpriority="high">
+  <link rel="apple-touch-icon" href="gorsel/ikon-180.png">
+  <script>
+    // Telefona eklenebilirlik; file:// ile açılınca tarayıcı manifest'i reddettiği için yalnız sunucuda bağlanır
+    if (location.protocol !== 'file:') document.head.insertAdjacentHTML('beforeend', '<link rel="manifest" href="manifest.webmanifest">');
+  </script>
+  <link rel="stylesheet" href="css/stil.css?s=63">
+  <link rel="stylesheet" href="css/kesfet.css?s=63">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://izmir.cloud/#site","url":"https://izmir.cloud/","name":"İzmir 3B Şehir Haritası","inLanguage":"tr","publisher":{"@id":"https://izmirpeyzaj.com.tr/#kurulus"}},{"@type":"WebApplication","@id":"https://izmir.cloud/#uygulama","url":"https://izmir.cloud/","name":"İzmir 3B Şehir Haritası","description":"İzmir'in otuz ilçesinin üç boyutlu, etkileşimli haritası; haftalık etkinlikler, yıllık takvim, test ve oyunlarla.","applicationCategory":"TravelApplication","operatingSystem":"Web","browserRequirements":"JavaScript ve WebGL gerekir","inLanguage":"tr","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"},"image":"https://izmir.cloud/gorsel/paylasim.jpg","isPartOf":{"@id":"https://izmir.cloud/#site"},"creator":{"@id":"https://izmirpeyzaj.com.tr/#kurulus"},"about":{"@type":"City","name":"İzmir","sameAs":"https://tr.wikipedia.org/wiki/%C4%B0zmir"}},{"@type":"Organization","@id":"https://izmirpeyzaj.com.tr/#kurulus","name":"İzmir Peyzaj ve Sulama Sistemleri","url":"https://izmirpeyzaj.com.tr"}]}</script>
   <!-- Umami ziyaret takibi (analiz.oncu.cc). Yalnızca izmir.cloud'da çalışır: yerelde ve github.io'da veri göndermez. -->
   <script defer src="https://analiz.oncu.cc/script.js" data-website-id="a20539ab-d864-488f-87e1-fde8fe6a7c7e" data-domains="izmir.cloud"></script>
 </head>
 <body>
+  <noscript>
+    <style>html, body { height: auto; overflow: auto; } body > :not(noscript) { display: none !important; } noscript { display: block; max-width: 70ch; margin: 0 auto; padding: 24px 16px; line-height: 1.6; }</style>
+    <h1>İzmir 3B Şehir Haritası</h1>
+    <p>Üç boyutlu harita JavaScript ve WebGL ister. Haritadaki yerlerin listesi aşağıdadır.</p>
+    <!-- YERLER -->
+    <h2>Konak</h2>
+    <ul>
+      <li><a href="https://www.visitizmir.org/tr/Destinasyon/14715">Saat Kulesi</a>: İzmir'in simgesi.</li>
+      <li><a href="https://www.visitizmir.org/tr/Destinasyon/14563">Tarihi Asansör</a>: Nesim Levi Bayraklıoğlu tarafından 1907'de yaptırıldı.</li>
+      <li><a href="https://www.visitizmir.org/tr/Destinasyon/10363">Konak Pier</a>: Gümrük binası olarak yapıldı; yapım yılı kaynaklara göre değişir, en sık 1890 verilir.</li>
+      <li><a href="https://www.visitizmir.org/tr/Destinasyon/9569">Konak Yalı Camii</a>: Sekizgen planlı küçük cami; tek kubbesi ve tek şerefeli minaresi vardır, taş ve tuğla karışık örgüyle yapılmıştır.</li>
+      <li><a href="https://www.visitizmir.org/tr/destinasyon/12451">Kızlarağası Hanı</a>: Hacı Beşir Ağa tarafından 1744'te yaptırılan avlulu Osmanlı hanı.</li>
+      <li><a href="https://www.visitizmir.org/tr/Destinasyon/10364">Smyrna Agorası</a>: Antik Smyrna'nın pazar ve toplanma yeri; Helenistik dönemde kuruldu, bugün görülen kalıntıların çoğu Roma dönemine aittir.</li>
+      <li><a href="https://www.visitizmir.org/tr/Destinasyon/9379">Kadifekale</a>: Yaklaşık 186 metrelik Pagos Tepesi'ndeki kale, antik Smyrna'nın akropolüdür.</li>
+      <li><a href="https://www.visitizmir.org/tr/destinasyon/11972">Pasaport İskelesi</a>: Kordon üzerindeki tarihi vapur iskelesi.</li>
+      <li><a href="https://www.visitizmir.org/tr/Destinasyon/12098">Aziz Polikarp Kilisesi</a>: 1625'te yapılan Katolik kilisesi; İzmir'in ayakta kalan en eski yapılarından biridir.</li>
+      <li><a href="https://www.visitizmir.org/tr/Destinasyon/9439">Atatürk Anıtı</a>: İtalyan heykeltıraş Pietro Canonica'nın eseri olan atlı Atatürk heykeli; 1932'de açıldı.</li>
+      <li><a href="https://www.visitizmir.org/tr/Destinasyon/6116">Kültürpark ve Paraşüt Kulesi</a>: İzmir Enternasyonal Fuarı'na ev sahipliği yapan şehir parkı; 1922 yangınında yanan alan üzerinde, Belediye Başkanı Behçet Uz döneminde kuruldu ve 1 Eylül 1936'da fuarla birlikte açıldı.</li>
+      <li><a href="https://www.visitizmir.org/tr/Destinasyon/8206">Cumhuriyet Ağacı Anıtı</a>: Kordon'daki Gündoğdu Meydanı'nda yer alan anıt.</li>
+      <li><a href="https://tr.wikipedia.org/wiki/Alsancak_Gar%C4%B1">Alsancak Garı</a>: İzmir-Aydın demiryolunun başlangıç istasyonu olarak açılan tarihi gar.</li>
+      <li><a href="https://tr.wikipedia.org/wiki/Mistral_Ofis_Kulesi">Mistral İzmir</a>: Biri ofis, biri konut iki kuleden oluşur.</li>
+      <li><a href="https://www.egeperla.com.tr/">Ege Perla</a>: Mimar Emre Arolat'ın tasarladığı, farklı yükseklikte iki kule ile alışveriş merkezinden oluşan yapı.</li>
+      <li><a href="https://tr.wikipedia.org/wiki/Kemeralt%C4%B1">Kemeraltı Çarşısı</a>: İzmir'in tarihi çarşısı.</li>
+      <li><a href="https://tr.wikipedia.org/wiki/Hisar_Camii">Hisar Camii</a>: İzmir merkezindeki tarihi camilerin en büyüğü sayılır.</li>
+      <li><a href="https://tr.wikipedia.org/wiki/Basmane_Gar%C4%B1">Basmane Garı</a>: İzmir-Kasaba (Turgutlu) demiryolunun başlangıç istasyonu.</li>
+      <li><a href="https://www.operabale.gov.tr/">Elhamra Sahnesi</a>: Mimar Tahsin Sermet'in tasarladığı yapı, bitişiğindeki Milli Kütüphane'ye gelir sağlamak için sinema olarak açıldı.</li>
+      <li><a href="https://izmir.ktb.gov.tr/EN-240777/ataturk-museum.html">Atatürk Müzesi</a>: Kordon'da bir halı tüccarının yaptırdığı konak.</li>
+      <li><a href="https://tr.wikipedia.org/wiki/Tarihi_Havagaz%C4%B1_Fabrikas%C4%B1">Tarihi Havagazı Fabrikası</a>: Sokak aydınlatması için havagazı üreten fabrika; bir İngiliz firması tarafından kuruldu ve 1864'te sokak lambalarına gaz vermeye başladı.</li>
+      <li>İzmirPark AVM</li>
+      <li>Tarihi Havra Sokağı</li>
+      <li>Mimar Kemalettin Moda Merkezi</li>
+      <li>Kordon (Kordonboyu)</li>
+      <li>Göztepe Sahili</li>
+      <li>Bahribaba Parkı</li>
+      <li>Ümran Baradan Oyun ve Oyuncak Müzesi</li>
+      <li>Konak Macera Parkı</li>
+      <li>Gürsel Aksel Stadyumu</li>
+      <li>Alsancak Mustafa Denizli Stadyumu</li>
+      <li>İzmir Atatürk Stadyumu</li>
+      <li>Halkapınar Spor Salonu</li>
+      <li>İzmir Atatürk Voleybol Salonu</li>
+      <li><a href="https://aassm.org.tr">Ahmed Adnan Saygun Sanat Merkezi</a></li>
+      <li>Kültürpark Atatürk Açıkhava Tiyatrosu</li>
+      <li>Gazi Kadınlar Sokağı</li>
+      <li><a href="https://muze.gov.tr/muze-detay?DistId=MRK&amp;SectionId=IZA01">İzmir Arkeoloji Müzesi</a></li>
+      <li>İzmir Etnografya Müzesi</li>
+      <li><a href="https://izmirkultursanatfabrikasi.gov.tr">İzmir Kültür Sanat Fabrikası</a></li>
+      <li><a href="https://apikam.org.tr">Ahmet Piriştina Kent Arşivi ve Müzesi (APİKAM)</a></li>
+      <li><a href="https://arkassanatmerkezi.com">Arkas Sanat Merkezi</a></li>
+      <li>Yaşar Müzesi</li>
+      <li>İzmir Mask Müzesi</li>
+      <li>İzmir Kadın Müzesi</li>
+      <li>Kestanepazarı Camii</li>
+      <li>Salepçioğlu Camii</li>
+      <li>Aziz Yuhanna Katedrali</li>
+      <li>Etz Hayim Sinagogu (Havra Sokağı)</li>
+      <li>Bet İsrael Sinagogu</li>
+      <li>Aziz Vukolos Kilisesi (Ayavukla)</li>
+      <li>Smyrna Antik Tiyatrosu</li>
+      <li>Kıbrıs Şehitleri Caddesi</li>
+      <li>Zeynel Ergin Gevrek Fırını</li>
+      <li>Alsancak Dostlar Fırını</li>
+      <li>Çelebi Bomba</li>
+      <li><a href="https://sevincpastanesi.com.tr/">Sevinç Pastanesi</a></li>
+      <li><a href="http://meshurhisaronusambalicisi.com/">Meşhur Hisarönü Şambalicisi</a></li>
+      <li>Gül Kebap</li>
+      <li>Ayşa Boşnak Börekçisi</li>
+      <li><a href="https://www.birincikordon.com/">Birinci Kordon Balık Restoran</a></li>
+      <li>Deniz Restoran</li>
+      <li>Kemal'in Yeri</li>
+      <li><a href="https://tavacirecepusta.com.tr/">Meşhur Tavacı Recep Usta Alsancak</a></li>
+      <li>Kırk Merdiven</li>
+      <li>Balmumu Dükkan Lokanta</li>
+      <li><a href="https://ristorantescappi.com/">Scappi</a></li>
+      <li><a href="https://www.sakizalsancak.com/">Sakız Alsancak</a></li>
+      <li><a href="https://klupalirestoran.com/">Klüp Ali</a></li>
+      <li>Endülüs Meyhanesi</li>
+      <li><a href="https://simarikmeyhane.net/">Şımarık Meyhane</a></li>
+      <li><a href="https://www.instagram.com/tektekmeyhanesi/">Tek Tek Meyhanesi Kordon</a></li>
+      <li><a href="https://www.instagram.com/mumluizmir/">Mumlu Meyhane</a></li>
+      <li>Kalimera</li>
+      <li>Sardin Balık Restaurant</li>
+      <li><a href="https://www.instagram.com/tulumbaliofficiall/">Tulumbalı Meyhane</a></li>
+      <li>Sardunya</li>
+      <li>Kalyon</li>
+      <li>Sirena</li>
+      <li>Hayal Kahvesi İzmir</li>
+      <li>İsmet İnönü Sanat Merkezi</li>
+      <li>Ege Üniversitesi Atatürk Kültür Merkezi</li>
+      <li>DEÜ Sabancı Kültür Sarayı</li>
+      <li>Türkan Saylan Kültür Merkezi</li>
+      <li>Dr. Selahattin Akçiçek Kültür Merkezi</li>
+      <li>Karaca Sineması (Karaca Kültür Merkezi)</li>
+    </ul>
+    <h2>Çiğli</h2>
+    <ul>
+      <li><a href="https://izmirkuscenneti.gov.tr/">İzmir Kuş Cenneti</a>: Gediz Deltası'nın Çiğli kıyısında, Çamaltı Tuzlası çevresindeki yaklaşık 8 bin hektarlık sulak alan.</li>
+      <li><a href="https://izmirdogalyasamparki.izmir.bel.tr/">İzmir Doğal Yaşam Parkı</a>: 30 Kasım 2008'de açılan, İzmir Büyükşehir Belediyesi'nin işlettiği hayvanat bahçesi.</li>
+      <li><a href="https://www.iaosb.org.tr">Atatürk Organize Sanayi Bölgesi</a>: 1990'da faaliyete geçen İzmir Atatürk Organize Sanayi Bölgesi yaklaşık 6,2 milyon metrekarelik bir alana yayılır.</li>
+      <li>Çiğli Atatürk Kapalı Spor Salonu</li>
+      <li><a href="https://www.instagram.com/donerciaygunzorlu/">Dönerci Aygün Zorlu</a></li>
+    </ul>
+    <h2>Karşıyaka</h2>
+    <ul>
+      <li><a href="https://www.izdeniz.com.tr/">Karşıyaka İskelesi ve Çarşı</a>: Körfez vapurlarının Karşıyaka durağı.</li>
+      <li><a href="https://tr.wikipedia.org/wiki/Latife_Han%C4%B1m_K%C3%B6%C5%9Fk%C3%BC">Latife Hanım Köşkü</a>: Uşakizade ailesinin yazlık köşkü.</li>
+      <li><a href="https://tr.wikipedia.org/wiki/Zübeyde_Hanım_Anıt_Mezarı">Zübeyde Hanım Anıt Mezarı</a>: Atatürk'ün annesi Zübeyde Hanım 14 Ocak 1923'te Karşıyaka'da öldü ve önce Ferik Osman Paşa Camii'nin avlusuna defnedildi.</li>
+      <li>Bostanlı Gün Batımı Terası: İzmirDeniz kıyı projesi kapsamında yapılan basamaklı ahşap teras ve Bostanlı Deresi'nin iki yakasını bağlayan yaya köprüsü.</li>
+      <li><a href="https://www.mavibahce.com.tr/">MaviBahçe</a></li>
+      <li><a href="https://hilltownkarsiyaka.com">Hilltown Karşıyaka</a></li>
+      <li>Bostanlı Pazar Yeri</li>
+      <li>Karşıyaka Sahili</li>
+      <li>Evrensel Çocuk Müzesi ve Eğitim Kampüsü</li>
+      <li>Karşıyaka Bilim Müzesi</li>
+      <li>Karşıyaka Arena (Mustafa Kemal Atatürk Spor Salonu)</li>
+      <li>Bostanlı Suat Taşer Açıkhava Tiyatrosu</li>
+      <li><a href="http://kokoreccibaki.com.tr/">Kokoreççi Baki Usta</a></li>
+      <li><a href="https://reyhan.com.tr/">Reyhan Pastanesi Bostanlı</a></li>
+      <li>Karşıyaka Çarşısı (Kemalpaşa Caddesi)</li>
+      <li><a href="https://www.instagram.com/kumrucuomur/">Kumrucu Ömür</a></li>
+      <li><a href="https://www.instagram.com/cagdasbufebostanli/">Çağdaş Büfe</a></li>
+      <li><a href="https://www.instagram.com/vahapusta1985/">Dönerci Vahap Usta</a></li>
+      <li><a href="https://karsiyakakentas.com/denizkent-balik-restoran/">Denizkent Balık Restoran</a></li>
+      <li><a href="https://www.instagram.com/ayvalikbalikcisibostanli/">Bostanlı Ayvalık Balıkçısı</a></li>
+      <li><a href="https://www.izmir.bel.tr/tr/restoranlar-ve-kafeteryalarimiz/63/3204">Bostanlı Yasemin Kafe &amp; Teras Restoran</a></li>
+      <li><a href="https://karafmeyhane.com/">Karaf Meyhane</a></li>
+      <li>Muhtelif Meyhane</li>
+      <li>Molly Malone's Bostanlı</li>
+      <li><a href="https://www.instagram.com/kuntrawinebar/">Kuntra Wine Bar</a></li>
+      <li><a href="https://soldout.com.tr">SoldOut Performance Hall</a></li>
+      <li>Ahmet Piriştina Kültür Merkezi</li>
+    </ul>
+    <h2>Bayraklı</h2>
+    <ul>
+      <li><a href="https://tr.wikipedia.org/wiki/Folkart_Towers">Folkart Towers</a>: Bayraklı'daki yeni iş merkezinin simgesi olan, 200 metre yüksekliğindeki ikiz gökdelenler.</li>
+      <li><a href="https://www.westparkoutlet.com.tr">Westpark Outlet</a></li>
+      <li>Bayraklı Sahili</li>
+      <li>Funtastic Aquarium İzmir</li>
+      <li>Seyirtepe Macera Parkı</li>
+      <li>Dr. Ekrem Akurgal Yaşam Parkı</li>
+      <li>Eski Smyrna (Bayraklı Höyüğü / Tepekule)</li>
+      <li><a href="https://sembolocakbasi.com/">Sembol Ocakbaşı İzmir</a></li>
+      <li><a href="https://www.instagram.com/ziyade_et/">Ziyade Et</a></li>
+      <li><a href="https://www.instagram.com/ustatkebap/">Üstat Kebap</a></li>
+      <li><a href="https://www.instagram.com/mersinlicigerciapoizmir/">Mersinli Ciğerci Apo</a></li>
+      <li><a href="https://bayraklias.com/korfez.html">Bayraklı Körfez Cafe</a></li>
+      <li><a href="https://www.instagram.com/koyumeyhane/">Koyu Meyhane</a></li>
+      <li>İzmir Arena</li>
+      <li><a href="https://mmotepekule.org">Tepekule Kongre ve Sergi Merkezi</a></li>
+      <li>Batı Sineması</li>
+      <li><a href="https://izmirpeyzaj.com.tr">İzmir Peyzaj ve Sulama Sistemleri</a></li>
+    </ul>
+    <h2>Bornova</h2>
+    <ul>
+      <li>Bornova Büyük Park: Bornova merkezindeki park.</li>
+      <li><a href="https://ege.edu.tr/">Ege Üniversitesi</a>: 1955'te kurulan üniversitenin kampüsü Bornova'dadır.</li>
+      <li><a href="https://yesilova.ege.edu.tr/">Yeşilova Höyüğü</a>: İzmir'in bilinen en eski yerleşimi.</li>
+      <li><a href="https://tr.wikipedia.org/wiki/Homeros_Vadisi">Homeros Vadisi</a>: Göletleri ve yürüyüş yollarıyla yaklaşık 7 kilometrelik mesire vadisi.</li>
+      <li><a href="https://forumbornova.com">Forum Bornova</a></li>
+      <li>Point Bornova AVM</li>
+      <li><a href="https://www.parkbornova.com.tr/">Park Bornova Outlet Center</a></li>
+      <li>Özkanlar Pazarı (Bornova Viyadüğü altı)</li>
+      <li>Aşık Veysel Rekreasyon Alanı</li>
+      <li>İzmir Kent Ormanı</li>
+      <li><a href="https://botanik.ege.edu.tr/">Ege Üniversitesi Botanik Bahçesi ve Herbaryumu</a></li>
+      <li><a href="https://tabiattarihi.ege.edu.tr/">Ege Üniversitesi Tabiat Tarihi Müzesi</a></li>
+      <li>Bornova Buz Sporları Salonu</li>
+      <li>Bornova Aziz Kocaoğlu Stadyumu</li>
+      <li>Bornova Küçükpark</li>
+      <li>Bornova Aşık Veysel Açıkhava Tiyatrosu</li>
+      <li>St. Mary Magdalene Anglikan Kilisesi</li>
+      <li><a href="https://www.emektarkebap.com/">Emektar Kebap</a></li>
+      <li>Çiçekliköy Kahvaltı Mekânları</li>
+      <li><a href="https://www.instagram.com/kokorecciasimusta/">Kokoreççi Asım Usta</a></li>
+      <li><a href="https://www.instagram.com/gandininyeri/">Gandi'nin Yeri</a></li>
+      <li>Buzuki Meyhane</li>
+      <li>Sherwood Pub</li>
+      <li>Ooze Venue</li>
+      <li>Cliff Venue</li>
+      <li>İzmir Performance Hall</li>
+      <li>6:45 KK Bornova</li>
+      <li>Bornova Ayfer Feray Açıkhava Tiyatrosu</li>
+    </ul>
+    <h2>Buca</h2>
+    <ul>
+      <li><a href="https://en.wikipedia.org/wiki/Atat%C3%BCrk_Mask">Atatürk Maskı</a>: Yeşildere yamacına yerleştirilen 42 metrelik Atatürk rölyefi.</li>
+      <li><a href="https://izmir.ktb.gov.tr/EN-243128/aqueducts-and-bridges.html">Kızılçullu Su Kemerleri</a>: Meles Çayı vadisini aşarak Smyrna'ya su taşıyan kemerler.</li>
+      <li><a href="https://tjk.org/EN/Kurumsal/Static/Page/Hipodromlar">Şirinyer Hipodromu</a>: İlk yarışın 23 Eylül 1856'da koşulduğu, Türkiye'nin en eski hipodromu sayılan pist.</li>
+      <li><a href="https://tr.wikipedia.org/wiki/Hasanağa_Bahçesi">Hasanağa Bahçesi</a>: Levanten Aliotti ailesinin bahçesiydi; Aliotti'nin burada küçük bir hayvanat bahçesi kurduğu anlatılır.</li>
+      <li><a href="https://tr.wikipedia.org/wiki/Buca_Gölet">Buca Gölet</a>: Buca Belediyesi'nin kurduğu yapay gölet ve mesire alanı.</li>
+      <li>Buca Çarşı Kapalı Pazar Yeri</li>
+      <li>Buca Yedigöller</li>
+      <li>Buca Halk Parkı</li>
+      <li><a href="https://gozlemevi.ege.edu.tr/">Ege Üniversitesi Gözlemevi</a></li>
+      <li>Buca Arena</li>
+      <li>Rees Köşkü</li>
+      <li>Buca Protestan Baptist Kilisesi</li>
+      <li>İnceoğlu Pastanesi</li>
+      <li>Buca Bosna Çorbacısı</li>
+      <li>Kaynaklar Dere Cafe</li>
+      <li><a href="https://www.instagram.com/cigercibahattinbuca/">Ciğerci Bahattin Buca</a></li>
+      <li><a href="https://www.buca.bel.tr/tr/hizmetler/buca1923-mevlana-kafe">Buca 1923 Mevlana Kafe</a></li>
+      <li>Hungry Dog Pub</li>
+    </ul>
+    <h2>Gaziemir</h2>
+    <ul>
+      <li><a href="https://www.adnanmenderesairport.com">Adnan Menderes Havalimanı</a>: 17 Kasım 1987'de açılan havalimanı şehir merkezinin yaklaşık 14 kilometre güneyindedir; arazisi Gaziemir ve Menderes ilçelerine yayılır.</li>
+      <li><a href="https://www.fuarizmir.com.tr">Fuar İzmir</a>: 25 Mart 2015'te açılan fuar ve kongre alanı.</li>
+      <li><a href="https://www.esbas.com.tr">Ege Serbest Bölgesi ve Uzay Kampı</a>: 1990'da faaliyete geçen serbest bölge, Türkiye'de özel sektörün kurduğu ilk serbest bölge olarak anılır.</li>
+      <li><a href="https://izmiroptimum.com">İzmir Optimum</a></li>
+      <li><a href="https://donercisabanusta.com.tr/">Dönerci Şaban Usta</a></li>
+      <li><a href="https://www.cigercisinan.com/">Ciğerci Sinan</a></li>
+      <li>Adapark Lunapark</li>
+      <li>İzmir Go Park</li>
+    </ul>
+    <h2>Karabağlar</h2>
+    <ul>
+      <li>Reşat Nuri Güntekin Çocuk Kütüphanesi: Reşat Nuri Güntekin'in &quot;Çalıkuşu&quot; romanını yazdığı kabul edilen bağ evi; ancak bazı kaynaklar burada yazılan eserin &quot;Dudaktan Kalbe&quot; olduğunu belirtir.</li>
+      <li><a href="https://idu.edu.tr">İzmir Demokrasi Üniversitesi</a>: 2016'da kurulan devlet üniversitesi.</li>
+      <li><a href="https://tr.wikipedia.org/wiki/Kavacık,_Karabağlar">Kavacık Köyü ve Bağları</a>: 19. yüzyılın ilk yarısında Yörüklerin kurduğu, taş evleriyle bilinen köy.</li>
+      <li>Bozyaka Kapalı Pazar Yeri</li>
+      <li>Uzundere Rekreasyon Alanı</li>
+      <li><a href="https://nasreddinhocackbm.karabaglar.bel.tr/">Nasreddin Hoca Çocuk Kültür Bilim Merkezi</a></li>
+      <li><a href="https://www.instagram.com/donercikenanopsar/">Dönerci Kenan Opsar</a></li>
+      <li>Mustafa Necati Kültür Merkezi</li>
+    </ul>
+    <h2>Balçova</h2>
+    <ul>
+      <li><a href="https://www.izmirteleferik.com.tr/">Balçova Teleferik</a>: 1974'te açılan teleferik, 810 metrelik hatla Dede Dağı'ndaki mesire alanına çıkar.</li>
+      <li><a href="https://izmir.ktb.gov.tr/EN-348268/hot-springs.html">Agamemnon Kaplıcaları</a>: Antik Çağ'dan beri bilinen sıcak su kaynakları; Homeros ve Strabon'da geçer.</li>
+      <li><a href="https://tr.wikipedia.org/wiki/İnciraltı_Deniz_Müzesi">İnciraltı Deniz Müzesi</a>: 1 Temmuz 2007'de açılan açık hava deniz müzesi.</li>
+      <li><a href="https://izmir.istinyepark.com.tr">İstinyePark İzmir</a></li>
+      <li><a href="https://agoraizmir.com">Agora AVM</a></li>
+      <li><a href="https://palmiyealisverismerkezi.com">Palmiye AVM</a></li>
+      <li>Ege Park Balçova</li>
+      <li>Selway Outlet Park</li>
+      <li>Özdilek İzmir AVM</li>
+      <li>İnciraltı Kent Ormanı</li>
+      <li>Balçova Karting</li>
+      <li>İzmir Marina</li>
+      <li><a href="https://adilmuftuoglu.com.tr/">Adil Müftüoğlu</a></li>
+      <li><a href="https://www.bogazicirestaurant.com.tr/">Boğaziçi Restaurant Üçkuyular</a></li>
+    </ul>
+    <h2>Narlıdere</h2>
+    <ul>
+      <li>Narlıdere Yukarıköy: Narlıdere'nin eski köy çekirdeği.</li>
+      <li>Sahilevleri Kıyı Parkı: Narlıdere'nin körfez kıyısındaki yürüyüş ve dinlenme alanı.</li>
+      <li>Tarihi Yukarıköy Yerel Üretici Pazarı</li>
+      <li>Balçova Terapi Ormanı</li>
+      <li>Narlıdere Atatürk Kültür Merkezi</li>
+      <li>Bizim Gazino</li>
+    </ul>
+    <h2>Selçuk</h2>
+    <ul>
+      <li><a href="https://tr.wikipedia.org/wiki/Efes">Efes Antik Kenti</a>: UNESCO Dünya Mirası (2015). İyonya'nın on iki kentinden biri, Roma döneminde Asya eyaletinin en önemli şehri.</li>
+      <li><a href="https://tr.wikipedia.org/wiki/Şirince,_Selçuk">Şirince</a>: Yamaca sıralanmış beyaz sıvalı, kiremit çatılı evleriyle bilinen köy; hiçbir evin ötekinin manzarasını kapatmadığı söylenir.</li>
+      <li><a href="https://tr.wikipedia.org/wiki/Meryem_Ana_Evi">Meryem Ana Evi</a>: Bülbüldağı'nda, Selçuk'a 7 kilometre uzaklıkta küçük bir taş yapı.</li>
+    </ul>
+    <h2>Bergama</h2>
+    <ul>
+      <li><a href="https://tr.wikipedia.org/wiki/Pergamon">Bergama Akropolü</a>: UNESCO Dünya Mirası (2014). MÖ 282-133 arasında Pergamon Krallığı'nın başkentiydi.</li>
+      <li><a href="https://tr.wikipedia.org/wiki/Kızıl_Avlu">Kızıl Avlu ve Asklepion</a>: Bergama'nın ovadaki iki büyük Roma mirası, haritada yan yana.</li>
+    </ul>
+    <h2>Çeşme</h2>
+    <ul>
+      <li><a href="https://tr.wikipedia.org/wiki/Çeşme_Kalesi">Çeşme Kalesi</a>: II. Bayezid döneminde, 1508'de deniz akınlarına karşı yapıldı.</li>
+      <li><a href="https://tr.wikipedia.org/wiki/Alaçatı">Alaçatı</a>: Taş evleri, cumbaları, dar sokakları ve tepedeki yel değirmenleriyle Çeşme'nin sevilen mahallesi.</li>
+    </ul>
+    <h2>Foça</h2>
+    <ul>
+      <li><a href="https://tr.wikipedia.org/wiki/Foça_Kalesi">Foça ve Beşkapılar</a>: Antik Phokaia: usta denizcileriyle Marsilya'yı, Samsun'u ve Akdeniz'de daha birçok kenti kuran İyonya şehri.</li>
+      <li><a href="https://izmir.ktb.gov.tr/EN-291506/foca-siren-cliffs.html">Siren Kayalıkları</a>: Foça açıklarında, Orak Adası'nın batı kıyısındaki sivri kayalıklar.</li>
+    </ul>
+    <h2>Urla</h2>
+    <ul>
+      <li><a href="https://tr.wikipedia.org/wiki/Klazomenai">Klazomenai ve Urla İskele</a>: On iki İyonya kentinden biri.</li>
+    </ul>
+    <h2>Seferihisar</h2>
+    <ul>
+      <li><a href="https://tr.wikipedia.org/wiki/Sığacık_Kalesi">Sığacık Kalesi</a>: İçinde yaşam süren bir sahil kalesi: surların içinde evler, dar sokaklar ve avlular vardır.</li>
+      <li><a href="https://tr.wikipedia.org/wiki/Teos">Teos Antik Kenti</a>: On iki İyonya kentinden biri, şarap ve tiyatro tanrısı Dionysos'un şehri.</li>
+    </ul>
+    <h2>Ödemiş</h2>
+    <ul>
+      <li><a href="https://tr.wikipedia.org/wiki/Çakırağa_Konağı">Birgi</a>: Bozdağ'ın eteğinde, Aydınoğulları Beyliği'nden bugüne gelen tarihi yerleşim.</li>
+      <li><a href="https://tr.wikipedia.org/wiki/Bozdağlar">Bozdağ</a>: 2.159 metrelik doruğuyla Ege'nin en yüksek dağlarından biri ve İzmir'in karlı tepesi.</li>
+    </ul>
+    <h2>Dikili</h2>
+    <ul>
+      <li><a href="https://tr.wikipedia.org/wiki/Çandarlı_Kalesi">Çandarlı Kalesi</a>: Çandarlı yarımadasının boynunda, kuleleriyle uzaktan seçilen kale.</li>
+    </ul>
+    <h2>Karaburun</h2>
+    <ul>
+      <li><a href="https://tr.wikipedia.org/wiki/Karaburun,_İzmir">Karaburun</a></li>
+    </ul>
+    <h2>Menemen</h2>
+    <ul>
+      <li><a href="https://www.visitizmir.org/tr/Destinasyon/11688">Kubilay Anıtı</a>: Cumhuriyet'in genç öğretmeni Mustafa Fehmi Kubilay ile bekçiler Hasan ve Şevki'nin anısına.</li>
+    </ul>
+    <h2>Menderes</h2>
+    <ul>
+      <li><a href="https://tr.wikipedia.org/wiki/Klaros">Klaros</a>: Antik dünyanın büyük bilicilik merkezlerinden: Kolophon kentinin Apollon'a adanmış kutsal alanı.</li>
+    </ul>
+    <h2>Kemalpaşa</h2>
+    <ul>
+      <li><a href="https://tr.wikipedia.org/wiki/Karabel_Geçidi">Karabel Kaya Kabartması</a>: Kemalpaşa ile Torbalı arasındaki geçitte, kayaya oyulmuş üç bin yıllık bir savaşçı.</li>
+    </ul>
+    <h2>Tire</h2>
+    <ul>
+      <li><a href="https://tr.wikipedia.org/wiki/Tire,_İzmir">Tire Salı Pazarı</a></li>
+    </ul>
+    <h2>Torbalı</h2>
+    <ul>
+      <li><a href="https://tr.wikipedia.org/wiki/Metropolis_(antik_kent)">Metropolis</a></li>
+    </ul>
+    <h2>Bayındır</h2>
+    <ul>
+      <li><a href="https://bayindircicekfestivali.izmir.bel.tr/en/index.html">Bayındır Çiçek Bahçeleri</a></li>
+    </ul>
+    <h2>Aliağa</h2>
+    <ul>
+      <li><a href="https://tr.wikipedia.org/wiki/Kyme">Kyme</a></li>
+    </ul>
+    <h2>Kınık</h2>
+    <ul>
+      <li><a href="https://tr.wikipedia.org/wiki/Kınık,_İzmir">Kınık Su Kemeri</a>: Kınık'ın altı kemerli su kemeri, Yıldırım Beyazıt ve İbrahim Ağazade camileriyle birlikte ilçenin önemli yapılarındandır.</li>
+    </ul>
+    <h2>Güzelbahçe</h2>
+    <ul>
+      <li><a href="https://tr.wikipedia.org/wiki/Güzelbahçe">Güzelbahçe Sahili</a></li>
+    </ul>
+    <h2>Kiraz</h2>
+    <ul>
+      <li><a href="https://tr.wikipedia.org/wiki/Kiraz,_İzmir">Kiraz</a></li>
+    </ul>
+    <h2>Beydağ</h2>
+    <ul>
+      <li><a href="https://tr.wikipedia.org/wiki/Beydağ_Barajı">Beydağ Barajı</a>: Keleş Çayı üzerinde, sulama için 1994-2007 arasında yapılan kaya dolgu baraj.</li>
+    </ul>
+    <!-- /YERLER -->
+    <p>Harita verisi: İzmir Büyükşehir Belediyesi Açık Veri Portalı (CC BY 4.0), © OpenStreetMap katkıcıları.</p>
+  </noscript>
   <svg id="simgeler" width="0" height="0" aria-hidden="true" focusable="false">
     <!-- Çizgi simge seti: 24 birimlik ızgara; kalınlık ve renk css/stil.css .ikon sınıfından gelir -->
     <symbol id="i-tumu" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></symbol>
@@ -51,7 +413,15 @@
     <symbol id="i-onay" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
     <symbol id="i-canta" viewBox="0 0 24 24"><path d="M6 9.5a6 6 0 0 1 12 0V20H6zM9.5 6V3.5h5V6M6 14.5h12M10 14.5v2h4v-2"/></symbol>
     <symbol id="i-nazar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.6"/></symbol>
+    <symbol id="i-kesfet" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m15.8 8.2-2.3 5.3-5.3 2.3 2.3-5.3z"/></symbol>
+    <symbol id="i-takvim" viewBox="0 0 24 24"><path d="M4.5 6h15v14h-15zM4.5 10.5h15M8.5 3.5V8M15.5 3.5V8M12 13v4.5M9.8 15.2h4.4"/></symbol>
+    <symbol id="i-paylas" viewBox="0 0 24 24"><path d="M12 15V3.5M8 7l4-4 4 4M7.5 11H5v9.5h14V11h-2.5"/></symbol>
+    <symbol id="i-indir" viewBox="0 0 24 24"><path d="M12 3.5V15M8 11.5l4 4 4-4M5 20h14"/></symbol>
     <symbol id="i-kule" viewBox="0 0 24 24"><path d="M7 20.5h10M8.5 20.5V13h7v7.5M9.5 13V7.5h5V13M8.5 13h7M9 7.5h6M10 7.5a2 2.5 0 0 1 4 0M12 5V2.5M11 20.5V17.5a1 1 0 0 1 2 0v3M12 9.5v1.3"/></symbol>
+    <symbol id="i-ses" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15 9a4 4 0 0 1 0 6M17.5 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
+    <symbol id="i-sessiz" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9.5l5 5M20.5 9.5l-5 5"/></symbol>
+    <symbol id="i-duraklat" viewBox="0 0 24 24"><path d="M8.5 6v12M15.5 6v12" stroke-width="2.4"/></symbol>
+    <symbol id="i-oynat" viewBox="0 0 24 24"><path d="M8.5 5.5v13l10-6.5z"/></symbol>
     <symbol id="i-vapur" viewBox="0 0 24 24"><path d="M3 14.5h18l-2.5 5h-13zM6 14.5V11h11v3.5M9 11V8h5v3M11.5 8V4.5"/></symbol>
     <!-- İzmir silüeti: gökdelenler, Tarihi Asansör, Saat Kulesi, Kadifekale, cami ve rıhtım -->
     <symbol id="siluet" viewBox="0 0 900 200" preserveAspectRatio="xMidYMax slice">
@@ -77,11 +447,7 @@
       <p class="acilisAd" aria-hidden="true">İzmir</p>
       <p id="yuklemeYazi" role="status">Harita yükleniyor…</p>
     </div>
-    <div class="acilisResim" aria-hidden="true">
-      <i class="acilisGunes"></i>
-      <svg class="acilisSiluet"><use href="#siluet"/></svg>
-      <div id="yuklemeCubugu"><i></i><svg><use href="#gemi"/></svg></div>
-    </div>
+    <div id="yuklemeCubugu" aria-hidden="true"><i></i><svg><use href="#gemi"/></svg></div>
   </div>
   <canvas id="sahne"></canvas>
   <div id="etiketler"></div>
@@ -97,9 +463,10 @@
       <button id="tumHarita" type="button"><svg class="ikon" aria-hidden="true"><use href="#i-genis"/></svg><span>Tüm harita</span></button>
       <button id="oyunDugme" type="button"><svg class="ikon" aria-hidden="true"><use href="#i-oyun"/></svg><span>Oyun</span></button>
       <button id="defterDugme" type="button" title="Keşif defteri"><svg class="ikon" aria-hidden="true"><use href="#i-defter"/></svg><span>0</span></button>
+      <button id="kesfetDugme" type="button" aria-expanded="false" aria-controls="kesfet"><svg class="ikon" aria-hidden="true"><use href="#i-kesfet"/></svg><span>Keşfet</span></button>
     </div>
     <div id="solGovde">
-      <p class="tanitim">On ilçeden simge yapılar, müzeler, lezzet durakları, alışveriş ve eğlence yerleri. İlgi alanı seçin ya da bir yapıya tıklayın.</p>
+      <p class="tanitim">Efes'ten Bergama'ya otuz ilçeden simge yapılar, müzeler, lezzet durakları, alışveriş ve eğlence yerleri. İlgi alanı seçin ya da bir yapıya tıklayın.</p>
       <div id="araKutu"><svg class="ikon" aria-hidden="true"><use href="#i-ara"/></svg><input id="ara" type="search" placeholder="Yer, ilçe veya ilgi alanı ara…" aria-label="Yer ara" autocomplete="off"></div>
       <div id="cipler" role="group" aria-label="İlgi alanı süzgeci"></div>
       <p id="listeDurum" class="gizliYazi" role="status"></p>
@@ -158,12 +525,16 @@
   <section id="oyun" class="panel" hidden aria-live="polite"></section>
   <div id="ucusTuslari" hidden></div>
   <section id="defter" class="panel" hidden aria-label="Keşif defteri"></section>
+  <section id="gunluk" class="panel" hidden></section>
   <div id="bildirim" class="panel" hidden role="status"></div>
+  <section id="kesfet" class="panel" hidden aria-label="Keşfet"></section>
   <section id="hakkinda" class="panel" hidden aria-labelledby="hakkindaBaslik">
     <div class="oyunUst"><b id="hakkindaBaslik">Bu harita hakkında</b><span></span><button id="hakkindaKapat" type="button" aria-label="Kapat">×</button></div>
-    <p>İzmir'in on merkez ilçesini (Konak, Karşıyaka, Bayraklı, Bornova, Buca, Çiğli, Gaziemir, Karabağlar, Balçova, Narlıdere) üç boyutlu gösteren, tarayıcıda çalışan bir şehir haritası. Simge yapılar, müzeler, restoranlar, meyhaneler, konser mekânları, AVM'ler ve parklar ilgi alanına göre süzülebilir; her yerin kartında açıklama, en yakın duraklar ve harita bağlantıları var.</p>
+    <p>İzmir'in otuz ilçesini üç boyutlu gösteren, tarayıcıda çalışan bir şehir haritası. On merkez ilçe ayrıntılı, çevredeki yirmi ilçe başlıca simgeleriyle yer alır. Simge yapılar, müzeler, restoranlar, meyhaneler, konser mekânları, AVM'ler ve parklar ilgi alanına göre süzülebilir; her yerin kartında açıklama, en yakın duraklar ve harita bağlantıları var.</p>
     <h3>Veri kaynakları</h3>
     <p>İlçe sınırları, metro, İZBAN ve tramvay durakları, vapur iskeleleri: <a href="https://acikveri.bizizmir.com" target="_blank" rel="noopener">İzmir Büyükşehir Belediyesi Açık Veri Portalı</a> (CC BY 4.0). Kıyı ve yollar: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap katkıcıları</a>. Yerlerin bilgileri resmi siteler ve Vikipedi'den derlendi.</p>
+    <h3>3B model</h3>
+    <p>Atatürk Maskı'nın yüzü: <a href="https://sketchfab.com/3d-models/ataturk-bustu-c065f9e7d834429693f69a3d46471af5" target="_blank" rel="noopener">Atatürk Büstü</a>, tansusayiner, <a href="https://creativecommons.org/licenses/by/4.0/deed.tr" target="_blank" rel="noopener">CC BY 4.0</a>. Üçgen sayısı azaltıldı, taş malzemesi ve kaya eklendi.</p>
     <h3>Hazırlayan</h3>
     <ul class="hakkindaListe">
       <li><a href="https://izmirpeyzaj.com.tr" target="_blank" rel="noopener">İzmir Peyzaj ve Sulama Sistemleri</a>: İzmir'de peyzaj proje ve uygulama, otomatik sulama ve kurumsal bahçe bakımı; 1998'den beri.</li>
@@ -186,25 +557,72 @@
     })();
     // Dosyalar değişince tarayıcı önbelleğini atlatmak için bu sayıyı artırın (stil.css bağlantısındakiyle birlikte).
     // Hepsi klasik betiktir: sayfa çift tıklanarak (file://) açıldığında da çalışır.
-    var SURUM = 62;
+    var SURUM = 63;
     (function () {
-      var dosyalar = ['vendor/three.klasik.js', 'vendor/OrbitControls.klasik.js', 'js/mekanlar.js', 'js/veri.js', 'js/ilceler.js', 'js/cografya.js', 'js/yardimci.js', 'js/parcalar.js', 'js/yapilar-merkez.js', 'js/yapilar-alsancak.js', 'js/yapilar-cevre.js', 'js/mekanmodelleri.js', 'js/goruntu.js', 'js/gokyuzu.js', 'js/su.js', 'js/zemin.js', 'js/sehir.js', 'js/tasitlar.js', 'js/sahne.js', 'js/oyun.js', 'js/defter.js'];
+      var dosyalar = ['vendor/three.klasik.js', 'vendor/OrbitControls.klasik.js', 'js/mekanlar.js', 'js/veri.js', 'js/ilceler.js', 'js/cografya.js', 'js/hatlar.js', 'js/cografya-dis.js', 'js/yardimci.js', 'js/parcalar.js', 'js/anit-ag.js', 'js/yapilar-merkez.js', 'js/yapilar-alsancak.js', 'js/yapilar-cevre.js', 'js/yapilar-ilceler.js', 'js/mekanmodelleri.js', 'js/goruntu.js', 'js/gokyuzu.js', 'js/su.js', 'js/zemin.js', 'js/sehir.js', 'js/dis.js', 'js/tasitlar.js', 'js/izmirli.js', 'js/ataturk-bust.js', 'js/gurur.js', 'js/sahne.js'];
+      // Harita göründükten sonra sırayla yüklenir: oyunlar, defter, Keşfet
+      var sonra = ['js/oyun.js', 'js/taksiyol.js', 'js/taksises.js', 'js/taksi.js', 'js/defter.js', 'js/etkinlik.js', 'js/test.js', 'js/gunluk.js', 'js/yurek.js'];
       function hata(e) {
         console.error(e);
-        document.getElementById('yuklemeYazi').textContent = 'Harita yüklenemedi. Sayfayı baslat.bat ile açmayı deneyin.';
+        document.getElementById('yuklemeYazi').textContent = 'Harita yüklenemedi. Bağlantınızı denetleyip sayfayı yenileyin.';
       }
       window.addEventListener('error', function (e) { if (!document.body.classList.contains('hazir')) hata(e.error || e.message); });
-      var cubuk = document.getElementById('yuklemeCubugu');
-      (function sonraki(i) {
-        cubuk.style.setProperty('--oran', i / dosyalar.length);
-        if (i >= dosyalar.length) return;
+      // Dosyalar aynı anda iner, sırayla çalışır (file:// önyüklemeyi desteklemez, orada gerek de yoktur)
+      function onyukle(liste, oncelik) {
+        if (location.protocol === 'file:') return;
+        liste.forEach(function (d) {
+          var l = document.createElement('link');
+          l.rel = oncelik === 'low' ? 'prefetch' : 'preload'; l.as = 'script'; l.href = d + '?s=' + SURUM; l.fetchPriority = oncelik;
+          document.head.appendChild(l);
+        });
+      }
+      function sirayla(liste, i, ilerle, bitince, deneme) {
+        if (ilerle) ilerle(i / liste.length);
+        if (i >= liste.length) { if (bitince) bitince(); return; }
         var s = document.createElement('script');
-        s.src = dosyalar[i] + '?s=' + SURUM;
+        s.src = liste[i] + '?s=' + SURUM + (deneme ? '&d=' + deneme : '');
         // Kısa bekleme, ağır betikler (coğrafya, sahne) çalışmadan önce çubuğun çizilmesine zaman tanır.
-        s.onload = function () { setTimeout(sonraki, 12, i + 1); };
-        s.onerror = hata;
+        s.onload = function () { setTimeout(sirayla, ilerle ? 4 : 30, liste, i + 1, ilerle, bitince); };
+        s.onerror = function (e) {
+          // Kopan bağlantıda aynı dosya üç kez daha denenir
+          if ((deneme || 0) < 3) { setTimeout(sirayla, 400 * ((deneme || 0) + 1), liste, i, ilerle, bitince, (deneme || 0) + 1); return; }
+          if (ilerle) { hata(e); return; }
+          console.error('Yüklenemedi: ' + liste[i]); sirayla(liste, i + 1, null, bitince);
+        };
         document.head.appendChild(s);
-      })(0);
+      }
+      var cubuk = document.getElementById('yuklemeCubugu');
+      onyukle(dosyalar, 'high');
+      // Sahne betiği sayfayı birkaç saniye meşgul eder: önce açılış görseli çizilsin, vapur da yolu o sırada kendi başına alsın
+      function gorselHazir(sonra) {
+        var bitti = false, resim = new Image();
+        function tamam() {
+          if (bitti) return;
+          bitti = true;
+          cubuk.classList.add('uzun');
+          cubuk.style.setProperty('--oran', 0.94);
+          requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(sonra, 30); }); });
+          setTimeout(function () { sonra(); }, 1500); // arka plandaki sekmede kare çizilmez
+        }
+        resim.onload = resim.onerror = tamam;
+        resim.src = 'gorsel/' + (window.innerWidth * 5 <= window.innerHeight * 4 ? 'acilis-dar' : 'acilis') + '.webp';
+        setTimeout(tamam, 1500);
+      }
+      var sahneBasladi = false;
+      sirayla(dosyalar.slice(0, -1), 0, function (o) { cubuk.style.setProperty('--oran', o * 0.3); }, function () {
+        gorselHazir(function () {
+          if (sahneBasladi) return;
+          sahneBasladi = true;
+          sirayla(dosyalar.slice(-1), 0, function () {}, sahneBitti);
+        });
+      });
+      function sahneBitti() {
+        onyukle(sonra, 'low');
+        (function bekle() {
+          if (!document.body.classList.contains('hazir')) { setTimeout(bekle, 50); return; }
+          sirayla(sonra, 0, null, null);
+        })();
+      }
     })();
   </script>
 </body>

@@ -1,6 +1,6 @@
 # İzmir 3B Şehir Haritası
 
-İzmir'in on merkez ilçesinden simge yapıları, müzeleri, lezzet duraklarını, alışveriş ve eğlence yerlerini gösteren, tarayıcıda çalışan ayrıntılı 3B harita.
+İzmir'in otuz ilçesinden 244 yeri; simge yapıları, müzeleri, lezzet duraklarını, alışveriş ve eğlence yerlerini gösteren, tarayıcıda çalışan ayrıntılı 3B harita.
 Kurulum ve derleme gerektirmez; `index.html` dosyasını açmak yeterlidir.
 
 ## Özellikler
@@ -10,8 +10,11 @@ Kurulum ve derleme gerektirmez; `index.html` dosyasını açmak yeterlidir.
 - Bilgi kartında genişletilmiş açıklama, resmi web sitesi, yol tarifi ve en yakın metro, İZBAN, tramvay ve vapur durakları.
 - Gündüz, gün batımı ve gece modları; gerçek zamanlı gölgeler, dalgalı deniz, gece yanan pencereler.
 - Görüntü kalitesi: otomatik, yüksek, orta, düşük. Otomatik ayar yavaş cihazlarda kaliteyi kendiliğinden düşürür. WebGL 2 gerekir.
+- Merkezin çevresinde bütün il: Efes, Bergama, Alaçatı, Çeşme, Foça, Şirince, Birgi ve öteki ilçeler.
 - Hareket eden vapurlar, tramvaylar, trenler, otobüsler ve arabalar.
-- Dört oyun: "Neresi?" bulmacası, martı uçuşu, vapur kaptanı ve raylı sürüş (Konak ve Karşıyaka tramvayları, İZBAN kuzey ve güney; gerçek durak sırasıyla, aktarma duraklarıyla).
+- Beş oyun: süreye karşı taksicilik, "Neresi?" bulmacası, martı uçuşu, vapur kaptanı ve raylı sürüş (Konak ve Karşıyaka tramvayları, İZBAN kuzey ve güney; gerçek durak sırasıyla, aktarma duraklarıyla).
+- "İzmir'in Yüreği": sekiz sahnelik sinematik yolculuk. Günlük bilmece, "Ne kadar İzmirlisin?" testi, haftanın etkinlikleri.
+- Gevrekçi, kumrucu, boyozcu, Homeros, körfezin ışıklı kızı gibi haritaya saklanmış İzmirli öğeler; bayraklar, Atatürk Anıtı ve Atatürk Maskı.
 - Keşif defteri: gezilen yerler ve rozetler tarayıcıda saklanır.
 
 ## Çalıştırma
@@ -28,6 +31,12 @@ Kurulum ve derleme gerektirmez; `index.html` dosyasını açmak yeterlidir.
 | `js/zemin.js`, `js/sehir.js` | Arazi, yollar, raylar; dolgu binalar ve ağaçlar |
 | `js/gokyuzu.js`, `js/su.js`, `js/goruntu.js` | Işık ve gökyüzü; deniz; son görüntü işleme ve kalite |
 | `js/tasitlar.js`, `js/oyun.js`, `js/defter.js` | Taşıtlar, oyunlar, keşif defteri |
+| `js/taksi.js`, `js/taksiyol.js`, `js/taksises.js` | Taksi oyunu, yol ağı ve sesleri |
+| `js/cografya.js`, `js/hatlar.js`, `js/cografya-dis.js` | Üretilen veri: arazi ve konumlar; yollar, raylar, duraklar, iskeleler; dış ilçeler |
+| `js/dis.js`, `js/yapilar-ilceler.js` | Merkezin dışındaki arazi ve yerleşimler; dış ilçelerin simge yapıları |
+| `js/gurur.js`, `js/izmirli.js`, `js/yurek.js` | Bayraklar, Atatürk Maskı ve özel günler; İzmirli öğeler; sinematik yolculuk |
+| `js/etkinlik.js`, `js/gunluk.js`, `js/test.js` | Keşfet paneli ve bülten formu; günlük bilmece; İzmirlilik testi |
+| `js/anit-ag.js`, `js/ataturk-bust.js` | Önceden hesaplanmış ağlar: Atatürk Anıtı ve büst |
 
 `araclar/onizleme.html?id=saat-kulesi,tur:cami` modelleri tek başına gösterir (sunucu açıkken).
 
@@ -38,6 +47,14 @@ Harita verisi (`js/cografya.js`) şu betikle üretilir:
 ```
 python araclar/cografya.py
 ```
+
+Yollar, raylar, duraklar ve iskeleler (`js/hatlar.js`) ayrı üretilir ve `cografya.js` içindekilerin yerine geçer. Hatlar gerçek ray ağı üzerinden durak sırasıyla yürütülür, sonra yapıların ayak izlerinin (`araclar/ayak-izi.json`) çevresinden dolandırılır:
+
+```
+python araclar/hatlar.py
+```
+
+Dış ilçeler (`js/cografya-dis.js`, `js/ilceler.js`): `python araclar/cografya_dis.py`. Atatürk Anıtı'nın modeli değişirse `node araclar/anit_pisir.js <puppeteer-core yolu>`. Yer eklenince `node araclar/noscript_derle.js`. Açılış ve paylaşım görselleri: `araclar/acilis_gorseli.js`, `araclar/paylasim_gorseli.js`. Haftalık bülten: `araclar/BULTEN.md`.
 
 Betik, simge yapıların koordinatlarını `araclar/koordinat.json`, katalogdaki yerleri `araclar/mekanlar.json`, yolları `araclar/osm_yollar.json` dosyasından okur.
 
@@ -53,6 +70,7 @@ python araclar/cografya.py
 
 ## Kaynaklar
 
+- Atatürk büstü: tansusayiner, [Sketchfab](https://sketchfab.com/3d-models/ataturk-bustu-c065f9e7d834429693f69a3d46471af5), CC BY 4.0; hafifletilmiş ve duruşu değiştirilmiştir.
 - İlçe sınırları, metro, tramvay ve İZBAN hatları ile istasyonları, vapur iskeleleri: [İzmir Büyükşehir Belediyesi Açık Veri Portalı](https://acikveri.bizizmir.com/) (CC BY 4.0). İndirilen dosyalar `araclar/acikveri/` klasöründedir.
 - Karayolu verisi © [OpenStreetMap](https://www.openstreetmap.org/copyright) katkıcıları (ODbL).
 - 3B çizim: [three.js](https://threejs.org/) r160 (MIT), `vendor/` klasöründe.

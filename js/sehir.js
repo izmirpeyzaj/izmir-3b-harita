@@ -267,7 +267,9 @@
   const isikDeg = { value: 0 }, zaman = { value: 0 };
 
   // ---------- Yerleşim yasakları ----------
-  IZ.YERLER.forEach((y) => yasaklar.push({ x: y.konum[0], y: y.konum[1], r: y.alan || 7 }));
+  // Dış ilçelerin yapıları kent dokusunu etkilemez: merkezdeki binalar yerinde kalsın
+  const MERKEZ_YER = IZ.YERLER.filter((v) => COG.ilceler.includes(v.ilce));
+  MERKEZ_YER.forEach((y) => yasaklar.push({ x: y.konum[0], y: y.konum[1], r: y.alan || 7 }));
   yasaklar.push({ x: PARK[0], y: PARK[1], r: 9.6 });
   // Asansör yamacı güneye uzanır
   yasaklar.push({ x: yerKonum('asansor')[0], y: yerKonum('asansor')[1] - 8, r: 9 });
@@ -340,14 +342,17 @@
   const kentler = new Map();
   // Yerleşim yalnızca merkezde, cadde boylarında ve yerlerin çevresinde; gerisi ağaçlık
   function kentsel(x, y) {
-    const k = Math.round(x) + ',' + Math.round(y);
-    if (!kentler.has(k)) kentler.set(k, araziKodu(x, y) !== 11 && (Math.hypot(x, y) < 82 || yolaYakin(x, y) || IZ.YERLER.some((v) => Math.hypot(x - v.konum[0], y - v.konum[1]) < 22)));
+    const k = (Math.round(x) + 2000) * 8192 + Math.round(y) + 2000;
+    if (!kentler.has(k)) kentler.set(k, araziKodu(x, y) !== 11 && (Math.hypot(x, y) < 82 || yolaYakin(x, y) || MERKEZ_YER.some((v) => Math.hypot(x - v.konum[0], y - v.konum[1]) < 22)));
     return kentler.get(k);
   }
-  const yasak = (x, y, pay) => yasaklar.some((d) => {
-    const dx = x - d.x, dy = y - d.y, r = d.r + (pay || 0);
-    return r > 0 && dx * dx + dy * dy < r * r;
-  });
+  const yasak = (x, y, pay) => {
+    for (let i = 0; i < yasaklar.length; i++) {
+      const d = yasaklar[i], dx = x - d.x, dy = y - d.y, r = d.r + (pay || 0);
+      if (r > 0 && dx * dx + dy * dy < r * r) return true;
+    }
+    return false;
+  };
   const yerUygun = (x, y) => karada(x, y, 6.6) && kentsel(x, y) && !yasak(x, y);
   // Yapıyı sığıyorsa yerleştirir; sığmazsa nedenini döndürür. Bitişik komşular ortak duvarda buluşur.
   function yerlestir(b) {
@@ -355,7 +360,7 @@
     b.k = kose(b, -0.03);
     for (let i = 0; i < 4; i++) {
       const p = b.k[i], q = b.k[(i + 1) % 4];
-      if (caddeyeUzaklik(p[0], p[1]) < 0.42 || caddeyeUzaklik((p[0] + q[0]) / 2, (p[1] + q[1]) / 2) < 0.42) return 'yol';
+      if (B.yolaDeger(p[0], p[1], 0.42) || B.yolaDeger((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 0.42)) return 'yol';
     }
     const ci = Math.floor(b.x / 4), cj = Math.floor(b.y / 4);
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const o of yerIzgara.get((ci + i) + ',' + (cj + j)) || []) if (Math.hypot(o.x - b.x, o.y - b.y) < 5 && carpisir(b, o)) return 'dolu';
@@ -380,6 +385,7 @@
     const yon = n.map((p, i) => { const a = n[Math.max(0, i - 7)], b = n[Math.min(n.length - 1, i + 7)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; });
     hatlar.push({ n, yon, yari, ada: 6.5 + ((hatlar.length * 7) % 5) * 0.6 });
   }));
+  const agacBasi = agaclar.length;
   // Sıra düzeni: 0 yola bakar, 1 arka parsel (ara sokağa bakar), sonra ara sokak ve yinele
   const DERIN = 2.3, SOKAK = 1.25, CIFT = DERIN * 2 + 0.3 + SOKAK;
   const araSokak = []; // [x, y, ry, en, boy]
@@ -452,6 +458,14 @@
       } else if (rnd() < (o > 0.5 ? 0.6 : 0.08)) agaclar.push({ x, y, s: ar(0.7, 1.2), tur: 'yaprakli' });
     }
   }
+
+  // ---------- Cumhuriyet Meydanı: anıtın çevresi açık ----------
+  // Yapılar yerleştikten sonra boşaltılır ki kentin geri kalanındaki rastgele düzen değişmesin
+  const ANIT = yerKonum('ataturk-aniti'), ANIT_YON = COG.yon['ataturk-aniti'], ANIT_ACIK = 12.5;
+  const meydanda = (o) => Math.hypot(o.x - ANIT[0], o.y - ANIT[1]) < ANIT_ACIK;
+  for (let i = binalar.length - 1; i >= 0; i--) if (meydanda(binalar[i])) binalar.splice(i, 1);
+  for (let i = agaclar.length - 1; i >= agacBasi; i--) if (meydanda(agaclar[i])) agaclar.splice(i, 1);
+  yasaklar.push({ x: ANIT[0], y: ANIT[1], r: ANIT_ACIK });
 
   // ---------- Renkler: solgun sıva, ağarmış kiremit ----------
   const SIVA = ['#ddd3c0', '#d8c9ae', '#dcc6b0', '#cfc6b8', '#d9d6cd', '#c9cdca', '#d6bfa6', '#e0d6bd', '#c7b8a2', '#d2cfc6', '#cdb59c', '#e2ddd1'];
@@ -740,6 +754,22 @@
     ag.basla(x, y, 0, ry, 10);
     q([-en / 2, 0.02, boy / 2], [en / 2, 0.02, boy / 2], [en / 2, 0.02, -boy / 2], [-en / 2, 0.02, -boy / 2], '#8d8a85', [Y.asfalt]);
   });
+  // Meydanın döşemesi: iç içe taş halkalar, kara yanında dört çim parçası ve palmiyeler; denize bakan yan boş
+  (function () {
+    const ry = Math.atan2(-ANIT_YON[0], ANIT_YON[1]), N = 64, c = Math.cos(ry), s = Math.sin(ry); // yerel +z karaya bakar
+    const harita = (r, a) => { const x = Math.cos(a) * r, z = Math.sin(a) * r; return [ANIT[0] + x * c + z * s, ANIT[1] + x * s - z * c]; };
+    ag.basla(ANIT[0], ANIT[1], 0, ry, 10);
+    for (let r = 4; r < 12; r++) for (let i = 0; i < N; i++) {
+      const a0 = (i / N) * Math.PI * 2, a1 = ((i + 1) / N) * Math.PI * 2, [x, y] = harita(r + 0.5, (a0 + a1) / 2);
+      if (!karada(x, y, 0.8) || caddeyeUzaklik(x, y) < 0.55) continue;
+      const cim = r >= 7 && r < 10 && i > 1 && i < N / 2 - 2 && i % 8 > 0, h = cim ? 0.026 : 0.022, p = (q, a) => [Math.cos(a) * q, h, Math.sin(a) * q];
+      q(p(r + 1, a1), p(r + 1, a0), p(r, a0), p(r, a1), cim ? '#7f9a5c' : r % 3 === 0 ? '#c9bda6' : '#ded4c0', [cim ? Y.cim : Y.parke]);
+    }
+    for (let i = 0; i < 4; i++) {
+      const [x, y] = harita(8.5, ((i * 8 + 4.5) / N) * Math.PI * 2);
+      if (karada(x, y, 1) && caddeyeUzaklik(x, y) > 0.7) agaclar.push({ x, y, s: 0.8, tur: 'palmiye' });
+    }
+  })();
   const doku = ag.bitir(scene, cepheMalzemesi(isikDeg));
 
   // ---------- Ağaçlar ----------
@@ -850,6 +880,13 @@
   const kukla = new THREE.Object3D(), renkT = new THREE.Color();
   // Ağaçlar tür ve harita çeyreğine göre kümelenir (görüş dışı çeyrek çizilmez)
   const orman = new Map(), agacGeo = {};
+  // Merkez kutusunun içine düşen dış ilçe yerleşimleri ve yapıları ormanın içinde kalmasın
+  const kasabalar = IZ.YERLER.filter((v) => !COG.ilceler.includes(v.ilce)).map(({ konum: [x, y] }) => [x, y, 6]).concat(COG.dis.yerlesim.map(([, x, y, , n]) => [x, y, Math.sqrt(n) * 1.5 + 2])).filter(([x, y]) => x > KX0 && x < KX1 && y > KY0 && y < KY1);
+  // Rayların ve yol şeritlerinin üstünde ağaç ya da lamba kalmaz (çizimden önce listeden çıkar)
+  const yolda = (x, y, pay) => B.yolaDeger(x, y, 0.9) && (['tramvay', 'tren'].some((t) => { const e = B.enYakinYol(x, y, t); return e && e.d < pay; }) || B.enYakinYol(x, y).d < -0.1);
+  for (let i = agaclar.length - 1; i >= 0; i--) if (yolda(agaclar[i].x, agaclar[i].y, 0.12)) agaclar.splice(i, 1);
+  for (let i = lambalar.length - 1; i >= 0; i--) if (yolda(lambalar[i].x, -lambalar[i].z, 0.06)) lambalar.splice(i, 1);
+  agaclar.forEach((a) => { if (araziKodu(a.x, a.y) === 11 && kasabalar.some(([x, y, r]) => Math.hypot(a.x - x, a.y - y) < r)) a.s = 0; }); // listeden çıkarılmaz: rastgele dizi kaymasın
   agaclar.forEach((a) => { const k = a.tur + (a.x < -20 ? 'b' : 'd') + (a.y < 0 ? 'g' : 'k'); if (!orman.has(k)) orman.set(k, []); orman.get(k).push(a); });
   let agacUcgen = 0;
   orman.forEach((liste) => {
@@ -902,6 +939,7 @@
 
   scene.userData.sehir = { bina: binalar.length, binaUcgen: doku.ucgen, binaCagri: doku.cagri, agac: agaclar.length, agacUcgen, agacCagri: orman.size, lamba: lambalar.length }; // sayım (hata ayıklama)
   return {
+    binalar, // dolgu yapıların taban kutuları (oyunlarda çarpışma için)
     guncelle: function (dt, t, isik) {
       isikDeg.value = isik;
       zaman.value = t;

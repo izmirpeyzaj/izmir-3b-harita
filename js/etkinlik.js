@@ -1,0 +1,842 @@
+// Keşfet paneli: bu haftanın etkinlikleri, yıllık İzmir takvimi, kartpostal ve bülten daveti. Test bölümü js/test.js'tedir.
+// Etkinlik verisi: İzmir Büyükşehir Belediyesi Açık Veri Portalı, "Kültür ve Sanat Etkinlikleri" veri seti (CC BY 4.0).
+// Gelen veri güvenilmez sayılır: yalnız textContent ile yazılır, bağlantılar denetlenmiş kimlikten kurulur.
+(function () {
+  const IZ = window.IZ, S = IZ.sahne, THREE = window.THREE;
+  if (!S) return;
+  const SITE = 'https://izmir.cloud/';
+  const VERI = 'https://acikveriwapi.izmir.bel.tr/KulturSanat/EtkinlikleriGetir';
+  const KULTUR_SANAT = 'https://kultursanat.izmir.bel.tr/';
+  const VERI_SETI = 'https://acikveri.bizizmir.com/dataset/kultur-sanat-etkinlikleri';
+  const GUN = 86400000;
+  const $ = (id) => document.getElementById(id);
+
+  // Haftalık bülten: düz HTML formu listmonk'a gider, çift onayı orası yapar. acik false iken sitede hiçbir üyelik öğesi görünmez;
+  // gizlilik.html içindeki işaretli yerler doldurulmadan açmayın.
+  IZ.AYAR = IZ.AYAR || {};
+  IZ.AYAR.bulten = IZ.AYAR.bulten || { adres: 'https://bulten.oncu.cc/subscription/form', liste: '682fa54a-cab9-4b4c-bacf-55db4520f6ab', acik: false };
+
+  // Yıllık takvim. araclar/bulten.py bu listeyi buradan okur: iki işaret arası geçerli JSON kalmalı.
+  // gun: her yıl aynı gün (AA-GG). tarih: açıklanmış gelecek tarih. son: en son bilinen dönem [başlangıç, bitiş]. aylar: genellikle yapıldığı aylar.
+  IZ.TAKVIM = /*TAKVIM*/[
+    { "id": "zubeyde-hanim", "ad": "Zübeyde Hanım'ı anma", "gun": "01-14", "aylar": [1], "yer": "zubeyde-hanim", "nerede": "Karşıyaka", "anlat": "Atatürk'ün annesi, 14 Ocak 1923'te hayata veda ettiği Karşıyaka'da, anıt mezarı başında anılır.", "kaynak": "https://tr.wikipedia.org/wiki/Z%C3%BCbeyde_Han%C4%B1m_An%C4%B1t_Mezar%C4%B1", "kaynakAd": "Vikipedi" },
+    { "id": "nergis", "ad": "Karaburun Nergis Festivali", "aylar": [1], "son": ["2026-01-16", "2026-01-18"], "nerede": "Karaburun", "anlat": "Yarımadanın mis kokulu nergisi, kışın ortasında kendi festivaline kavuşur.", "kaynak": "https://www.istiklal.com.tr/editorun-sectikleri/karaburun-nergis-festivali-ne-zaman-nerede-2026-karaburun-nergis-1081422h", "kaynakAd": "İstiklal" },
+    { "id": "caz", "ad": "İzmir Avrupa Caz Festivali", "aylar": [3], "son": ["2026-03-05", "2026-03-17"], "yer": "ahmed-adnan-saygun-sanat-merkezi", "nerede": "Ahmed Adnan Saygun Sanat Merkezi", "anlat": "Avrupa'nın dört yanından cazcılar baharı İzmir'de açar. 2026'da 33. kez yapıldı.", "kaynak": "https://iksev.org/?p=628", "kaynakAd": "İKSEV" },
+    { "id": "maraton", "ad": "Maraton İzmir", "aylar": [4], "tarih": ["2027-04-11", "2027-04-11"], "nerede": "Kent merkezi ve sahil", "anlat": "İki yıllık aranın ardından geri dönüyor: 42 kilometre, yanında deniz.", "kaynak": "https://www.yenibakishaber.com/maraton-izmir-11-nisanda-kosulacak", "kaynakAd": "Yeni Bakış" },
+    { "id": "ot", "ad": "Alaçatı Ot Festivali", "aylar": [4], "son": ["2025-04-17", "2025-04-20"], "nerede": "Alaçatı, Çeşme", "anlat": "Ege'nin otları baş tacı edilir; bir tarif sorarsınız, üç tarif alırsınız.", "kaynak": "https://www.ntv.com.tr/n-life/kultur-ve-sanat/alacati-ot-festivali-ne-zaman-2025-alacati-ot-festivali-tarihi,Voa5Th5wK0SpSRFg43XaFQ", "kaynakAd": "NTV" },
+    { "id": "izkitap", "ad": "İZKİTAP İzmir Kitap Fuarı", "aylar": [4, 5], "ayYazi": "İlkbahar 2027", "son": ["2026-09-19", "2026-09-27"], "yer": "kulturpark", "nerede": "Kültürpark", "anlat": "Bir sonraki buluşmanın 2027 ilkbaharında yapılacağı duyuruldu; günü henüz açıklanmadı.", "kaynak": "https://www.yenibakishaber.com/izmirde-dokuz-gunluk-kitap-bulusmasi-sona-erdi", "kaynakAd": "Yeni Bakış" },
+    { "id": "enginar", "ad": "Urla Enginar Festivali", "aylar": [4, 5], "ayYazi": "Nisan sonu, Mayıs başı", "son": ["2026-05-01", "2026-05-03"], "nerede": "Urla", "anlat": "Enginar başrolde, zeytinyağı yardımcı oyuncu.", "kaynak": "https://paradergi.com.tr/life-style/2026/05/11/sofra-dergisi-urla-enginar-festivalinde-gastronomi-tutkunlariyla-bulustu", "kaynakAd": "Para Dergi" },
+    { "id": "cicek", "ad": "Bayındır Çiçek Festivali", "aylar": [4, 5], "ayYazi": "Nisan sonu, Mayıs başı", "son": ["2025-05-02", "2025-05-04"], "nerede": "Bayındır", "anlat": "Çiçek üreticilerinin ilçesi baharı sokakta karşılar.", "kaynak": "https://bayindircicekfestivali.izmir.bel.tr/en/index.html", "kaynakAd": "Festival sitesi" },
+    { "id": "izmir-festivali", "ad": "Uluslararası İzmir Festivali", "aylar": [6, 7], "son": ["2026-06-04", "2026-07-08"], "nerede": "Kentin tarihi mekânları", "anlat": "Yaz akşamlarını klasik müzikle, operayla, dansla serinletir. 2026'da 39. kez yapıldı.", "kaynak": "https://iksev.org/?p=619", "kaynakAd": "İKSEV" },
+    { "id": "ief", "ad": "İzmir Enternasyonal Fuarı", "aylar": [9], "ayYazi": "Ağustos sonu, Eylül", "son": ["2026-09-05", "2026-09-13"], "yer": "kulturpark", "nerede": "Kültürpark", "anlat": "Dedenin de torunun da bir fuar anısı vardır. 2026'da 95. kez açıldı.", "kaynak": "https://ief.izfas.com.tr/fuar-hakkinda-izmir-international-fair", "kaynakAd": "İZFAŞ" },
+    { "id": "9-eylul", "ad": "9 Eylül: İzmir'in kurtuluşu", "gun": "09-09", "aylar": [9], "yer": "ataturk-aniti", "nerede": "Kentin her yerinde", "anlat": "Türk ordusunun 9 Eylül 1922'de İzmir'e girişi her yıl omuz omuza kutlanır.", "kaynak": "https://tr.wikipedia.org/wiki/%C4%B0zmir%27in_Kurtulu%C5%9Fu", "kaynakAd": "Vikipedi" },
+    { "id": "kultur-yolu", "ad": "İzmir Kültür Yolu Festivali", "aylar": [10, 11], "ayYazi": "Ekim sonu", "son": ["2026-10-24", "2026-11-01"], "nerede": "Kentin birçok noktası", "anlat": "Kentin dört bir yanına yayılan dokuz günlük kültür sanat rotası.", "kaynak": "https://www.yenibakishaber.com/izmir-kultur-yolu-festivali-24-ekimde-basliyor", "kaynakAd": "Yeni Bakış" },
+    { "id": "kisa-film", "ad": "İzmir Uluslararası Kısa Film Festivali", "aylar": [11], "son": ["2026-11-02", "2026-11-08"], "nerede": "İzmir", "anlat": "Filmler kısa, sohbeti uzun. 2026'da 27. kez yapıldı.", "kaynak": "https://www.yenibakishaber.com/27-izmir-uluslararasi-kisa-film-festivalinde-331-film-sinemaseverlerle-bulustu", "kaynakAd": "Yeni Bakış" },
+    { "id": "mandalina", "ad": "Gümüldür Özdere Mandalina Festivali", "aylar": [11], "son": ["2026-11-20", "2026-11-21"], "nerede": "Gümüldür, Menderes", "anlat": "Kabuğu soyulunca bütün meydan kokar.", "kaynak": "https://www.yeniasir.com.tr/izmir/2026/11/21/izmir-mandalina-festivali-2026-izmir-9-gumuldur-ozdere-mandalina-festivali-nerede-ve-nasil-gidilir", "kaynakAd": "Yeni Asır" },
+    { "id": "mizah", "ad": "İzmir Uluslararası Mizah Festivali", "aylar": [12], "son": ["2026-12-16", "2026-12-20"], "nerede": "Selçuk", "anlat": "Yılı gülerek kapatmak isteyenlere.", "kaynak": "https://www.yenibakishaber.com/izmir-uluslararasi-mizah-festivali-16-aralikta-basliyor", "kaynakAd": "Yeni Bakış" }
+  ]/*TAKVIM*/;
+
+  // ---------- Ortak yardımcılar ----------
+  function el(etiket, sinif, yazi) {
+    const e = document.createElement(etiket);
+    if (sinif) e.className = sinif;
+    if (yazi !== undefined) e.textContent = yazi;
+    return e;
+  }
+  function dugme(yazi, simge, islem, sinif) {
+    const b = el('button', sinif || '');
+    b.type = 'button';
+    if (simge) b.appendChild(IZ.ikon(simge));
+    b.appendChild(el('span', '', yazi));
+    b.addEventListener('click', () => islem(b));
+    return b;
+  }
+  function disBaglanti(yazi, adres) {
+    const a = el('a', '', yazi);
+    a.href = adres;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.appendChild(el('span', 'gizliYazi', ' (yeni sekmede açılır)'));
+    return a;
+  }
+  // Kişisel veri içermeyen kullanım olayları; Umami yoksa sessizce geçer
+  function olay(ad, veri) {
+    try { if (window.umami && window.umami.track) window.umami.track(ad, veri); } catch (e) { /* yok say */ }
+  }
+  const oku = (depo, ad) => { try { return window[depo].getItem(ad); } catch (e) { return null; } };
+  const yaz = (depo, ad, deger) => { try { window[depo].setItem(ad, deger); } catch (e) { /* saklama kapalı */ } };
+
+  // Düğme yazısı kısa süre sonucu gösterir; ekran okuyucuya da duyurulur
+  function duyur(b, yazi) {
+    const s = b.querySelector('span');
+    if (!b.dataset.yazi) b.dataset.yazi = s.textContent;
+    s.textContent = yazi;
+    durum.textContent = yazi;
+    clearTimeout(b.zaman);
+    b.zaman = setTimeout(() => { s.textContent = b.dataset.yazi; }, 2600);
+  }
+  async function kopyala(metin) {
+    try { await navigator.clipboard.writeText(metin); return true; } catch (e) { /* file:// ya da izin yok */ }
+    const t = el('textarea', 'gizliYazi');
+    t.value = metin;
+    panel.appendChild(t);
+    t.select();
+    let oldu = false;
+    try { oldu = document.execCommand('copy'); } catch (e) { /* desteklenmiyor */ }
+    t.remove();
+    return oldu;
+  }
+  async function baglantiPaylas(b, baslik, metin, adres) {
+    if (navigator.share) {
+      try { await navigator.share({ title: baslik, text: metin, url: adres }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    duyur(b, (await kopyala(metin + ' ' + adres)) ? 'Kopyalandı' : 'Kopyalanamadı');
+  }
+  function indir(blob, ad) {
+    const a = el('a'), u = URL.createObjectURL(blob);
+    a.href = u;
+    a.download = ad;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 10000);
+  }
+  const dosyaPaylasilir = () => {
+    try { return !!navigator.canShare && navigator.canShare({ files: [new File([''], 'a.jpg', { type: 'image/jpeg' })] }); } catch (e) { return false; }
+  };
+  async function resimPaylas(b, blob, ad, metin) {
+    try {
+      await navigator.share({ files: [new File([blob], ad, { type: blob.type })], text: metin });
+    } catch (e) {
+      if (e.name === 'AbortError') return;
+      indir(blob, ad);
+      duyur(b, 'İndirildi');
+    }
+  }
+  const tuvalBlob = (c) => new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9));
+
+  // ---------- Tarih ----------
+  // Belediye saatleri İzmir saatidir (UTC+3); ziyaretçi başka ülkede de olsa doğru güne düşsün
+  const bicim = (o) => { const f = new Intl.DateTimeFormat('tr-TR', Object.assign({ timeZone: 'Europe/Istanbul' }, o)); return (t) => f.format(t); };
+  const gunAy = bicim({ day: 'numeric', month: 'long' }), gunAyYil = bicim({ day: 'numeric', month: 'long', year: 'numeric' });
+  const haftaGunu = bicim({ weekday: 'long' }), saatYaz = bicim({ hour: '2-digit', minute: '2-digit' }), ayYaz = bicim({ month: 'long' });
+  const DILIM = 3 * 3600000;
+  const gunBasi = (t) => Math.floor((t + DILIM) / GUN) * GUN - DILIM;
+  const gunden = (s) => Date.parse(s + 'T00:00:00+03:00');
+  function aralik(a, b) {
+    if (gunBasi(a) === gunBasi(b)) return gunAyYil(a);
+    const ya = gunAyYil(a).split(' '), yb = gunAyYil(b).split(' ');
+    if (ya[2] !== yb[2]) return ya.join(' ') + ' – ' + yb.join(' ');
+    return ya[1] === yb[1] ? ya[0] + '–' + yb.join(' ') : ya[0] + ' ' + ya[1] + ' – ' + yb.join(' ');
+  }
+
+  // Takvim dosyası (.ics) tarayıcıda üretilir
+  function ics(o) {
+    const kac = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+    const utc = (t) => new Date(t).toISOString().replace(/[-:]|\.\d{3}/g, '');
+    const gun = (t) => new Date(t + DILIM).toISOString().slice(0, 10).replace(/-/g, '');
+    const satir = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//izmir.cloud//Izmir takvimi//TR', 'BEGIN:VEVENT', 'UID:' + o.id + '@izmir.cloud', 'DTSTAMP:' + utc(Date.now())];
+    if (o.tumGun) satir.push('DTSTART;VALUE=DATE:' + gun(o.bas), 'DTEND;VALUE=DATE:' + gun(gunBasi(o.bit) + GUN));
+    else satir.push('DTSTART:' + utc(o.bas), 'DTEND:' + utc(o.bit));
+    if (o.yillik) satir.push('RRULE:FREQ=YEARLY');
+    satir.push('SUMMARY:' + kac(o.ad), 'LOCATION:' + kac(o.nerede || 'İzmir'), 'DESCRIPTION:' + kac(o.anlat || ''), 'URL:' + o.adres, 'END:VEVENT', 'END:VCALENDAR');
+    // Satırlar en çok 75 bayt; Türkçe harfler iki bayt tutar
+    const kodla = new TextEncoder();
+    const metin = satir.map((s) => {
+      let cikti = '', n = 0;
+      for (const h of s) {
+        const b = kodla.encode(h).length;
+        if (n + b > 73) { cikti += '\r\n '; n = 1; }
+        cikti += h;
+        n += b;
+      }
+      return cikti;
+    }).join('\r\n') + '\r\n';
+    indir(new Blob([metin], { type: 'text/calendar;charset=utf-8' }), o.id + '.ics');
+    olay('takvime-ekle');
+  }
+
+  // ---------- Haritadaki yerle eşleştirme ----------
+  const sade = (s) => s.toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/\u0307/g, '').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/â/g, 'a').replace(/î/g, 'i').replace(/[’'"“”‘]/g, '').replace(/\s+/g, ' ').trim();
+  // Daha özel olan önce gelir
+  const TAKMA = [
+    [/acikhava.*kulturpark|kulturpark.*acikhava/, 'kulturpark-acikhava-tiyatrosu'], [/ahme[dt] adnan saygun sanat|aassm/, 'ahmed-adnan-saygun-sanat-merkezi'],
+    [/ismet inonu sanat/, 'ismet-inonu-sanat-merkezi'], [/elhamra sahnesi|elhamra sinemasi/, 'elhamra'], [/vukolos/, 'aziz-vukolos-kilisesi'], [/havagazi/, 'havagazi'],
+    [/suat taser/, 'bostanli-suat-taser-acikhava-tiyatrosu'], [/kultur sanat fabrikasi/, 'izmir-kultur-sanat-fabrikasi'], [/apikam|ahmet piristina kent arsivi/, 'apikam'], [/fuar izmir/, 'fuar-izmir'],
+    [/karsiyaka iskele/, 'karsiyaka-iskele'], [/kulturpark|gol gazinosu|pakistan pavyonu|atlas pavyon/, 'kulturpark']
+  ];
+  const adlar = IZ.YERLER.map((v) => [sade(v.ad.replace(/\s*\([^)]*\)/g, '')), v.id]).filter(([ad]) => ad.length > 11).sort((a, b) => b[0].length - a[0].length);
+  const yerBul = (id) => IZ.YERLER.find((v) => v.id === id);
+  function yerEsle(nerede) {
+    const m = sade(nerede);
+    const t = TAKMA.find(([k]) => k.test(m));
+    if (t && yerBul(t[1])) return t[1];
+    const a = adlar.find(([ad]) => m.includes(ad));
+    return a ? a[1] : null;
+  }
+
+  // ---------- Etkinlik verisi ----------
+  const ONBELLEK = 'izmir-etkinlik', TAZE = 30 * 60000, ESKI = 24 * 3600000;
+  const kisalt = (s, n) => { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
+  const tekBosluk = (s) => s.replace(/\s+/g, ' ').trim();
+  const duzYazi = (h) => new DOMParser().parseFromString(String(h || '').slice(0, 20000).replace(/<\/p>|<br\s*\/?>/gi, ' $&'), 'text/html').body.textContent;
+  const zaman = (s) => (/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(s || '') ? Date.parse(s.slice(0, 16) + ':00+03:00') : NaN);
+  // Ham kayıttan yalnız gösterilecek alanlar alınır; biçimi beklenmeyen kayıt atılır
+  function ayikla(dizi) {
+    if (!Array.isArray(dizi)) throw new Error('beklenmeyen yanıt');
+    return dizi.slice(0, 300).map((h) => {
+      if (!h || typeof h !== 'object') return null;
+      const bas = zaman(h.sonrakiSeansBaslangic), ad = tekBosluk(kisalt(h.ad, 160));
+      if (!ad || !isFinite(bas)) return null;
+      const bitis = zaman(h.sonrakiSeansBitis), kisa = String(h.kisaAciklama || '').slice(0, 2000), uzun = tekBosluk(duzYazi(h.aciklama));
+      const yerSatiri = /^\s*yer\s*:\s*(.+)$/im.exec(kisa);
+      let nerede = yerSatiri ? kisalt(tekBosluk(yerSatiri[1]), 110) : '';
+      const yer = yerEsle(nerede || ad + ' ' + kisa + ' ' + uzun.slice(0, 1500));
+      if (!nerede && yer) nerede = yerBul(yer).ad;
+      // Tarih, saat ve yer satırları ayrıca gösterilir; açıklamada yinelenmez
+      const anlat = tekBosluk(kisa.split(/\r?\n/).filter((s) => !/^\s*(yer|saat)\s*:/i.test(s) && !/^\s*\d.*\b20\d\d\b[\s,.\p{L}]*$/u.test(s)).join(' '));
+      const tur = Array.isArray(h.kategoriler) && h.kategoriler[0] ? kisalt(h.kategoriler[0].ad, 30) : '', yas = kisalt(h.yasSiniriAdi, 40);
+      return {
+        id: /^[\w-]{1,60}$/.test(h.id || '') ? h.id : '', ad, tur, bas, bit: isFinite(bitis) && bitis >= bas ? bitis : bas + 2 * 3600000,
+        nerede, yer, anlat: kisalt(anlat.length > 24 ? anlat : uzun, 190), yas: /^genel/i.test(yas) ? '' : yas
+      };
+    }).filter(Boolean);
+  }
+  let istek = null;
+  function etkinlikler() {
+    let kayit = null;
+    try { kayit = JSON.parse(oku('localStorage', ONBELLEK)); } catch (e) { /* bozuk kayıt */ }
+    if (!kayit || !Array.isArray(kayit.liste) || !(Date.now() - kayit.zaman < ESKI)) kayit = null;
+    if (kayit && Date.now() - kayit.zaman < TAZE) return Promise.resolve(kayit);
+    if (istek) return istek;
+    const kes = new AbortController(), sure = setTimeout(() => kes.abort(), 9000);
+    istek = fetch(VERI, { signal: kes.signal, credentials: 'omit', referrerPolicy: 'no-referrer' })
+      .then((y) => { if (!y.ok) throw new Error('http ' + y.status); return y.json(); })
+      .then((d) => {
+        const yeni = { zaman: Date.now(), liste: ayikla(d) };
+        yaz('localStorage', ONBELLEK, JSON.stringify(yeni));
+        return yeni;
+      })
+      .catch((e) => { if (kayit) return Object.assign({ eski: true }, kayit); throw e; })
+      .finally(() => { clearTimeout(sure); istek = null; });
+    return istek;
+  }
+
+  // ---------- Panel ----------
+  const panel = $('kesfet'), acan = $('kesfetDugme');
+  const bolumler = []; // { id, ad, ciz(govde) }
+  const ust = el('div', 'oyunUst'), sekmeler = el('div', 'sekmeler'), govde = el('div', 'kesfetGovde'), durum = el('p', 'gizliYazi');
+  durum.setAttribute('role', 'status');
+  sekmeler.setAttribute('role', 'tablist');
+  sekmeler.setAttribute('aria-label', 'Keşfet bölümleri');
+  govde.id = 'kesfetGovde';
+  govde.setAttribute('role', 'tabpanel');
+  const kapatDugme = el('button', '', '×');
+  kapatDugme.type = 'button';
+  kapatDugme.setAttribute('aria-label', 'Kapat');
+  kapatDugme.addEventListener('click', kapa);
+  ust.append(el('b', '', 'Keşfet'), el('span'), kapatDugme);
+  // "İzmir'in Yüreği" yolculuğu (js/yurek.js) yüklüyse panelin en başında durur
+  const yurek = dugme("İzmir'in Yüreği", 'ileri', () => { kapa(); IZ.yurek.baslat(); }, 'yurekDugme');
+  yurek.append(el('small', '', 'Denizi, gevreği, martısı ve Atatürk sevgisiyle kısa bir yolculuk'));
+  panel.append(ust, yurek, sekmeler, govde, durum);
+  let acikBolum = null;
+
+  function bolumEkle(b, oncesi) {
+    const yer = oncesi ? bolumler.findIndex((x) => x.id === oncesi) : -1, s = el('button', '', b.ad);
+    bolumler.splice(yer < 0 ? bolumler.length : yer, 0, b);
+    s.type = 'button';
+    s.id = 'sekme-' + b.id;
+    s.setAttribute('role', 'tab');
+    s.setAttribute('aria-controls', 'kesfetGovde');
+    s.addEventListener('click', () => bolumAc(b.id));
+    s.addEventListener('keydown', (e) => {
+      const yon = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!yon) return;
+      e.preventDefault();
+      e.stopPropagation(); // ok tuşları haritayı kaydırmasın
+      const k = bolumler[(bolumler.indexOf(b) + yon + bolumler.length) % bolumler.length];
+      bolumAc(k.id);
+      $('sekme-' + k.id).focus();
+    });
+    sekmeler.insertBefore(s, yer < 0 ? null : $('sekme-' + oncesi));
+  }
+  function bolumAc(id) {
+    const b = bolumler.find((x) => x.id === id) || bolumler[0];
+    acikBolum = b.id;
+    bolumler.forEach((x) => {
+      const s = $('sekme-' + x.id), secili = x === b;
+      s.setAttribute('aria-selected', String(secili));
+      s.tabIndex = secili ? 0 : -1;
+    });
+    govde.setAttribute('aria-labelledby', 'sekme-' + b.id);
+    govde.textContent = '';
+    panel.scrollTop = 0;
+    b.ciz(govde);
+    olay('kesfet', { bolum: b.id });
+  }
+  function ac(id) {
+    if (S.oyunAktif) return;
+    if (IZ.oyun && IZ.oyun.bitir) IZ.oyun.bitir();
+    if (IZ.defter) IZ.defter.kapa();
+    $('hakkinda').hidden = true;
+    S.turDurdur();
+    donus.hidden = true;
+    yurek.hidden = !(IZ.yurek && IZ.yurek.baslat);
+    panel.hidden = false;
+    acan.setAttribute('aria-expanded', 'true');
+    bolumAc(id || acikBolum || bolumler[0].id);
+    $('sekme-' + acikBolum).focus({ preventScroll: true });
+  }
+  function kapa() {
+    if (panel.hidden) return;
+    const odak = panel.contains(document.activeElement);
+    panel.hidden = true;
+    acan.setAttribute('aria-expanded', 'false');
+    if (bolumler.some((b) => '#' + b.id === location.hash)) history.replaceState(null, '', location.pathname + location.search);
+    if (odak) acan.focus({ preventScroll: true });
+  }
+  acan.addEventListener('click', () => (panel.hidden ? ac() : kapa()));
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') kapa(); });
+  ['oyunDugme', 'defterDugme', 'hakkindaDugme'].forEach((id) => { if ($(id)) $(id).addEventListener('click', kapa, true); });
+
+  // "Haritada göster": panel kapanır, yer açılır; küçük düğme aynı bölüme geri getirir
+  const donus = dugme('', 'geri', () => ac(donus.dataset.bolum), 'panel kesfetDonus');
+  donus.hidden = true;
+  document.body.appendChild(donus);
+  function haritadaGoster(yer, donusYazi) {
+    donus.dataset.bolum = acikBolum;
+    donus.querySelector('span').textContent = donusYazi;
+    kapa();
+    S.sec(yer);
+    donus.hidden = false;
+    donus.focus({ preventScroll: true });
+  }
+  // Oyun ya da bilmece başlayınca panel çekilir (S.kareler oyun bitince boşaltıldığı için sınıf değişimi izlenir)
+  new MutationObserver(() => {
+    if (['oyun', 'ucus', 'taksi', 'gunluk', 'yurek'].some((c) => document.body.classList.contains(c))) { donus.hidden = true; kapa(); }
+  }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
+  // ---------- Bölüm: bu hafta ----------
+  // Bağlantı gelen veriden değil, sabit adres ve denetlenmiş kimlikten kurulur
+  const etkinlikAdresi = (e) => (e.id ? KULTUR_SANAT + 'event/etkinlik/' + e.id : KULTUR_SANAT);
+  function etkinlikSatiri(e, simdi, surer) {
+    const li = el('li', 'etkinlik'), sol = el('div', 'etkinlikSaat'), ne = el('div');
+    if (surer) {
+      const kalan = Math.round((gunBasi(e.bit) - gunBasi(simdi)) / GUN);
+      sol.append(el('b', '', gunAy(e.bit)), el('small', '', kalan === 0 ? 'son gün' : kalan <= 7 ? 'son ' + (kalan + 1) + ' gün' : 'tarihine dek'));
+    } else sol.append(el('b', '', saatYaz(e.bas)), el('small', '', e.tur || 'Etkinlik'));
+    ne.append(el('h4', '', e.ad));
+    const alt = [e.nerede, surer ? e.tur : '', e.yas].filter(Boolean).join(' · ');
+    if (alt) ne.append(el('p', 'etkinlikYer', alt));
+    if (e.anlat) ne.append(el('p', '', e.anlat));
+    if (surer) ne.append(el('p', 'etkinlikYer', 'Başlangıcı: ' + gunAyYil(e.bas)));
+    const is = el('div', 'etkinlikIs'), ortak = { nerede: e.nerede, anlat: e.anlat, adres: etkinlikAdresi(e) };
+    if (e.yer) is.append(dugme('Haritada göster', 'genis', () => haritadaGoster(e.yer, 'Etkinliklere dön')));
+    is.append(dugme('Takvimime ekle', 'takvim', () => ics(Object.assign(ortak, surer
+      ? { id: 'son-gun-' + (e.id || e.bit), ad: 'Son gün: ' + e.ad, bas: e.bit, bit: e.bit, tumGun: true }
+      : Object.assign({ id: e.id || String(e.bas), ad: e.ad, bas: e.bas }, e.bit - e.bas > 20 * 3600000 ? { bit: e.bas + 2 * 3600000, anlat: gunAyYil(e.bit) + ' tarihine dek sürer. ' + e.anlat } : { bit: e.bit })))));
+    is.append(dugme('Paylaş', 'paylas', (b) => {
+      baglantiPaylas(b, e.ad, e.ad + ', ' + (surer ? gunAy(e.bit) + ' tarihine dek' : gunAy(e.bas) + ' ' + saatYaz(e.bas)) + (e.nerede ? ', ' + e.nerede : '') + '.', SITE + '#bu-hafta');
+      olay('etkinlik-paylas');
+    }));
+    is.append(disBaglanti('Ayrıntı', etkinlikAdresi(e)));
+    ne.append(is);
+    li.append(sol, ne);
+    return li;
+  }
+  function listeYaz(kap, liste, simdi, surer) {
+    const ul = el('ul', 'etkinlikler');
+    liste.forEach((e) => ul.appendChild(etkinlikSatiri(e, simdi, surer)));
+    kap.appendChild(ul);
+  }
+  function katlanir(kap, yazi, icerik) {
+    const d = el('details', 'katlanir');
+    d.append(el('summary', '', yazi));
+    icerik(d);
+    kap.appendChild(d);
+  }
+  function kaynakYaz(kap, zamani) {
+    const p = el('p', 'kesfetKaynak');
+    p.append('Kaynak: ', disBaglanti('İzmir Büyükşehir Belediyesi Açık Veri Portalı, Kültür ve Sanat Etkinlikleri', VERI_SETI), ' (', disBaglanti('CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/deed.tr'), '). ' + gunAy(zamani) + ' ' + saatYaz(zamani) + ' itibarıyla; metinler kısaltıldı. Gitmeden önce ayrıntı sayfasından doğrulayın.');
+    kap.appendChild(p);
+  }
+  function siradakiler(kap) {
+    kap.append(el('h3', '', 'Yıllık takvimde sırada'));
+    takvimListesi(kap, takvimSirala(Date.now()).slice(0, 3));
+  }
+  function buHafta(kap) {
+    const bekle = el('p', 'kesfetBilgi', 'Etkinlikler belediyeden isteniyor…');
+    bekle.setAttribute('role', 'status');
+    kap.append(bekle);
+    etkinlikler().then((k) => { if (kap.contains(bekle)) { bekle.remove(); haftayiYaz(kap, k); } }, () => {
+      if (!kap.contains(bekle)) return;
+      bekle.textContent = (navigator.onLine === false ? 'İnternet bağlantısı yok; güncel etkinlikler alınamadı.' : 'Belediyenin etkinlik servisi şu an yanıt vermiyor.') + ' Eski listeyi yeniymiş gibi göstermiyoruz.';
+      const is = el('div', 'kesfetIs'), site = disBaglanti('Belediyenin sitesinde bak', KULTUR_SANAT);
+      is.append(dugme('Yeniden dene', 'donSag', () => { bolumAc('bu-hafta'); $('sekme-bu-hafta').focus(); }, 'ana'), site);
+      kap.append(is);
+      siradakiler(kap);
+    });
+  }
+  function haftayiYaz(kap, k) {
+    const simdi = Date.now(), bugun = gunBasi(simdi), hafta = bugun + 7 * GUN;
+    const canli = k.liste.filter((e) => e.bit >= simdi).sort((a, b) => a.bas - b.bas);
+    const gunluk = canli.filter((e) => e.bas >= bugun && e.bas < hafta), suren = canli.filter((e) => e.bas < bugun).sort((a, b) => a.bit - b.bit), sonra = canli.filter((e) => e.bas >= hafta);
+    if (k.eski) kap.append(el('p', 'kesfetBilgi', 'Servise şu an ulaşılamadı. Bu liste ' + gunAy(k.zaman) + ' ' + saatYaz(k.zaman) + ' tarihinde alınmıştı.'));
+    const aralikYazi = gunAy(bugun) + ' – ' + gunAy(hafta - 1);
+    if (gunluk.length) kap.append(el('p', 'kesfetGiris', aralikYazi + ' arasında başlayan ' + gunluk.length + ' etkinlik var. "Bugün ne yapsak?" diyene gönderin.'));
+    else {
+      const p = el('p', 'kesfetBilgi', 'Belediyenin açık verisinde ' + aralikYazi + ' arasında başlayan etkinlik görünmüyor. Kent sessiz demek değil; ');
+      p.append(disBaglanti('kültür sanat sitesine', KULTUR_SANAT), ' de bakın.');
+      kap.append(p);
+    }
+    let gun = null, grup = [];
+    const grupYaz = () => { if (grup.length) listeYaz(kap, grup, simdi, false); };
+    gunluk.forEach((e) => {
+      const g = gunBasi(e.bas);
+      if (g !== gun) {
+        grupYaz();
+        gun = g;
+        grup = [];
+        const fark = Math.round((g - bugun) / GUN), h = el('h3', 'gunBaslik', fark === 0 ? 'Bugün' : fark === 1 ? 'Yarın' : haftaGunu(g));
+        h.append(el('small', '', gunAy(g) + (fark < 2 ? ' ' + haftaGunu(g) : '')));
+        kap.append(h);
+      }
+      grup.push(e);
+    });
+    grupYaz();
+    if (suren.length) katlanir(kap, 'Devam eden sergi ve programlar (' + suren.length + ')', (d) => listeYaz(d, suren, simdi, true));
+    if (sonra.length) katlanir(kap, 'Sonraki haftalar (' + sonra.length + ')', (d) => {
+      const ul = el('ul', 'kisaListe');
+      sonra.forEach((e) => {
+        const li = el('li');
+        li.append(el('b', '', gunAy(e.bas)), disBaglanti(e.ad, etkinlikAdresi(e)));
+        ul.append(li);
+      });
+      d.append(ul);
+    });
+    if (!gunluk.length) siradakiler(kap);
+    kaynakYaz(kap, k.zaman);
+    bultenGom(kap);
+  }
+
+  // ---------- Bölüm: yıllık takvim ----------
+  function takvimSirala(simdi) {
+    const bugun = gunBasi(simdi), yerel = new Date(simdi + DILIM), yil = yerel.getUTCFullYear(), ay = yerel.getUTCMonth() + 1;
+    return IZ.TAKVIM.map((t) => {
+      const o = { t, bas: null, bit: null };
+      if (t.gun) {
+        o.bas = gunden(yil + '-' + t.gun);
+        if (o.bas < bugun) o.bas = gunden(yil + 1 + '-' + t.gun);
+        o.bit = o.bas;
+      } else if (t.tarih && gunden(t.tarih[1]) >= bugun) { o.bas = gunden(t.tarih[0]); o.bit = gunden(t.tarih[1]); }
+      if (o.bas) { o.sira = o.bas; return o; }
+      // Kesin tarihi olmayan, bir sonraki geldiği aya göre sıralanır; bu yılki dönemi geçtiyse gelecek yıla kayar
+      const sonDonem = t.son || t.tarih, gecti = sonDonem && gunden(sonDonem[1]) < bugun && sonDonem[1].slice(0, 4) === String(yil);
+      const y = t.aylar[t.aylar.length - 1] < ay || gecti ? yil + 1 : yil;
+      o.sira = gunden(y + '-' + String(t.aylar[0]).padStart(2, '0') + '-15');
+      return o;
+    }).sort((a, b) => a.sira - b.sira);
+  }
+  // "İlkbahar 2027" gibi yıllı dönem yazısı o yılın yazında düşer; geriye ay adları kalır
+  function ayAdlari(t) {
+    const yil = /\d{4}/.exec(t.ayYazi || '');
+    if (t.ayYazi && (!yil || Date.now() < gunden(yil[0] + '-06-15'))) return t.ayYazi;
+    return t.aylar.map((a) => ayYaz(gunden('2026-' + String(a).padStart(2, '0') + '-15'))).join(', ');
+  }
+  function takvimListesi(kap, liste) {
+    const ul = el('ul', 'etkinlikler takvim');
+    liste.forEach(({ t, bas, bit }) => {
+      const li = el('li', 'etkinlik'), sol = el('div', 'etkinlikSaat'), ne = el('div'), neZaman = bas ? gunAyYil(bas) : ayAdlari(t);
+      sol.append(el('b', '', bas ? gunAy(bas) : neZaman), el('small', '', bas ? gunAyYil(bas).split(' ')[2] : 'günü açıklanmadı'));
+      ne.append(el('h4', '', t.ad), el('p', 'etkinlikYer', t.nerede), el('p', '', t.anlat));
+      const sonDonem = !bas && (t.son || t.tarih);
+      if (sonDonem) ne.append(el('p', 'etkinlikYer', 'Bildiğimiz son tarih: ' + aralik(gunden(sonDonem[0]), gunden(sonDonem[1]))));
+      const is = el('div', 'etkinlikIs');
+      if (t.yer && yerBul(t.yer)) is.append(dugme('Haritada göster', 'genis', () => haritadaGoster(t.yer, acikBolum === 'takvim' ? 'Takvime dön' : 'Etkinliklere dön')));
+      if (bas) is.append(dugme('Takvimime ekle', 'takvim', () => ics({ id: t.id, ad: t.ad, bas, bit, tumGun: true, yillik: !!t.gun, nerede: t.nerede + ', İzmir', anlat: t.anlat, adres: SITE + '#takvim' })));
+      is.append(dugme('Paylaş', 'paylas', (b) => baglantiPaylas(b, t.ad, t.ad + ' (' + neZaman + ').', SITE + '#takvim')));
+      is.append(disBaglanti('Kaynak: ' + t.kaynakAd, t.kaynak));
+      ne.append(is);
+      li.append(sol, ne);
+      ul.append(li);
+    });
+    kap.append(ul);
+  }
+  function takvim(kap) {
+    kap.append(el('p', 'kesfetGiris', 'İzmir\'in yılı böyle döner: nergisle başlar, enginarla coşar, fuarla olgunlaşır. Günü açıklanmayanlarda yalnız dönemi yazar.'));
+    takvimListesi(kap, takvimSirala(Date.now()));
+    kap.append(el('p', 'kesfetKaynak', 'Her kaydın kaynağı yanındadır. Tarihler değişebilir; yola çıkmadan düzenleyene danışın.'));
+  }
+
+  // ---------- Haritadan kare alma ----------
+  // Çizim tamponu saklanmaz: aynı görev içinde yeniden çizilip hemen kopyalanır.
+  function ekranKaresi() {
+    S.goruntu.ciz(0, 0, S.gokyuzu.isik);
+    return S.renderer.domElement;
+  }
+  // Kaynağı hedef kutuyu dolduracak biçimde ortadan kırpar
+  function kapla(g, kaynak, x, y, w, h) {
+    const o = Math.max(w / kaynak.width, h / kaynak.height), sw = w / o, sh = h / o;
+    g.drawImage(kaynak, (kaynak.width - sw) / 2, (kaynak.height - sh) / 2, sw, sh, x, y, w, h);
+  }
+  let kutular = null; // yerlerin sınır kutuları; ilk karede bir kez hesaplanır
+  // Bir yerin tanıtım karesi: kamera bir an oraya gider, kare alınır, kullanıcının görünümü geri konur.
+  function yerKaresi(id, w, h) {
+    const y = S.yerler.find((o) => o.veri.id === id), c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    if (!y) return c;
+    kutular = kutular || S.yerler.map((o) => ({ y: o, kutu: new THREE.Box3().setFromObject(o.grup) }));
+    const kam = S.camera, konum = kam.position.clone(), donme = kam.quaternion.clone(), gorunum = kam.view && kam.view.enabled ? Object.assign({}, kam.view) : null, gorunur = y.grup.visible;
+    const kutu = kutular.find((k) => k.y === y).kutu, orta = kutu.getCenter(new THREE.Vector3()), olcu = kutu.getSize(new THREE.Vector3());
+    // Kırpılınca kalan dikey görüşün yarısı
+    const pencere = window.innerWidth / window.innerHeight, oran = w / h, tan = Math.tan((kam.fov * Math.PI) / 360), yari = pencere > oran ? tan : (tan * pencere) / oran;
+    const genis = Math.hypot(olcu.x, olcu.z), uzaklik = Math.max(9, (Math.max(olcu.y * 0.6, (genis * 0.45) / oran) / yari) * 1.1 + genis * 0.3);
+    const isin = new THREE.Ray(), carpma = new THREE.Vector3();
+    let yon = null, az = Infinity;
+    for (const derece of [28, -28, 0, 55, -55, 90, -90, 130, -130, 180]) {
+      const a = (y.veri.donus || 0) + (derece * Math.PI) / 180, d = new THREE.Vector3(Math.sin(a), 0.42, Math.cos(a)).normalize();
+      isin.set(orta, d);
+      const engel = kutular.filter((k) => k.y !== y && isin.intersectBox(k.kutu, carpma) && carpma.distanceTo(orta) < uzaklik).length;
+      if (engel < az) { az = engel; yon = d; }
+      if (!engel) break;
+    }
+    y.grup.visible = true;
+    kam.clearViewOffset();
+    kam.position.copy(orta).addScaledVector(yon, uzaklik);
+    kam.lookAt(orta);
+    kam.updateMatrixWorld();
+    IZ.ayrintiSec(y.aglar, 0);
+    S.renderer.shadowMap.needsUpdate = true;
+    kapla(c.getContext('2d'), ekranKaresi(), 0, 0, w, h);
+    kam.position.copy(konum);
+    kam.quaternion.copy(donme);
+    if (gorunum) kam.setViewOffset(gorunum.fullWidth, gorunum.fullHeight, gorunum.offsetX, gorunum.offsetY, gorunum.width, gorunum.height);
+    kam.updateMatrixWorld();
+    y.grup.visible = gorunur;
+    S.renderer.shadowMap.needsUpdate = true;
+    ekranKaresi();
+    return c;
+  }
+
+  // Kartlardaki süsler: sayfadaki silüet simgesi ve saat kulesi
+  const BASLIK_YAZI = '"Palatino Linotype", Palatino, "Iowan Old Style", "Book Antiqua", Georgia, serif', GOVDE_YAZI = '"Segoe UI", system-ui, -apple-system, Roboto, sans-serif';
+  function siluetCiz(g, x, y, w, renk) {
+    const o = w / 900;
+    g.save();
+    g.translate(x, y - 200 * o);
+    g.scale(o, o);
+    g.fillStyle = g.strokeStyle = renk;
+    g.lineWidth = 3;
+    g.lineCap = 'round';
+    document.querySelectorAll('#siluet path').forEach((p) => {
+      const yol = new Path2D(p.getAttribute('d'));
+      g.globalAlpha = +(p.getAttribute('opacity') || 1);
+      if (p.closest('g').getAttribute('fill') === 'none') g.stroke(yol); else g.fill(yol, p.getAttribute('fill-rule') || 'nonzero');
+    });
+    g.restore();
+  }
+  function kuleCiz(g, x, y, boy, renk, saat) {
+    g.save();
+    g.translate(x, y);
+    g.scale(boy / 28, boy / 28);
+    g.translate(-16, -2);
+    g.fillStyle = renk;
+    g.fill(new Path2D('M9 28V16h1v-6h1V7c1-3 4-2 4.5-5h1c.5 3 3.5 2 4.5 5v3h1v6h1v12h-4v-5a3 3 0 0 0-6 0v5z'));
+    g.fillStyle = saat;
+    g.beginPath();
+    g.arc(16, 13, 2.5, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+  }
+  // Uçan martılar: [x, y, kanat açıklığı]
+  function martiCiz(g, liste, renk) {
+    g.save();
+    g.fillStyle = renk;
+    const yol = new Path2D('M0 0C-9-12-24-15-40-8c13-1 25 4 32 13 2 5 5 7 8 7s6-2 8-7c7-9 19-14 32-13C24-15 9-12 0 0z');
+    liste.forEach(([x, y, en], i) => {
+      g.save();
+      g.translate(x, y);
+      g.rotate(i % 2 ? 0.14 : -0.12);
+      g.scale(en / 80, en / 80);
+      g.fill(yol);
+      g.restore();
+    });
+    g.restore();
+  }
+  // Sayfadaki vapur simgesi; (x, y) su çizgisinin sol ucu
+  function gemiCiz(g, x, y, en, renk) {
+    g.save();
+    g.translate(x, y - en * 0.54);
+    g.scale(en / 64, en / 64);
+    g.fillStyle = renk;
+    document.querySelectorAll('#gemi path').forEach((p) => g.fill(new Path2D(p.getAttribute('d')), 'evenodd'));
+    g.restore();
+  }
+  function gevrekCiz(g, x, y, r) {
+    g.save();
+    g.lineWidth = r * 0.62;
+    g.strokeStyle = '#c8823a';
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.stroke();
+    g.fillStyle = '#fff3d6';
+    for (let i = 0; i < 22; i++) {
+      const a = i * 2.4, u = r * (0.82 + ((i * 7) % 5) * 0.09);
+      g.beginPath();
+      g.ellipse(x + Math.cos(a) * u, y + Math.sin(a) * u, r * 0.09, r * 0.045, a, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.restore();
+  }
+  function dalgaCiz(g, x, y, en, renk) {
+    g.save();
+    g.beginPath();
+    g.moveTo(x, y);
+    const n = Math.round(en / 60), a = en / n;
+    for (let i = 0; i < n; i++) g.bezierCurveTo(x + (i + 0.35) * a, y - 16, x + (i + 0.65) * a, y - 16, x + (i + 1) * a, y);
+    g.lineTo(x + en, y + 14);
+    g.lineTo(x, y + 14);
+    g.fillStyle = renk;
+    g.fill();
+    g.restore();
+  }
+  // Sığana dek küçülen, gerekirse satırlara bölünen yazı; kapladığı yüksekliği döndürür
+  function yaziKutusu(g, metin, x, y, en, boyut, satirSayisi, yazi, stil) {
+    for (;;) {
+      g.font = (stil || '') + ' ' + boyut + 'px ' + yazi;
+      const satir = [''];
+      metin.split(/\s+/).forEach((s) => {
+        const son = satir[satir.length - 1], aday = son ? son + ' ' + s : s;
+        if (son && g.measureText(aday).width > en) satir.push(s); else satir[satir.length - 1] = aday;
+      });
+      if ((satir.length <= satirSayisi && satir.every((s) => g.measureText(s).width <= en)) || boyut < 14) {
+        satir.slice(0, satirSayisi).forEach((s, i) => g.fillText(s, x, y + i * boyut * 1.25));
+        return Math.min(satir.length, satirSayisi) * boyut * 1.25;
+      }
+      boyut *= 0.94;
+    }
+  }
+
+  // ---------- Bölüm: kartpostal ----------
+  const PAY = 36;
+  function kartpostalCiz(kare, not) {
+    const dik = kare.height > kare.width, W = kare.width + 2 * PAY, alt = dik ? 300 : 210, H = kare.height + PAY + alt, c = document.createElement('canvas'), g = c.getContext('2d');
+    c.width = W;
+    c.height = H;
+    g.fillStyle = '#f8f3e8';
+    g.fillRect(0, 0, W, H);
+    g.drawImage(kare, PAY, PAY);
+    // Selam yazısı okunur kalsın diye görüntünün altı koyulaşır
+    const dip = PAY + kare.height, gecis = g.createLinearGradient(0, dip - kare.height * 0.45, 0, dip);
+    gecis.addColorStop(0, 'rgba(12,25,45,0)');
+    gecis.addColorStop(1, 'rgba(12,25,45,.75)');
+    g.fillStyle = gecis;
+    g.fillRect(PAY, dip - kare.height * 0.45, kare.width, kare.height * 0.45);
+    g.fillStyle = '#f8f3e8';
+    g.font = '400 132px ' + BASLIK_YAZI;
+    g.fillText("İzmir'den", PAY + 40, dip - 166);
+    g.fillText('selam', PAY + 40, dip - 44);
+    martiCiz(g, [[PAY + 120, PAY + 96, 104], [PAY + 236, PAY + 62, 70], [PAY + 300, PAY + 124, 50]], '#f8f3e8');
+    dalgaCiz(g, PAY, dip, kare.width, '#f8f3e8');
+    // Pul
+    const pw = 128, ph = 160, px = W - PAY - pw - 28, py = PAY + 28;
+    g.fillStyle = '#f8f3e8';
+    g.fillRect(px, py, pw, ph);
+    g.fillStyle = '#a8412a';
+    g.fillRect(px + 9, py + 9, pw - 18, ph - 18);
+    kuleCiz(g, px + pw / 2, py + 20, 94, '#f8f3e8', '#14263f');
+    g.textAlign = 'center';
+    g.font = '700 17px ' + GOVDE_YAZI;
+    g.fillStyle = '#f8f3e8';
+    g.fillText('İZMİR 35', px + pw / 2, py + ph - 18);
+    // Not, imza ve veri kaynağı
+    g.textAlign = 'left';
+    g.fillStyle = '#14263f';
+    g.textBaseline = 'top';
+    if (not) yaziKutusu(g, not, PAY + 4, dip + 26, W - 2 * PAY - 8, dik ? 52 : 46, 2, BASLIK_YAZI, 'italic 400');
+    else {
+      siluetCiz(g, PAY, H - 74, dik ? 780 : 520, '#d3c8ae');
+      gemiCiz(g, W - PAY - 210, H - 76, 200, '#14263f');
+    }
+    g.textBaseline = 'alphabetic';
+    g.fillStyle = '#a8412a';
+    g.font = '700 26px ' + GOVDE_YAZI;
+    gevrekCiz(g, PAY + 20, H - 39, 13);
+    g.fillText('izmir.cloud', PAY + 48, H - 30);
+    g.fillStyle = '#555f6c';
+    g.textAlign = 'right';
+    g.font = '400 17px ' + GOVDE_YAZI;
+    g.fillText('Harita verisi: İzmir Büyükşehir Belediyesi Açık Veri Portalı (CC BY 4.0) · © OpenStreetMap', W - PAY - 4, H - 32);
+    return c;
+  }
+  let kartNotu = '';
+  function kartpostalKaresi() {
+    const dik = window.innerHeight > window.innerWidth, c = document.createElement('canvas');
+    c.width = dik ? 1008 : 1428;
+    c.height = dik ? 1134 : 790;
+    kapla(c.getContext('2d'), ekranKaresi(), 0, 0, c.width, c.height);
+    return c;
+  }
+  function kartpostal(kap) {
+    let kare = kartpostalKaresi();
+    kap.append(el('p', 'kesfetGiris', 'Haritada şu an ne görüyorsanız kartpostalda o çıkar. Başka bir manzara için haritayı çevirip yeniden çekin.'));
+    const tuval = el('canvas', 'kartOnizleme');
+    tuval.setAttribute('role', 'img');
+    tuval.setAttribute('aria-label', "İzmir'den selam yazılı kartpostal önizlemesi");
+    function tazele() {
+      const c = kartpostalCiz(kare, kartNotu.trim());
+      tuval.width = c.width;
+      tuval.height = c.height;
+      tuval.getContext('2d').drawImage(c, 0, 0);
+    }
+    tazele();
+    const etiket = el('label', 'alanAdi', 'Notunuz (isteğe bağlı)'), not = el('input', 'alan');
+    not.type = 'text';
+    not.id = etiket.htmlFor = 'kartNot';
+    not.maxLength = 110;
+    not.placeholder = 'Gevrek sıcak, çay demli, bir sen eksiksin.';
+    not.value = kartNotu;
+    not.autocomplete = 'off';
+    not.addEventListener('input', () => { kartNotu = not.value; tazele(); });
+    const is = el('div', 'kesfetIs'), davetYeri = el('div');
+    const ver = async (b, paylas) => {
+      const blob = await tuvalBlob(tuval);
+      if (paylas) await resimPaylas(b, blob, 'izmirden-selam.jpg', "İzmir'den selam! " + SITE);
+      else { indir(blob, 'izmirden-selam.jpg'); duyur(b, 'İndirildi'); }
+      olay('kartpostal', { notlu: !!kartNotu.trim(), paylasim: !!paylas });
+      davet('kartpostal', davetYeri);
+    };
+    const paylasilir = dosyaPaylasilir();
+    if (paylasilir) is.append(dugme('Paylaş', 'paylas', (b) => ver(b, true), 'ana'));
+    is.append(dugme('İndir', 'indir', (b) => ver(b, false), paylasilir ? '' : 'ana'), dugme('Yeniden çek', 'donSag', () => { kare = kartpostalKaresi(); tazele(); }));
+    kap.append(tuval, etiket, not, is, el('p', 'kesfetKaynak', 'Notunuz yalnız bu cihazda karta yazılır; bir yere gönderilmez.'), davetYeri);
+  }
+
+  // ---------- Bülten ----------
+  const SUS = 'izmir-bulten-sus', GONDERILDI = 'izmir-bulten-gonderildi';
+  const bultenAcik = () => { const a = IZ.AYAR.bulten; return !!(a && a.acik && /^https:\/\//.test(a.adres) && a.liste); };
+  const yeniMi = (ad) => Date.now() - (+oku('localStorage', ad) || 0) < 30 * GUN;
+  function ornekBulten(kap) {
+    katlanir(kap, 'Neye benziyor? Örneğe bakın', (d) => {
+      const m = el('div', 'bultenOrnek'), ul = el('ul', 'kisaListe'), simdi = Date.now();
+      m.append(el('small', '', 'Örnek bülten'), el('b', '', "İzmir'de bu hafta ne var?"), el('p', '', 'Selam İzmirli, çayını koy. Bu haftadan seçtiklerimiz:'), ul, el('p', '', 'Haftaya yine bir gevrek molasında görüşürüz.'));
+      d.append(m);
+      const satir = (sol, sag) => { const li = el('li'); li.append(el('b', '', sol), el('span', '', sag)); ul.append(li); };
+      d.addEventListener('toggle', () => {
+        etkinlikler().then((k) => k.liste.filter((e) => e.bas >= simdi).sort((a, b) => a.bas - b.bas).slice(0, 3).forEach((e) => satir(gunAy(e.bas), e.ad + (e.nerede ? ', ' + e.nerede : ''))), () => {}).then(() => {
+          const s = takvimSirala(simdi)[0];
+          satir(s.bas ? gunAy(s.bas) : ayAdlari(s.t), s.t.ad);
+        });
+      }, { once: true });
+    });
+  }
+  // Düz HTML formu: yeni sekmede listmonk sayfası açılır. Sonucu buradan bilinemez, bu yüzden "üye oldunuz" denmez.
+  let formNo = 0;
+  function bultenForm(kaynak) {
+    const f = el('form', 'bultenForm'), no = ++formNo, a = IZ.AYAR.bulten;
+    f.method = 'post';
+    f.action = a.adres;
+    f.target = '_blank';
+    f.rel = 'noopener';
+    f.noValidate = true; // iletiler aşağıda Türkçe yazılır
+    const gizli = (ad, deger) => { const g = el('input'); g.type = 'hidden'; g.name = ad; g.value = deger; return g; };
+    const etiket = el('label', 'alanAdi', 'E-posta adresiniz'), posta = el('input', 'alan'), hata = el('p', 'formHata');
+    posta.type = 'email';
+    posta.name = 'email';
+    posta.id = etiket.htmlFor = 'bultenPosta' + no;
+    posta.autocomplete = 'email';
+    posta.maxLength = 254;
+    posta.required = true;
+    hata.id = 'bultenHata' + no;
+    hata.setAttribute('role', 'alert');
+    posta.setAttribute('aria-describedby', hata.id);
+    const riza = el('label', 'riza'), kutu = el('input');
+    kutu.type = 'checkbox';
+    kutu.required = true;
+    kutu.setAttribute('aria-describedby', hata.id);
+    riza.append(kutu, el('span', '', 'E-posta adresimin haftalık İzmir bültenini göndermek için işlenmesine açık rıza veriyorum.'));
+    const bilgi = el('p', 'kesfetKaynak'), gonder = el('button', 'ana', 'Beni de yazın'), is = el('div', 'kesfetIs');
+    bilgi.append(disBaglanti('Aydınlatma metni', 'gizlilik.html'), '. Yeni sekmede kayıt sayfası açılır; e-postanıza gelen bağlantıyla onaylamadan listeye girmezsiniz. Her bültenden tek dokunuşla çıkabilirsiniz.');
+    gonder.type = 'submit';
+    is.append(gonder);
+    f.append(gizli('l', a.liste), gizli('nonce', ''), etiket, posta, riza, hata, is, bilgi);
+    f.addEventListener('submit', (e) => {
+      posta.value = posta.value.trim();
+      posta.removeAttribute('aria-invalid');
+      const yanlis = !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(posta.value) ? posta : !kutu.checked ? kutu : null;
+      hata.textContent = yanlis === posta ? 'Bu adres eksik görünüyor. Bir harf kaçmış olabilir mi?' : yanlis ? 'Size yazabilmemiz için onay kutusunu işaretlemeniz gerekiyor.' : '';
+      if (yanlis) {
+        e.preventDefault();
+        if (yanlis === posta) posta.setAttribute('aria-invalid', 'true');
+        yanlis.focus();
+        return;
+      }
+      yaz('localStorage', GONDERILDI, String(Date.now()));
+      olay('bulten', { kaynak });
+      // Form gövdesi tarayıcıca okunduktan sonra yerini bilgi alır
+      setTimeout(() => {
+        const son = el('div', 'bultenTamam'), metin = el('p');
+        son.tabIndex = -1;
+        metin.append(el('b', '', 'Son adım e-postanızda.'), ' Gelen onay bağlantısına dokununca listeye girersiniz. Birkaç dakikada gelmezse istenmeyen klasörüne bakın. Açılan sekmede bir hata yazıyorsa yeniden deneyin.');
+        son.append(IZ.ikon('onay'), metin, dugme('Formu yeniden aç', '', () => { son.replaceWith(f); posta.focus(); }));
+        f.replaceWith(son);
+        son.focus();
+      }, 300);
+    });
+    return f;
+  }
+  function bultenTanitim(kap, kaynak) {
+    const h = el('h3', '', "Her perşembe: İzmir'de ne var?");
+    kap.setAttribute('aria-label', 'Haftalık bülten');
+    kap.append(h, el('p', '', 'Haftanın konseri, sergisi, şenliği tek e-postada. Bir gevrek molasında okunur, ücretsizdir.'));
+    ornekBulten(kap);
+    kap.append(bultenForm(kaynak));
+  }
+  // Etkinlik bölümünün sonundaki sabit form: okuyanın karşısına en altta çıkar, kendiliğinden açılmaz
+  function bultenGom(kap) {
+    if (!bultenAcik() || yeniMi(GONDERILDI)) return;
+    const k = el('section', 'bultenKutu');
+    bultenTanitim(k, 'etkinlik');
+    kap.append(k);
+  }
+  // Doğru anda çıkan küçük davet. kap verilirse onun içinde, verilmezse ekranın altında açılır.
+  // Oturumda en çok bir kez; kapatılırsa ya da form gönderilirse 30 gün çıkmaz.
+  let davetAcildi = false;
+  function davet(kaynak, kap) {
+    if (!bultenAcik() || davetAcildi || oku('sessionStorage', SUS) || yeniMi(SUS) || yeniMi(GONDERILDI)) return false;
+    davetAcildi = true;
+    yaz('sessionStorage', SUS, '1');
+    const k = el('section', kap ? 'bultenKutu' : 'panel bultenDavet'), kapat = el('button', 'bultenKapat', '×');
+    const tus = (e) => { if (e.key === 'Escape' && !kap) bitir(); };
+    const bitir = () => {
+      yaz('localStorage', SUS, String(Date.now()));
+      window.removeEventListener('keydown', tus);
+      k.remove();
+    };
+    kapat.type = 'button';
+    kapat.setAttribute('aria-label', 'Daveti kapat');
+    kapat.addEventListener('click', bitir);
+    window.addEventListener('keydown', tus);
+    k.append(kapat);
+    bultenTanitim(k, kaynak);
+    (kap || document.body).append(k);
+    olay('bulten-davet', { kaynak });
+    return true;
+  }
+  IZ.bulten = { davet };
+
+  // ---------- Kurulum ----------
+  bolumEkle({ id: 'bu-hafta', ad: 'Bu hafta', ciz: buHafta });
+  bolumEkle({ id: 'takvim', ad: 'Takvim', ciz: takvim });
+  bolumEkle({ id: 'kartpostal', ad: 'Kartpostal', ciz: kartpostal });
+  IZ.kesfet = { ac, kapa, bolumEkle, el, dugme, duyur, olay, oku, yaz, haritadaGoster, yerKaresi, martiCiz, gemiCiz, siluetCiz, kuleCiz, yaziKutusu, kopyala, indir, resimPaylas, dosyaPaylasilir, tuvalBlob, BASLIK_YAZI, GOVDE_YAZI, SITE };
+  // izmir.cloud/#test gibi bağlantılar bölümü doğrudan açar
+  function adrestenAc() {
+    const id = location.hash.slice(1);
+    if (bolumler.some((b) => b.id === id)) ac(id);
+  }
+  window.addEventListener('hashchange', adrestenAc);
+  (function bekle() { if (document.body.classList.contains('hazir')) adrestenAc(); else setTimeout(bekle, 150); })();
+})();

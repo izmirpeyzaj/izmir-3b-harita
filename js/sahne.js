@@ -40,7 +40,6 @@
   controls.screenSpacePanning = false;
   controls.zoomToCursor = true;
   controls.panSpeed = 1.1;
-  controls.maxDistance = 380;
   controls.update();
 
   let goruntu = null;
@@ -48,6 +47,7 @@
     const w = window.innerWidth, h = window.innerHeight;
     if (goruntu) goruntu.boyut(w, h); else renderer.setSize(w, h, false);
     camera.aspect = w / h;
+    controls.maxDistance = Math.max(620, 610 / camera.aspect); // bütün il kadraja sığar
     if (camera.view && camera.view.enabled) camera.setViewOffset(w, h, 0, camera.view.offsetY, w, h);
     camera.updateProjectionMatrix();
   }
@@ -62,7 +62,8 @@
   // [modelin denize bakan yerel ekseni, kıyıdan denize doğru kaydırma]
   const DENIZ_EKSENI = {
     'konak-pier': ['-x', 7.6], 'pasaport': ['-x', 3.6], 'karsiyaka-iskele': ['+z', 0], 'bostanli': ['+z', 0], 'kus-cenneti': ['+z', 0],
-    'deniz-muzesi': ['-z', 0], 'sahilevleri': ['-z', 0], 'ataturk-aniti': ['-z', 0], 'ataturk-muzesi': ['-z', 0], 'latife-kosku': ['-z', 0], 'zubeyde-hanim': ['-z', 0]
+    'deniz-muzesi': ['-z', 0], 'sahilevleri': ['-z', 0], 'ataturk-aniti': ['-z', 0], 'ataturk-muzesi': ['-z', 0], 'latife-kosku': ['-z', 0], 'zubeyde-hanim': ['-z', 0],
+    'foca': ['+z', 1.5], 'cesme-kalesi': ['+z', 0], 'siren-kayaliklari': ['+z', 2.5], 'sigacik-kalesi': ['+z', 1], 'urla-klazomenai': ['+z', 1], 'candarli-kalesi': ['+z', 0]
   };
   IZ.YERLER.forEach((v) => {
     const k = COG.konum[v.id];
@@ -76,7 +77,8 @@
       v.konum = [k[0] + n[0] * e[1], k[1] + n[1] * e[1]];
     }
   });
-  const [KX0, KY0, KX1, KY1] = COG.kutu;
+  const [KX0, KY0, KX1, KY1] = COG.kutu; // merkez harita: ayrıntılı kent, oyunlar
+  const [DX0, DY0, DX1, DY1] = COG.dis.kutu; // bütün il: kamera, küçük harita, dış arazi (js/dis.js)
   // Arazi ızgarası (1 birimlik hücreler): 0 deniz, 1-10 ilçe (IZ.ILCELER sırası), 11 diğer kara
   const araziIzgara = COG.arazi.satir.map((s) => {
     const r = new Uint8Array(COG.arazi.en);
@@ -89,8 +91,17 @@
     return i >= 0 && j >= 0 && i < COG.arazi.en && j < COG.arazi.boy ? araziIzgara[j][i] : 0;
   }
   const icinde = (x, y) => araziKodu(x, y) > 0;
+  // Çevresindeki 17x17 hücrenin tümü kara olan hücreler (birikimli toplamla): kıyıdan uzakta nokta nokta bakılmaz
+  const IC = 8, icKara = (() => {
+    const en = COG.arazi.en, boy = COG.arazi.boy, t = new Uint32Array((en + 1) * (boy + 1)), r = new Uint8Array(en * boy);
+    for (let j = 0; j < boy; j++) for (let i = 0, s = 0; i < en; i++) { if (araziIzgara[j][i]) s++; t[(j + 1) * (en + 1) + i + 1] = t[j * (en + 1) + i + 1] + s; }
+    const al = (i, j) => t[j * (en + 1) + i], tam = (2 * IC + 1) ** 2;
+    for (let j = IC; j < boy - IC; j++) for (let i = IC; i < en - IC; i++) if (al(i + IC + 1, j + IC + 1) - al(i - IC, j + IC + 1) - al(i + IC + 1, j - IC) + al(i - IC, j - IC) === tam) r[j * en + i] = 1;
+    return r;
+  })();
   function karada(x, y, pay) {
     if (!icinde(x, y)) return false;
+    if (pay <= IC && icKara[Math.floor(y - COG.arazi.y0) * COG.arazi.en + Math.floor(x - COG.arazi.x0)]) return true;
     for (let k = 0; k < 8; k++) {
       const a = (k * Math.PI) / 4;
       if (!icinde(x + Math.cos(a) * pay, y + Math.sin(a) * pay)) return false;
@@ -108,31 +119,49 @@
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
+  // Yakındaki öğeler: listeyi kare hücrelere böler; dönen işlev (x, y) çevresinde en az `hucre` uzaklığa kadarkileri verir
+  function izgara(liste, hucre, konum) {
+    const m = new Map(), no = (i, j) => (i + 4096) * 8192 + j + 4096;
+    liste.forEach((o) => { const [x, y] = konum(o), k = no(Math.floor(x / hucre), Math.floor(y / hucre)); if (m.has(k)) m.get(k).push(o); else m.set(k, [o]); });
+    return (x, y, olur) => {
+      const a = Math.floor(x / hucre), b = Math.floor(y / hucre);
+      for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) { const h = m.get(no(i, j)); if (h && h.some(olur)) return true; }
+      return false;
+    };
+  }
   const yasaklar = []; // dolgu binaların giremeyeceği daireler
   const agaclar = [], lambalar = [];
-  const yerKonum = (id) => IZ.YERLER.find((v) => v.id === id).konum;
+  const konumlar = new Map(IZ.YERLER.map((v) => [v.id, v.konum])), yerKonum = (id) => konumlar.get(id);
   const B = {
     scene, camera, controls, renderer, D, COG, KX0, KY0, KX1, KY1, araziKodu, icinde, karada, yasaklar, agaclar, lambalar, yerKonum,
-    PARK: yerKonum('kulturpark'), MEYDAN: yerKonum('saat-kulesi'), rnd: rastgeleUret(11)
+    izgara, PARK: yerKonum('kulturpark'), MEYDAN: yerKonum('saat-kulesi'), rnd: rastgeleUret(11)
   };
   const gokyuzu = IZ.kur.gokyuzu(B);
+  goruntu = IZ.kur.goruntu(B);
+  boyutla();
+  gokyuzu.guncelle(0.001, 0); // ortam haritası hazır olsun: gölgelendirici programları ona göre derlenir
   const zemin = IZ.kur.zemin(B);
   B.caddeyeUzaklik = zemin.caddeyeUzaklik;
   B.yolaYakin = zemin.yolaYakin;
   const su = IZ.kur.su(B);
+  B.kiyiUzakligi = su.kiyiUzakligi;
+  goruntu.derle();
+  IZ.gurur.yerAyir(yasaklar, agaclar); // Hükümet Konağı'nın yeri (js/gurur.js)
+  // Kent dokusunun rastgele dizisi sabit bir yerden başlar: gökyüzü ya da su değişince binalar (ve taksi yol ağı) yer değiştirmesin
+  B.rnd = rastgeleUret((11 + Math.imul(31005, 0x6d2b79f5)) | 0);
   const sehir = IZ.kur.sehir(B);
+  const dis = IZ.kur.dis(B);
   const tasitlar = IZ.kur.tasitlar(B);
-  goruntu = IZ.kur.goruntu(B);
-  boyutla();
+  goruntu.derle();
 
   // ---------- Yerler: modeller, iğneler, etiketler ----------
   const etiketKatmani = document.getElementById('etiketler');
-  const semtler = COG.semtler.map(([ad, x, y]) => {
+  const semtler = COG.semtler.concat(COG.dis.semtler).map(([ad, x, y], i) => {
     const el = document.createElement('div');
     el.className = 'semt' + (ad === 'KÖRFEZ' ? ' su' : '');
     el.textContent = ad;
     etiketKatmani.appendChild(el);
-    return { el, ad, nokta: D(x, y, 0.5), acik: null, ex: 0, ey: 0, yx: NaN, yy: NaN };
+    return { el, ad, dis: i >= COG.semtler.length, nokta: D(x, y, 0.5), acik: null, ex: 0, ey: 0, yx: NaN, yy: NaN };
   });
   const aydinlananlar = new Set();
   const yerler = IZ.YERLER.map((veri) => {
@@ -343,7 +372,7 @@
     olcum.sure += gecen;
     olcum.kare++;
     if (olcum.sure < 3) return;
-    olcum.yavas = olcum.kare / olcum.sure < 27 ? olcum.yavas + 1 : 0;
+    olcum.yavas = olcum.kare / olcum.sure < 32 ? olcum.yavas + 1 : 0;
     olcum.sure = olcum.kare = 0;
     const alt = KALITELER[KALITELER.indexOf(goruntu.kalite) + 1];
     if (olcum.yavas < 2 || !alt) return;
@@ -396,7 +425,11 @@
   let ucus = null;
   // Yere bakan yön: şimdiki açıdan başlayıp yana dönerek, önünü başka bir yapının kapatmadığı ilk açıyı seçer
   const yerKutulari = yerler.map((y) => ({ y, kutu: new THREE.Box3().setFromObject(y.grup) }));
+  // İzmirli öğeler (js/izmirli.js): boş yer ararken yapıları, yolları ve ağaçları gözetir
+  const izmirli = IZ.kur.izmirli(Object.assign(B, { binalar: sehir.binalar, yerKutulari }));
+  const gurur = IZ.kur.gurur(B); // bayraklar, Hükümet Konağı, Fuar akşamı (js/gurur.js)
   function acikYon(y, hedef, yon, uzaklik) {
+    if (y.veri.bakis) return new THREE.Vector3(...y.veri.bakis).normalize(); // yalnız önden görülen anıt (js/gurur.js)
     if (y.veri.id === 'folkart') yon.set(-0.35, 0.45, 0.82).normalize(); // ikiz kuleler yan yana görünsün
     if (yon.y < 0.45) { yon.y = 0.45; yon.normalize(); }
     const isinY = new THREE.Ray(), carpan = new THREE.Vector3();
@@ -413,7 +446,8 @@
     }
     return enIyi;
   }
-  function sec(id) {
+  // gidis (isteğe bağlı, js/gunluk.js): { sure, yay } uçuşun saniyesi ve havadaki kavis yüksekliği
+  function sec(id, gidis) {
     const y = yerBul(id);
     if (!y) return;
     secili = y;
@@ -438,9 +472,9 @@
 
     // Yüksek yapılar kadraja sığsın diye hedef yukarı kayar, uzaklık boyla artar
     const boy = y.veri.boy - 1.2, hedefNokta = y.grup.position.clone().setY((y.veri.kot || 0) + Math.max(3, boy * 0.4));
-    const uzaklik = Math.max(camera.aspect < 1 ? 58 : 46, boy * 2.3 + 14);
-    const yon = acikYon(y, hedefNokta, camera.position.clone().sub(controls.target).normalize(), uzaklik);
-    ucus = { t: 0, n0: controls.target.clone(), n1: hedefNokta, k0: camera.position.clone(), k1: hedefNokta.clone().addScaledVector(yon, uzaklik) };
+    const uzaklik = y.veri.uzaklik ? y.veri.uzaklik * (camera.aspect < 1 ? 1.6 : 1) : Math.max(camera.aspect < 1 ? 58 : 46, boy * 2.3 + 14);
+    const yon = acikYon(y, hedefNokta, y.veri.dis ? new THREE.Vector3(Math.sin((y.veri.donus || 0) + 0.35), 0.62, Math.cos((y.veri.donus || 0) + 0.35)).normalize() : camera.position.clone().sub(controls.target).normalize(), uzaklik);
+    ucus = { t: 0, n0: controls.target.clone(), n1: hedefNokta, k0: camera.position.clone(), k1: hedefNokta.clone().addScaledVector(yon, uzaklik), sure: gidis && gidis.sure, yay: gidis && gidis.yay };
   }
   // Kartın ilgi etiketleri, ulaşım bilgisi ve bağlantıları
   const TASIT = { metro: ['M', 'Metro'], tren: ['İZBAN', 'İZBAN'], tramvay: ['T', 'Tramvay'], vapur: ['', 'Vapur'] };
@@ -497,6 +531,7 @@
       baglanti('Yol tarifi', 'https://www.google.com/maps/dir/?api=1&destination=' + g[0] + ',' + g[1]);
       baglanti('OpenStreetMap', 'https://www.openstreetmap.org/?mlat=' + g[0] + '&mlon=' + g[1] + '#map=17/' + g[0] + '/' + g[1]);
     }
+    IZ.gurur.kartEkle(v, bag); // "Fuarı yaşa", "9 Eylül 1922" (js/gurur.js)
   }
 
   // Gezinme: kapat, tüm harita, önceki/sonraki, otomatik tur
@@ -545,8 +580,9 @@
 
   // Küçük harita: tıklanan yere gider; nokta kameranın baktığı yeri, çizgi bakış yönünü gösterir
   const kucuk = document.getElementById('kucukHaritaCizim');
-  kucuk.setAttribute('viewBox', KX0 + ' ' + -KY1 + ' ' + (KX1 - KX0) + ' ' + (KY1 - KY0));
-  COG.parcalar.forEach((p) => {
+  kucuk.setAttribute('viewBox', DX0 + ' ' + -DY1 + ' ' + (DX1 - DX0) + ' ' + (DY1 - DY0));
+  const MERKEZ = new Set(COG.ilceler);
+  COG.dis.komsu.map((halka) => ({ halka, kod: 11 })).concat(COG.dis.parcalar.filter((p) => !MERKEZ.has(p.ad)), COG.parcalar.filter((p) => p.ad)).forEach((p) => {
     const yol = document.createElementNS(SVGNS, 'path');
     yol.setAttribute('d', 'M' + p.halka.map((q) => q[0] + ' ' + -q[1]).join('L') + 'Z');
     if (p.kod === 11) yol.setAttribute('class', 'dis');
@@ -574,7 +610,7 @@
   function hedefeGit(x, z) {
     turDurdur();
     const ofs = camera.position.clone().sub(controls.target);
-    const n1 = new THREE.Vector3(Math.min(KX1 - 4, Math.max(KX0 + 4, x)), 0, Math.min(-KY0 - 4, Math.max(-KY1 + 4, z)));
+    const n1 = new THREE.Vector3(Math.min(DX1 - 4, Math.max(DX0 + 4, x)), 0, Math.min(-DY0 - 4, Math.max(-DY1 + 4, z)));
     ucus = { t: 0, n0: controls.target.clone(), n1, k0: camera.position.clone(), k1: n1.clone().add(ofs) };
   }
   kucuk.addEventListener('click', (e) => {
@@ -663,7 +699,9 @@
   document.getElementById('tumHarita').addEventListener('click', () => {
     turDurdur();
     kartiKapat();
-    ucus = { t: 0, n0: controls.target.clone(), n1: BAS_HEDEF.clone(), k0: camera.position.clone(), k1: BAS_KAMERA.clone() };
+    // Güneyden kuşbakışı bütün il
+    const n1 = new THREE.Vector3(camera.aspect > 1.2 ? -22 : 8, 0, 20), k1 = n1.clone().addScaledVector(new THREE.Vector3(0, 0.86, 0.51), Math.min(controls.maxDistance, Math.max(600, 610 / camera.aspect)));
+    ucus = { t: 0, n0: controls.target.clone(), n1, k0: camera.position.clone(), k1, sure: 1.8 };
   });
   document.getElementById('kartKapat').addEventListener('click', () => { turDurdur(); kartiKapat(); });
   document.getElementById('onceki').addEventListener('click', () => { turDurdur(); komsu(-1); });
@@ -708,6 +746,7 @@
     const y = yerYakala(e);
     // Oyun sırasında tıklama oyuna gider
     if (IZ.sahne.tiklamaYakala) IZ.sahne.tiklamaYakala(y ? y.veri : null);
+    else if (izmirli.tikla(isin)) return;
     else if (y) sec(y.veri.id);
   });
   // Işın izleme pahalıdır: son fare konumu saklanır, döngüde kare başına en çok bir kez bakılır
@@ -736,7 +775,7 @@
   yerler.forEach((y) => { y.gen = yaziGenisligi(y.etiket, y.veri.ad) + (y.veri.kucuk ? 16 : 30); });
   semtler.forEach((s) => { s.gen = yaziGenisligi(s.el, s.ad, parseFloat(getComputedStyle(s.el).letterSpacing) || 0); });
   // Etiketler panellerin altında kalmasın
-  const PANELLER = ['sol', 'modlar', 'kart', 'kucukHarita', 'gezinme', 'oyun', 'defter', 'hakkinda', 'not'].map((id) => document.getElementById(id));
+  const PANELLER = ['sol', 'modlar', 'kart', 'kucukHarita', 'gezinme', 'oyun', 'defter', 'gunluk', 'kesfet', 'hakkinda', 'not'].map((id) => document.getElementById(id));
   const kutuYap = (x0, y0, x1, y1) => ({ x0, y0, x1, y1 });
   const cakisir = (a) => (b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
   function goster(oge, dugum, acik) {
@@ -750,13 +789,18 @@
     oge.yy = oge.ey;
     dugum.style.transform = 'translate(' + oge.ex.toFixed(1) + 'px,' + oge.ey.toFixed(1) + 'px) ' + sonek;
   }
+  // Uzaktan bakınca da adı görünsün istenenler: iki dünya mirası ve kentin simgesi
+  const ONCELIK = { efes: 0.5, 'bergama-akropol': 0.5, 'saat-kulesi': 0.7, 'alacati': 0.75 };
+  const sira = (y) => y.uzaklik * (y.acik ? 0.94 : 1) * (ONCELIK[y.veri.id] || 1);
   function etiketleriYerlestir() {
     const paneller = PANELLER.map((p) => p.getBoundingClientRect()).filter((r) => r.width).map((r) => kutuYap(r.left - 4, r.top - 4, r.right + 4, r.bottom + 4));
     const yerlesen = [];
     // Kameraya yakın olan kalır; açık etiketlere küçük bir öncelik verilir ki sınırda yanıp sönmesinler
-    yerler.filter((y) => y.ekranda).sort((a, b) => a.uzaklik * (a.acik ? 0.94 : 1) - b.uzaklik * (b.acik ? 0.94 : 1)).forEach((y) => {
+    yerler.filter((y) => y.ekranda).sort((a, b) => sira(a) - sira(b)).forEach((y) => {
       const k = kutuYap(y.ex - y.gen / 2, y.ey - (y.veri.kucuk ? 20 : 38), y.ex + y.gen / 2, y.ey);
       y.sigar = !yerlesen.some(cakisir(k)) && (y === secili || !paneller.some(cakisir(k)));
+      // Atatürk Maskı seçiliyken arkadaki etiketler yüzün üstüne gelmesin
+      if (secili && secili.veri.bakis && y !== secili && y.uzaklik > secili.uzaklik && Math.abs(y.ex - secili.ex) < 280 && y.ey > secili.ey - 20) y.sigar = false;
       if (y.sigar) yerlesen.push(k);
     });
     yerler.forEach((y) => {
@@ -765,7 +809,9 @@
     });
     semtler.forEach((s) => {
       const k = kutuYap(s.ex - s.gen / 2, s.ey - 9, s.ex + s.gen / 2, s.ey + 9);
-      goster(s, s.el, s.ekranda && !yerlesen.some(cakisir(k)) && !paneller.some(cakisir(k)));
+      const acik = s.ekranda && !yerlesen.some(cakisir(k)) && !paneller.some(cakisir(k));
+      goster(s, s.el, acik);
+      if (acik && s.dis) yerlesen.push(k); // sık dış ilçe adları birbirine girmesin
     });
   }
   // Kadraj dışındaki ve çok uzaktaki katalog modelleri gölge haritasına çizilmez.
@@ -794,7 +840,7 @@
   }
 
   // ---------- Döngü ----------
-  const AYRINTI_PIKSEL = 2;
+  const AYRINTI_PIKSEL = 3.2;
   const saat = new THREE.Clock();
   const v = new THREE.Vector3();
   let kareSayisi = 0;
@@ -808,7 +854,10 @@
     su.guncelle(dt, t, isik, gokyuzu.suRenk);
     zemin.guncelle(dt, t, isik);
     sehir.guncelle(dt, t, isik);
-    tasitlar.guncelle(dt, t, isik);
+    dis.guncelle(dt, t, isik);
+    tasitlar.guncelle(dt * (IZ.sahne ? IZ.sahne.zamanOlcegi : 1), t, isik);
+    izmirli.guncelle(dt, t, isik);
+    gurur.guncelle(dt, t, isik);
     if (turZaman !== null) {
       turZaman += dt;
       if (turZaman > 7) { turZaman = 0; komsu(1); }
@@ -817,16 +866,17 @@
     if (!IZ.sahne || !IZ.sahne.kameraSerbest) gezinmeGuncelle(dt);
     if (ucus && ucus.kure0) suzul(Math.min(gecen, 0.1));
     else if (ucus) {
-      ucus.t = Math.min(1, ucus.t + dt / 1.1);
+      ucus.t = Math.min(1, ucus.t + dt / (ucus.sure || 1.1));
       const k = ucus.t < 0.5 ? 2 * ucus.t * ucus.t : 1 - Math.pow(-2 * ucus.t + 2, 2) / 2;
       controls.target.lerpVectors(ucus.n0, ucus.n1, k);
       camera.position.lerpVectors(ucus.k0, ucus.k1, k);
+      if (ucus.yay) camera.position.y += Math.sin(Math.PI * k) * ucus.yay;
       if (ucus.t >= 1) ucus = null;
     }
     if (!(IZ.sahne && IZ.sahne.kameraSerbest)) {
       // Bakılan nokta haritanın dışına ve yerin altına kaçmasın
       const h = controls.target;
-      h.set(Math.min(KX1 - 2, Math.max(KX0 + 2, h.x)), Math.min(30, Math.max(0, h.y)), Math.min(-KY0 - 2, Math.max(-KY1 + 2, h.z)));
+      h.set(Math.min(DX1 - 2, Math.max(DX0 + 2, h.x)), Math.min(30, Math.max(0, h.y)), Math.min(-DY0 - 2, Math.max(-DY1 + 2, h.z)));
       controls.update(); // uçuş oyununda kamerayı oyun yönetir
     }
     if (ucus && ucus.kure0) ucus.son = camera.position.clone();
@@ -861,16 +911,16 @@
     });
     // Semt adları: yalnızca uzaktan bakarken görünür
     if (oynadi) {
-      const uzak = camera.position.distanceTo(controls.target) > 62;
+      const uzak = camera.position.distanceTo(controls.target) > 62, ilden = camera.position.y > 105; // dış ilçe adları yalnız yüksekten
       semtler.forEach((s) => {
         v.copy(s.nokta).project(camera);
-        s.ekranda = uzak && v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1;
+        s.ekranda = (s.dis ? ilden : uzak) && v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1;
         s.ex = ((v.x + 1) / 2) * w;
         s.ey = ((1 - v.y) / 2) * h;
       });
       etiketBorcu = true;
     }
-    if (!document.body.classList.contains('oyun')) {
+    if (!document.body.classList.contains('oyun') && !document.body.classList.contains('taksi')) {
       if (etiketKirli || (etiketBorcu && kareSayisi % 4 === 0)) {
         etiketleriYerlestir();
         etiketKirli = etiketBorcu = false;
@@ -902,7 +952,7 @@
   try { acilisYeri = decodeURIComponent(location.hash.slice(1)); } catch (e) { /* bozuk adres */ }
   if (!yerBul(acilisYeri) && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const kure1 = new THREE.Spherical().setFromVector3(BAS_KAMERA.clone().sub(BAS_HEDEF));
-    ucus = { t: 0, n0: new THREE.Vector3(-34, 0, -8), n1: BAS_HEDEF.clone(), kure0: new THREE.Spherical(235, 1.2, kure1.theta + 0.75), kure1 };
+    ucus = { t: 0, n0: BAS_HEDEF.clone(), n1: BAS_HEDEF.clone(), kure0: new THREE.Spherical(kure1.radius * 1.45, kure1.phi * 0.94, kure1.theta + 0.3), kure1 };
     const kes = () => { if (ucus && ucus.kure0) ucus = null; };
     ['pointerdown', 'wheel', 'keydown'].forEach((olay) => window.addEventListener(olay, kes, { capture: true, passive: true, once: true }));
   }
@@ -929,6 +979,7 @@
   // Dışa açılanlar: hata ayıklama ve oyunlar (js/oyun.js) için
   IZ.sahne = {
     scene, camera, controls, sec, yerler, renderer, D, araziKodu, kartiKapat, turDurdur,
-    ilceyeGit, kareler: [], tiklamaYakala: null, kameraSerbest: false, oyunAktif: false, gokyuzu, goruntu, listeyiCiz, yerSecildi: null
+    ilceyeGit, kareler: [], tiklamaYakala: null, kameraSerbest: false, oyunAktif: false, gokyuzu, goruntu, listeyiCiz, yerSecildi: null, izmirli,
+    zamanOlcegi: 1, tasitlar, binalar: sehir.binalar, hatlar: zemin.hatlar, duraklar: zemin.donat, tepeKotu: B.tepeKotu,
   };
 })();

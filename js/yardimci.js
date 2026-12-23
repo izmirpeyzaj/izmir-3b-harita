@@ -302,13 +302,14 @@
       dRenk *= 1.0 + (dDesen.a - 0.5) * dGuc * vec3(0.55, 0.05, -0.75);
       dRenk *= 1.0 + dL * (dLeke.r * 0.8 + dLeke.a * 0.6) + dL * dLeke.g * vec3(0.5, 0.05, -0.6);
       // Kir ve yağmur izi: duvarda düşey akıntı, her yerde koyu lekeler
-      float dKir = smoothstep(0.08, 0.5, dLeke.r * 0.7 + dLeke.a * 0.3 + dLeke.b * dDuvar * 0.9);
+      float dKir = smoothstep(0.08, 0.5, dLeke.r * 0.7 + dLeke.a * 0.3 + dLeke.b * dDuvar * 1.25);
       dRenk *= mix(vec3(1.0), vec3(0.62, 0.57, 0.5), dKir * min(1.0, dL * 2.6));
       if (dNo == ${DOKU_NO.kiremit}) {
         // Güneşte ağarma ve yer yer kararmış (yosunlu) kiremitler
         float dGri = dot(dRenk, vec3(0.3, 0.59, 0.11));
         dRenk = mix(dRenk, vec3(dGri) * vec3(1.32, 1.16, 0.98), 0.24 + 0.3 * smoothstep(-0.05, 0.4, dLeke.g));
         dRenk *= mix(vec3(1.0), vec3(0.6, 0.62, 0.55), smoothstep(0.12, 0.42, dLeke.a - dLeke.r * 0.5) * 0.6);
+        dRenk *= 1.0 + (dDesen.a - 0.5) * vec3(0.9, 0.3, -0.1); // tek tek değişmiş, açık ve koyu kiremitler
       } else if (dNo == ${DOKU_NO.metal}) {
         // Pas: lekelerin kenarından aşağı süzülür
         float dPas = smoothstep(0.3, 0.5, dLeke.a + dLeke.b * dDuvar * 0.6);
@@ -339,6 +340,7 @@
       vec3 dVt = dQ1 * dGx.x + dQ0 * dGy.x, dVb = dQ1 * dGx.y + dQ0 * dGy.y;
       float dDet = max(dot(dVt, dVt), dot(dVb, dVb));
       vec2 dEgim = (dDesen.rg - 0.502) * 2.0 * dGuc;
+      if (dNo == ${DOKU_NO.cam}) dEgim = (dDesen.b - 0.5) * vec2(0.5, 0.35); // hafif dalgalı cam: yansıma kırılır, tek ton durmaz
       if (dDet > 0.0) normal = normalize(normal + (dVt * dEgim.x + dVb * dEgim.y) * inversesqrt(dDet) * faceDirection);
     }`;
   // Çevre haritası yokken cam ve parlak yüzeyler göğü yansıtsın
@@ -446,9 +448,15 @@
     return g;
   }
 
+  const KUTU = new THREE.BoxGeometry(1, 1, 1);
   IZ.kutu = function (w, h, d, renk, o) {
-    const g = new THREE.BoxGeometry(w, h, d);
-    g.translate(0, h / 2, 0);
+    // Birim kutunun dizileri kopyalanıp ölçeklenir: binlerce kutuda BoxGeometry kurmaktan çok daha ucuz
+    const b = KUTU.attributes, k = b.position.array, p = new Float32Array(k.length), g = new THREE.BufferGeometry();
+    for (let i = 0; i < k.length; i += 3) { p[i] = k[i] * w; p[i + 1] = k[i + 1] * h + h / 2; p[i + 2] = k[i + 2] * d; }
+    g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(b.normal.array.slice(), 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(b.uv.array.slice(), 2));
+    g.setIndex(new THREE.BufferAttribute(KUTU.index.array.slice(), 1));
     return ag(g, renk, o);
   };
 
@@ -638,7 +646,7 @@
   // Renk, doku, pürüz ve metal köşelere yazılır; yalnızca ışıklı ve özel malzemeler ayrı kalır.
   // userData.canli = true olan alt nesneler (hareketli parçalar) olduğu gibi bırakılır.
   // Parça boyu: sınır kutusunun en büyük iki kenarının geometrik ortası. Uzun ama ince parçalar (korkuluk, tel) küçük sayılır.
-  const AYRINTI = [0, 0.06, 0.1, 0.16, 0.25, 0.4]; // kademe başına çizilen en küçük parça boyu
+  const AYRINTI = [0, 0.06, 0.1, 0.16, 0.25, 0.4, 0.6, 0.9]; // kademe başına çizilen en küçük parça boyu
   const boyV = new THREE.Vector3(), boyO = new THREE.Vector3();
   function parcaBoyu(o, mat) {
     if (o.material === duzMat) return Infinity; // önceden birleştirilmiş ağ: içi bitince parcalaraAyir ile dizilir
@@ -725,17 +733,23 @@
         const kn = geo.attributes.position, nr = geo.attributes.normal, bas = n;
         mat.multiplyMatrices(ters, o.matrixWorld);
         nMat.getNormalMatrix(mat);
+        // Düz dizilerde yöntem çağrısı yerine doğrudan hesap: açılıştaki en sık döngü budur
+        const m4 = mat.elements, m3 = nMat.elements;
+        const kd = !kn.isInterleavedBufferAttribute && !kn.normalized && kn.itemSize === 3 ? kn.array : null, nd = !nr.isInterleavedBufferAttribute && !nr.normalized && nr.itemSize === 3 ? nr.array : null;
+        const cr = c ? c.r * 65535 : 0, cg = c ? c.g * 65535 : 0, cb = c ? c.b * 65535 : 0;
+        const al3 = (dz, oz, i, e) => (dz ? dz[i * 3 + e] : e === 0 ? oz.getX(i) : e === 1 ? oz.getY(i) : oz.getZ(i));
         for (let i = 0; i < kn.count; i++, n++) {
-          v.fromBufferAttribute(kn, i).applyMatrix4(mat);
-          konum[n * 3] = v.x; konum[n * 3 + 1] = v.y; konum[n * 3 + 2] = v.z;
-          v.fromBufferAttribute(nr, i).applyNormalMatrix(nMat);
-          normal[n * 4] = v.x * 32767; normal[n * 4 + 1] = v.y * 32767; normal[n * 4 + 2] = v.z * 32767;
+          let x = al3(kd, kn, i, 0), y = al3(kd, kn, i, 1), z = al3(kd, kn, i, 2);
+          konum[n * 3] = m4[0] * x + m4[4] * y + m4[8] * z + m4[12]; konum[n * 3 + 1] = m4[1] * x + m4[5] * y + m4[9] * z + m4[13]; konum[n * 3 + 2] = m4[2] * x + m4[6] * y + m4[10] * z + m4[14];
+          x = al3(nd, nr, i, 0); y = al3(nd, nr, i, 1); z = al3(nd, nr, i, 2);
+          const nx = m3[0] * x + m3[3] * y + m3[6] * z, ny = m3[1] * x + m3[4] * y + m3[7] * z, nz = m3[2] * x + m3[5] * y + m3[8] * z, nb = 32767 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
+          normal[n * 4] = nx * nb; normal[n * 4 + 1] = ny * nb; normal[n * 4 + 2] = nz * nb;
           if (hazir) {
             const r = geo.attributes.color, e = geo.attributes.doku;
             renk[n * 4] = r.getX(i) * 65535; renk[n * 4 + 1] = r.getY(i) * 65535; renk[n * 4 + 2] = r.getZ(i) * 65535; renk[n * 4 + 3] = 65535;
             if (e) { doku[n * 4] = e.array[i * 4]; doku[n * 4 + 1] = e.array[i * 4 + 1]; doku[n * 4 + 2] = e.array[i * 4 + 2]; }
           } else if (doku) {
-            renk[n * 4] = c.r * 65535; renk[n * 4 + 1] = c.g * 65535; renk[n * 4 + 2] = c.b * 65535; renk[n * 4 + 3] = 65535;
+            renk[n * 4] = cr; renk[n * 4 + 1] = cg; renk[n * 4 + 2] = cb; renk[n * 4 + 3] = 65535;
             doku[n * 4] = mt.userData.doku;
             doku[n * 4 + 1] = Math.max(0, (0.9 - mt.roughness) / 0.9) * 255;
             doku[n * 4 + 2] = mt.metalness * 255;

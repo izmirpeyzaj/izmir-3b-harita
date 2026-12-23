@@ -20,8 +20,9 @@
   // ---------- Ortak GLSL ----------
   const GLSL = `
     float zKarma(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-    float zGur(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
-      return mix(mix(zKarma(i), zKarma(i + vec2(1., 0.)), f.x), mix(zKarma(i + vec2(0., 1.)), zKarma(i + vec2(1., 1.)), f.x), f.y); }
+    // Değer gürültüsü: ızgara değerleri dokudan, ara değerleri ekran kartının doğrusal süzgecinden (dört karma yerine tek okuma)
+    uniform sampler2D zGurDoku;
+    float zGur(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return texture2D(zGurDoku, (i + f + .5) / 256.).r; }
     float zFbm(vec2 p){ return zGur(p) * .5 + zGur(p * 2.13 + 7.1) * .29 + zGur(p * 4.37 + 3.7) * .21; }
     vec3 zRenk(float r, float g, float b){ return pow(vec3(r, g, b) / 255., vec3(2.2)); }
     // Türevler dallanma dışında alınıp adim olarak verilir (koordinatın piksel adımı)
@@ -30,11 +31,28 @@
       vec2 k = min(f, 1. - f); float sonme = 1. - smoothstep(.12, .45, max(w.x, w.y));
       return vec2((1. - smoothstep(.04, .04 + w.x + w.y, min(k.x, k.y * boy.y / boy.x))) * sonme, mix(.5, zKarma(floor(q) + 5.), sonme)); }
   `;
+  // zKarma'nın 256x256 ızgaradaki değerleri: desen eskisiyle aynı kalır, piksel başına hesap dokuya iner
+  const gurDoku = (() => {
+    const N = 256, d = new Uint8Array(N * N), kes = (x) => x - Math.floor(x);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const x = i < N / 2 ? i : i - N, y = j < N / 2 ? j : j - N;
+      let a = kes(x * 0.1031), b = kes(y * 0.1031), c = a;
+      const t = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33);
+      a += t; b += t; c += t;
+      d[j * N + i] = kes((a + b) * c) * 255;
+    }
+    const t = new THREE.DataTexture(d, N, N, THREE.RedFormat);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.magFilter = t.minFilter = THREE.LinearFilter;
+    t.unpackAlignment = 1;
+    t.needsUpdate = true;
+    return { value: t };
+  })();
   // Köşe konumu zaten dünya konumudur (bu dosyadaki ağlar dünya eksenlerinde kurulur)
   function golgeleyici(ayar, tekil) {
     const m = new THREE.MeshStandardMaterial(Object.assign({ color: '#ffffff', roughness: 0.95 }, ayar));
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, tekil.degisken || {});
+      Object.assign(s.uniforms, { zGurDoku: gurDoku }, tekil.degisken || {});
       s.vertexShader = s.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 zKon; varying vec3 zNor;' + tekil.kose)
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nzKon = position; zNor = normal;' + (tekil.koseIs || ''));
@@ -47,6 +65,7 @@
     m.customProgramCacheKey = () => 'zemin-' + tekil.ad;
     return m;
   }
+  IZ.golgeleyici = golgeleyici; // js/dis.js aynı araziyi merkezin dışında sürdürür
 
   IZ.kur.zemin = function (B) {
   const { scene, D, COG, KX0, KY0, KX1, KY1, araziKodu, icinde, karada, yasaklar, agaclar, lambalar, yerKonum, PARK, MEYDAN } = B;
@@ -116,17 +135,27 @@
     }
     return en;
   }
+  // caddeyeUzaklik(x, y) < esik mi? Uzaklık birim başına en çok 1 değiştiği için yarım birimlik hücrenin ortası çoğu noktayı eler
+  const ortaUzaklik = new Map();
+  B.yolaDeger = function (x, y, esik) {
+    const i = Math.floor(x * 2), j = Math.floor(y * 2), k = (i + 4000) * 16384 + j + 4000;
+    let d = ortaUzaklik.get(k);
+    if (d === undefined) ortaUzaklik.set(k, d = caddeyeUzaklik((i + 0.5) / 2, (j + 0.5) / 2));
+    return d > esik + 0.36 ? false : d < esik - 0.36 ? true : caddeyeUzaklik(x, y) < esik;
+  };
   const yolaYakin = (x, y) => kentIzgara.has(Math.floor(x / 6) + ',' + Math.floor(y / 6));
   // En yakın yol parçası: { x, y: yol üstündeki nokta, ux, uy: doğrultu, d: yol kenarına uzaklık }
   B.enYakinYol = function (x, y, tur) {
-    let en = Infinity, s = null;
-    for (const p of yolParcasi) {
+    let en = Infinity, s = null, sx = 0, sy = 0;
+    for (let i = 0; i < yolParcasi.length; i++) {
+      const p = yolParcasi[i];
       if (tur && p[6] !== tur) continue;
-      const t = Math.min(p[4], Math.max(0, (x - p[0]) * p[2] + (y - p[1]) * p[3]));
-      const qx = p[0] + p[2] * t, qy = p[1] + p[3] * t, d = Math.hypot(x - qx, y - qy) - p[5];
-      if (d < en) { en = d; s = { x: qx, y: qy, ux: p[2], uy: p[3], d, yari: p[5] }; }
+      let t = (x - p[0]) * p[2] + (y - p[1]) * p[3];
+      t = t < 0 ? 0 : t > p[4] ? p[4] : t;
+      const qx = p[0] + p[2] * t, qy = p[1] + p[3] * t, dx = x - qx, dy = y - qy, d = Math.sqrt(dx * dx + dy * dy) - p[5];
+      if (d < en) { en = d; s = p; sx = qx; sy = qy; }
     }
-    return s;
+    return s && { x: sx, y: sy, ux: s[2], uy: s[3], d: en, yari: s[5] };
   };
 
   // ---------- Tepeler ----------
@@ -153,6 +182,7 @@
   B.tepeKotu = (x, y) => tepeler.reduce((m, t) => Math.max(m, Math.hypot(x - t.x, y - t.y) < t.r ? tepeYukseklik(t, x, y) : 0), 0);
 
   // ---------- Zemin verisi dokusu: R kent, G kıyıya uzaklık, B tarla, A rıhtım ----------
+  const MERKEZ_YER = IZ.YERLER.filter((v) => COG.ilceler.includes(v.ilce)); // dış ilçe yapıları kent zemini açmaz
   const zEn = COG.arazi.en, zBoy = COG.arazi.boy, zX = COG.arazi.x0, zY = COG.arazi.y0;
   const RIHTIM = { 1: 1, 3: 1, 4: 1, 9: 1, 10: 1 };
   const veriDoku = (function () {
@@ -160,7 +190,7 @@
     for (let j = 0; j < zBoy; j += 2) {
       for (let i = 0; i < zEn; i += 2) {
         const x = zX + i + 1, y = zY + j + 1, kod = araziKodu(x, y);
-        const k = kod !== 11 && kod && (Math.hypot(x, y) < 82 || yolaYakin(x, y) || IZ.YERLER.some((v) => Math.hypot(x - v.konum[0], y - v.konum[1]) < 20)) ? 1 : 0;
+        const k = kod !== 11 && kod && (Math.hypot(x, y) < 82 || yolaYakin(x, y) || MERKEZ_YER.some((v) => Math.hypot(x - v.konum[0], y - v.konum[1]) < 20)) ? 1 : 0;
         const t = kod === 2 || kod === 7 || (kod === 11 && y > 20) || (kod === 5 && x > 60) ? 1 : 0;
         for (const q of [0, 1]) for (const w of [0, 1]) {
           const s = Math.min(zBoy - 1, j + q) * zEn + Math.min(zEn - 1, i + w);
@@ -226,11 +256,12 @@
       kir = mix(kir, zRenk(186., 156., 112.), smoothstep(.6, .74, zFbm(p * .23 + 57.)) * .7);
       kir *= .9 + .2 * mix(.5, ince, yakin) + .08 * (mix(.5, kum, yakin) - .5);
       if (veri.b > .02 && yuksek < .05) {
+        float kenar = min(min(p.x - (${KX0.toFixed(1)}), ${KX1.toFixed(1)} - p.x), min(-p.y - (${KY0.toFixed(1)}), ${KY1.toFixed(1)} + p.y));
         vec3 ps = zParsel(p * .105 + (orta - .5) * .12); float a = ps.y * 3.14, sira = dot(p, vec2(cos(a), sin(a))) * (5. + 4. * ps.z);
         vec3 ek = ps.y < .22 ? zRenk(182., 166., 112.) : ps.y < .42 ? zRenk(122., 134., 78.) : ps.y < .6 ? zRenk(150., 126., 98.) : ps.y < .8 ? zRenk(98., 116., 68.) : zRenk(164., 160., 112.);
         float cizgi = (.5 + .5 * sin(sira * 1.3)) * (1. - smoothstep(.6, 2., piksel * 11.));
         ek *= .88 + .2 * iri + .14 * cizgi; ek = mix(ek, zRenk(82., 96., 60.), 1. - smoothstep(.02, .06, ps.x));
-        kir = mix(kir, ek, smoothstep(.45, .6, veri.b + (iri - .5) * .4));
+        kir = mix(kir, ek, smoothstep(.45, .6, veri.b + (iri - .5) * .4) * smoothstep(1., 8., kenar + (iri - .5) * 12.)); // tarlalar harita kenarında biter, kır js/dis.js'te sürer
       }
       kir = mix(kir, kir * ton / vec3(.66, .62, .5), .25);
       vec3 r = mix(kir, kentR, kent);
@@ -247,9 +278,6 @@
         vec3 kaya = mix(zRenk(122., 112., 96.), zRenk(172., 160., 138.), zFbm(vec2(p.x + p.y, zKon.y * 3.) * .9));
         r = mix(r, mix(maki, kaya, smoothstep(.27, .42, egim + (orta - .5) * .3) * .8), t);
       }
-      // Harita kenarında çevre arazisinin (js/su.js) tonuna karışır
-      float kenar = min(min(p.x - (${KX0.toFixed(1)}), ${KX1.toFixed(1)} - p.x), min(-p.y - (${KY0.toFixed(1)}), ${KY1.toFixed(1)} + p.y));
-      r = mix(r, zRenk(177., 179., 136.) * (.8 + .36 * orta), (1. - smoothstep(0., 16., kenar + (iri - .5) * 12.)) * (1. - kent) * (1. - smoothstep(.2, 2., yuksek)));
       // Kıyı duvarı: rıhtımda kesme taş, doğal kıyıda kaya
       if (zNor.y < .4) {
         float boyu = abs(zNor.x) > abs(zNor.z) ? p.y : p.x; vec2 tas = zKaro(vec2(boyu, zKon.y), vec2(.7, .27), vec2(max(piksel, fwDuvar)));
@@ -710,7 +738,7 @@
   const donat = new THREE.Group(); // durak ve istasyonların tümü tek toplulukta birleşir
   (COG.istasyonlar || []).forEach(([tur, ad, x, y]) => {
     const p = new THREE.Group(), renk = IST_RENK[tur], tram = tur === 'tramvay', boy = tram ? 2.0 : 2.8;
-    const y0 = B.enYakinYol(x, y, tram ? 'tramvay' : 'tren');
+    const y0 = B.enYakinYol(x, y, tur);
     const hat = y0 && y0.d < 1.5 ? y0 : { x, y, ux: 1, uy: 0, yok: true };
     // Peron hattın yanında, doğrultusuna paralel; sarı güvenlik çizgisi raya bakar (yerel -z)
     p.add(IZ.kutu(boy, 0.16, 0.7, '#d9d2c2', { doku: 'beton' }));
@@ -815,6 +843,7 @@
   IZ.birlestir(donat);
   scene.add(donat);
 
-  return { caddeyeUzaklik, yolaYakin, guncelle: function (dt, t, isik) { isikDeg.value = isik; } };
+  // hatlar: uçları birleştirilmiş araç yolları [{ sinif, z: [[x, y], ...], g: yarı genişlik }]
+  return { caddeyeUzaklik, yolaYakin, hatlar, donat, guncelle: function (dt, t, isik) { isikDeg.value = isik; } };
   };
 })();

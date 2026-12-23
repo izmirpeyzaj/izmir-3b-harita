@@ -1,0 +1,20 @@
+{
+  "name": "İzmir 3B Şehir Haritası",
+  "short_name": "İzmir",
+  "description": "İzmir'in üç boyutlu haritası: yerler, haftalık etkinlikler, test ve oyunlar.",
+  "lang": "tr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8f3e8",
+  "theme_color": "#14263f",
+  "icons": [
+    { "src": "gorsel/ikon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "gorsel/ikon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "gorsel/ikon-maske-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Bu hafta İzmir'de", "url": "./#bu-hafta" },
+    { "name": "Ne kadar İzmirlisin?", "url": "./#test" }
+  ]
+}
