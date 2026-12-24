@@ -5,6 +5,7 @@ Buradaki betik yalnız **taslak** açar. E-posta göndermez; göndermeye panelde
 
 ## Her hafta
 
+0. Yeni üyeleri listeye alın: `python araclar/bulten-uyeler.py --aktar` (eksiz çalıştırılırsa yalnız sayıyı gösterir).
 1. Bülteni hazırlayın: `araclar/bulten.py` (kullanımı dosyanın başında yazar).
 2. Kuru çalıştırın. Bu adım internete bağlanmaz:
 
@@ -31,14 +32,12 @@ değişkeninden okunur. Kullanıcının kampanya oluşturma ve 39 numaralı list
 Panelde *Campaigns → Templates* altında, içinde yalnız `{{ template "content" . }}` yazan bir şablon açın ve
 numarasını `IZMIR_BULTEN_SABLON` ortam değişkenine (ya da `--sablon` ile) verin.
 
-**izmir.cloud'u SES'te doğrulama.** Yapılmazsa SES bu adresten gelen iletiyi reddeder.
+**izmir.cloud'un SES kaydı.** 25 Aralık 2026'da `eu-central-1` bölgesinde doğrulandı. DNS kayıtları Hostinger'da:
+üç DKIM CNAME'i, `bounce.izmir.cloud` için MX ve TXT, `_dmarc.izmir.cloud`. Bunlar silinirse gönderim durur.
 
-1. AWS'de Amazon SES'i açın, bölgeyi **eu-central-1 (Frankfurt)** seçin. Doğrulama bölgeye özeldir.
-2. *Configuration → Identities → Create identity → Domain*: `izmir.cloud`. DKIM için *Easy DKIM* kalsın.
-3. SES'in verdiği üç CNAME kaydını alan adının DNS ayarlarına ekleyin. Durum *Verified*, DKIM *Successful* olmalı.
-4. Aynı sayfada *Custom MAIL FROM domain* için, başka işte kullanılmayan bir alt alan yazın (örneğin
-   `posta.izmir.cloud`) ve gösterilen bir MX ile bir TXT (SPF) kaydını ekleyin.
-5. `_dmarc.izmir.cloud` için TXT kaydı yoksa ekleyin: `v=DMARC1; p=none`. Kayıt varsa değiştirmeyin.
+**Kayıt sunucusu.** Sitedeki formu `hatira/` klasöründeki sunucu alır ve onay e-postasını izmir.cloud adıyla yollar.
+Coolify'daki `izmir-hatira` uygulamasında `SES_KULLANICI` ve `SES_PAROLA` tanımlı olmalı. listmonk anahtarı oraya
+konmaz; onaylanan adresler sitede bekler, aşağıdaki aktarma adımıyla listeye girer.
 
 AWS belgeleri: [alan adı doğrulama](https://docs.aws.amazon.com/ses/latest/dg/creating-identities.html),
 [MAIL FROM](https://docs.aws.amazon.com/ses/latest/dg/mail-from.html),
@@ -53,4 +52,4 @@ kaynaklarıdır. Bu not hukuki görüş değildir.
 
 ## Sınama
 
-`python araclar/test_bulten_taslak.py` yalnız bu bilgisayardaki sahte bir listmonk'a bağlanır.
+`python araclar/test_bulten_taslak.py`, `python araclar/test_bulten_uyeler.py` ve `node hatira/sinama.js` dışarıya bağlanmaz.

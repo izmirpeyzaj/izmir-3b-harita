@@ -11,10 +11,10 @@
   const GUN = 86400000;
   const $ = (id) => document.getElementById(id);
 
-  // Haftalık bülten: düz HTML formu listmonk'a gider, çift onayı orası yapar. acik false iken sitede hiçbir üyelik öğesi görünmez;
-  // Açmadan önce: izmir.cloud Amazon SES'te doğrulanmış ve bir deneme kaydı onay e-postasını almış olmalı (araclar/BULTEN.md).
+  // Haftalık bülten: kaydı hatira/ klasöründeki sunucu alır ve onay e-postasını yollar (araclar/BULTEN.md).
+  // Sunucusu olmayan kopyalarda (file://, GitHub Pages) ya da acik false iken sitede hiçbir üyelik öğesi görünmez.
   IZ.AYAR = IZ.AYAR || {};
-  IZ.AYAR.bulten = IZ.AYAR.bulten || { adres: 'https://bulten.oncu.cc/subscription/form', liste: '682fa54a-cab9-4b4c-bacf-55db4520f6ab', acik: false };
+  IZ.AYAR.bulten = IZ.AYAR.bulten || { adres: location.hostname === 'izmir.cloud' ? '/hatira-api/bulten/kaydol' : '', acik: true };
 
   // Yıllık takvim. araclar/bulten.py bu listeyi buradan okur: iki işaret arası geçerli JSON kalmalı.
   // gun: her yıl aynı gün (AA-GG). tarih: açıklanmış gelecek tarih. son: en son bilinen dönem [başlangıç, bitiş]. aylar: genellikle yapıldığı aylar.
@@ -874,7 +874,7 @@
 
   // ---------- Bülten ----------
   const SUS = 'izmir-bulten-sus', GONDERILDI = 'izmir-bulten-gonderildi';
-  const bultenAcik = () => { const a = IZ.AYAR.bulten; return !!(a && a.acik && /^https:\/\//.test(a.adres) && a.liste); };
+  const bultenAcik = () => { const a = IZ.AYAR.bulten; return !!(a && a.acik && a.adres); };
   const yeniMi = (ad) => Date.now() - (+oku('localStorage', ad) || 0) < 30 * GUN;
   function ornekBulten(kap) {
     katlanir(kap, 'Neye benziyor? Örneğe bakın', (d) => {
@@ -890,16 +890,12 @@
       }, { once: true });
     });
   }
-  // Düz HTML formu: yeni sekmede listmonk sayfası açılır. Sonucu buradan bilinemez, bu yüzden "üye oldunuz" denmez.
   let formNo = 0;
   function bultenForm(kaynak) {
     const f = el('form', 'bultenForm'), no = ++formNo, a = IZ.AYAR.bulten;
-    f.method = 'post';
-    f.action = a.adres;
-    f.target = '_blank';
-    f.rel = 'noopener';
     f.noValidate = true; // iletiler aşağıda Türkçe yazılır
-    const gizli = (ad, deger) => { const g = el('input'); g.type = 'hidden'; g.name = ad; g.value = deger; return g; };
+    const tuzak = el('input'); // yalnız robotlar doldurur
+    tuzak.name = 'website'; tuzak.tabIndex = -1; tuzak.autocomplete = 'off'; tuzak.hidden = true;
     const etiket = el('label', 'alanAdi', 'E-posta adresiniz'), posta = el('input', 'alan'), hata = el('p', 'formHata');
     posta.type = 'email';
     posta.name = 'email';
@@ -916,32 +912,36 @@
     kutu.setAttribute('aria-describedby', hata.id);
     riza.append(kutu, el('span', '', 'E-posta adresimin haftalık İzmir bültenini göndermek için işlenmesine ve aydınlatma metninde yazan sunucularda saklanmasına açık rıza veriyorum.'));
     const bilgi = el('p', 'kesfetKaynak'), gonder = el('button', 'ana', 'Beni de yazın'), is = el('div', 'kesfetIs');
-    bilgi.append(disBaglanti('Aydınlatma metni', 'gizlilik.html'), '. Yeni sekmede kayıt sayfası açılır; e-postanıza gelen bağlantıyla onaylamadan listeye girmezsiniz. Her bültenden tek dokunuşla çıkabilirsiniz.');
+    bilgi.append(disBaglanti('Aydınlatma metni', 'gizlilik.html'), '. E-postanıza gelen bağlantıyla onaylamadan listeye girmezsiniz. Her bültenden tek dokunuşla çıkabilirsiniz.');
     gonder.type = 'submit';
     is.append(gonder);
-    f.append(gizli('l', a.liste), gizli('nonce', ''), etiket, posta, riza, hata, is, bilgi);
-    f.addEventListener('submit', (e) => {
+    f.append(tuzak, etiket, posta, riza, hata, is, bilgi);
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
       posta.value = posta.value.trim();
       posta.removeAttribute('aria-invalid');
       const yanlis = !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(posta.value) ? posta : !kutu.checked ? kutu : null;
       hata.textContent = yanlis === posta ? 'Bu adres eksik görünüyor. Bir harf kaçmış olabilir mi?' : yanlis ? 'Size yazabilmemiz için onay kutusunu işaretlemeniz gerekiyor.' : '';
       if (yanlis) {
-        e.preventDefault();
         if (yanlis === posta) posta.setAttribute('aria-invalid', 'true');
         yanlis.focus();
         return;
       }
-      yaz('localStorage', GONDERILDI, String(Date.now()));
-      olay('bulten', { kaynak });
-      // Form gövdesi tarayıcıca okunduktan sonra yerini bilgi alır
-      setTimeout(() => {
+      gonder.disabled = true;
+      try {
+        const ulasilamadi = 'Bülten kaydına şu an ulaşılamıyor. Biraz sonra yeniden deneyin.';
+        let y, n;
+        try { y = await fetch(a.adres, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ posta: posta.value, onay: true, tuzak: tuzak.value }) }); n = await y.json(); } catch (h) { throw new Error(ulasilamadi); }
+        if (!y.ok) throw new Error(n.hata || ulasilamadi);
+        yaz('localStorage', GONDERILDI, String(Date.now()));
+        olay('bulten', { kaynak });
         const son = el('div', 'bultenTamam'), metin = el('p');
         son.tabIndex = -1;
-        metin.append(el('b', '', 'Son adım e-postanızda.'), ' Gelen onay bağlantısına dokununca listeye girersiniz. Birkaç dakikada gelmezse istenmeyen klasörüne bakın. Açılan sekmede bir hata yazıyorsa yeniden deneyin.');
+        metin.append(el('b', '', 'Son adım e-postanızda.'), ' Gelen onay bağlantısına dokununca listeye girersiniz. Birkaç dakikada gelmezse istenmeyen klasörüne bakın.');
         son.append(IZ.ikon('onay'), metin, dugme('Formu yeniden aç', '', () => { son.replaceWith(f); posta.focus(); }));
         f.replaceWith(son);
         son.focus();
-      }, 300);
+      } catch (h) { hata.textContent = h.message; } finally { gonder.disabled = false; }
     });
     return f;
   }

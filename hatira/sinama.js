@@ -2,7 +2,7 @@
 'use strict';
 const { spawn } = require('child_process'), assert = require('assert'), fs = require('fs'), os = require('os'), yol = require('path');
 const kl = fs.mkdtempSync(yol.join(os.tmpdir(), 'hatira-')), PORT = 18000 + process.pid % 2000, A = 'sinama-anahtari-sinama-anahtari', K = `http://127.0.0.1:${PORT}/hatira-api`;
-const s = spawn(process.execPath, [yol.join(__dirname, 'sunucu.js')], { env: { ...process.env, HATIRA_ANAHTAR: A, HATIRA_VERI: yol.join(kl, 'a.db'), HATIRA_KAYNAK: 'https://izmir.cloud', PORT }, stdio: ['ignore', 'pipe', 'inherit'] });
+const s = spawn(process.execPath, [yol.join(__dirname, 'sunucu.js')], { env: { ...process.env, HATIRA_ANAHTAR: A, HATIRA_VERI: yol.join(kl, 'a.db'), HATIRA_KAYNAK: 'https://izmir.cloud', POSTA_DOSYA: yol.join(kl, 'posta'), PORT }, stdio: ['ignore', 'pipe', 'inherit'] });
 const iste = async (p, veri, ek = {}) => { const y = await fetch(K + p, { method: veri ? 'POST' : 'GET', headers: { Origin: 'https://izmir.cloud', 'Content-Type': 'application/json', 'X-Forwarded-For': '1.1.1.1', ...ek }, body: veri && JSON.stringify(veri) }); return [y.status, await y.json()]; };
 const yon = { Authorization: 'Bearer ' + A }, h = (m, e) => ({ yer: 'asansor', ad: 'Ayşe', metin: m, onay: true, ...e });
 (async () => {
@@ -25,6 +25,26 @@ const yon = { Authorization: 'Bearer ' + A }, h = (m, e) => ({ yer: 'asansor', a
   assert.equal((await iste('/gonder', h('Bugünkü altıncı hatıram')))[0], 429);
   for (let i = 0; i < 10; i++) await iste('/yonetim/liste', null, { Authorization: 'Bearer yok', 'X-Forwarded-For': '9.9.9.9, 2.2.2.2' });
   assert.equal((await iste('/yonetim/liste', null, { ...yon, 'X-Forwarded-For': '8.8.8.8, 2.2.2.2' }))[0], 429, 'uydurma IP sınırı aşmamalı');
+  // Bülten: onaylanmadan listeye girmez, yalnız düğmeyle onaylanır, aktarılınca silinir
+  const P = 'deneme@ornek.com', ip = (a) => ({ 'X-Forwarded-For': a }), posta = () => fs.readFileSync(yol.join(kl, 'posta'), 'utf8').trim().split('\n').map((x) => JSON.parse(x));
+  for (const v of [{ posta: P }, { posta: 'eksik@', onay: true }, { posta: 'a@b.co\r\nRCPT TO:<x@y.co>', onay: true }, { posta: 'a@b.co, c@d.co', onay: true }]) assert.equal((await iste('/bulten/kaydol', v, ip('3.3.3.3')))[0], 400);
+  assert(!fs.existsSync(yol.join(kl, 'posta')));
+  assert.equal((await iste('/bulten/kaydol', { posta: ' Deneme@Ornek.com ', onay: true }, ip('3.3.3.3')))[0], 200);
+  const m = posta()[0], bag = /k=([\w-]+)/.exec(m.duz)[1];
+  assert.equal(m.kime, P); assert(m.html.includes(bag)); assert(/^[\x20-\x7e\r\n]*$/.test(m.ham), 'ham ileti yalnız ASCII olmalı');
+  const bek = async () => (await iste('/yonetim/bulten', null, yon))[1].liste;
+  assert.equal((await iste('/yonetim/bulten', null, ip('4.4.4.4')))[0], 401);
+  assert.equal((await bek()).length, 0);
+  const g = await fetch(K + '/bulten/onay?k=' + bag); assert.equal(g.status, 200); assert(!(await g.text()).includes('NONCE')); assert.equal((await bek()).length, 0, 'bağlantıyı açmak onay sayılmamalı');
+  const onayla = async (k, o = 'https://izmir.cloud') => (await fetch(K + '/bulten/onay', { method: 'POST', headers: { Origin: o }, body: new URLSearchParams({ k }) })).status;
+  assert.equal(await onayla(bag, 'https://kotu.example'), 403); assert.equal(await onayla('x'.repeat(32)), 410); assert.equal(await onayla(bag), 200); assert.equal(await onayla(bag), 200);
+  assert.deepEqual((await bek()).map((x) => x.posta), [P]);
+  await iste('/bulten/kaydol', { posta: P, onay: true }, ip('3.3.3.3')); assert.equal(posta().length, 1, 'onaylı adrese yeniden ileti gitmemeli');
+  assert.equal((await iste('/yonetim/bulten', { aktarilan: [P, 'yok@ornek.com'] }, yon))[1].silinen, 1); assert.equal((await bek()).length, 0);
+  for (let i = 0; i < 4; i++) await iste('/bulten/kaydol', { posta: 'b@ornek.com', onay: true }, ip('5.5.5.' + i));
+  assert.equal(posta().filter((x) => x.kime === 'b@ornek.com').length, 3, 'bir adrese günde en çok üç ileti');
+  for (let i = 0; i < 5; i++) await iste('/bulten/kaydol', { posta: `c${i}@ornek.com`, onay: true }, ip('6.6.6.6'));
+  assert.equal((await iste('/bulten/kaydol', { posta: 'd@ornek.com', onay: true }, ip('6.6.6.6')))[0], 429);
   const y = await fetch(K + '/yonetim'); assert.equal(y.status, 200); assert(!(await y.text()).includes('NONCE'));
-  console.log('Hatıra defteri sınaması geçti.');
+  console.log('Hatıra defteri ve bülten sınaması geçti.');
 })().catch((e) => { console.error(e); process.exitCode = 1; }).finally(() => { s.once('exit', () => fs.rmSync(kl, { recursive: true, force: true })); s.kill(); });

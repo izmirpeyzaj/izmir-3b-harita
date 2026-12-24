@@ -1,5 +1,6 @@
 // İzmir Hatıra Defteri'nin sunucusu. Bağımlılığı yoktur: Node 24 ve içindeki SQLite.
 // Gelen her hatıra bekler; yönetim sayfasında onaylanmadan kimse göremez. IP adresi diske yazılmaz.
+// Bülten kaydı bulten.js'te, onay e-postası posta.js'te.
 // Ortam: HATIRA_ANAHTAR (yönetim, en az 24 harf), HATIRA_VERI (veritabanı yolu), HATIRA_KAYNAK (izinli site), PORT
 'use strict';
 const http = require('http'), fs = require('fs'), yol = require('path');
@@ -51,11 +52,14 @@ const temiz = (s, satirli) => String(s == null ? '' : s).normalize('NFC')
 const BAGLANTI = /https?:|www\.|\b[\w-]+\.(com|net|org|tr|io|cc|ru|xyz|info|me|co|site|online|shop)\b|\S+@\S+\.\S+/i, TELEFON = /(?:\+?\d[\s().-]?){10,}/;
 
 class Hata extends Error { constructor(kod, ileti) { super(ileti); this.kod = kod; } }
-const govde = (q) => new Promise((tamam, ret) => {
-  if (!/^application\/json/.test(q.headers['content-type'] || '')) return ret(new Hata(415, 'Biçim yanlış.'));
+const bulten = require('./bulten')({ vt, Hata, ozet, sayi, say, kok: KAYNAK[0] + '/hatira-api', rastgele: () => randomBytes(24).toString('base64url') });
+bulten.temizle();
+setInterval(bulten.temizle, GUN / 24).unref();
+const govde = (q, form) => new Promise((tamam, ret) => {
+  if (!(form ? /^application\/x-www-form-urlencoded/ : /^application\/json/).test(q.headers['content-type'] || '')) return ret(new Hata(415, 'Biçim yanlış.'));
   let boy = 0; const p = [];
   q.on('data', (d) => { boy += d.length; if (boy > 8192) { ret(new Hata(413, 'Metin çok uzun.')); q.destroy(); } else p.push(d); });
-  q.on('end', () => { try { const n = JSON.parse(Buffer.concat(p).toString('utf8')); if (!n || typeof n !== 'object') throw 0; tamam(n); } catch (e) { ret(new Hata(400, 'İstek okunamadı.')); } });
+  q.on('end', () => { if (form) return tamam(Object.fromEntries(new URLSearchParams(Buffer.concat(p).toString('utf8')))); try { const n = JSON.parse(Buffer.concat(p).toString('utf8')); if (!n || typeof n !== 'object') throw 0; tamam(n); } catch (e) { ret(new Hata(400, 'İstek okunamadı.')); } });
   q.on('error', ret);
 });
 const disari = (h) => ({ id: h.id, yer: h.yer, ad: h.ad, metin: h.metin, ay: new Date(h.zaman).toISOString().slice(0, 7) });
@@ -96,6 +100,12 @@ const sunucu = http.createServer(async (q, r) => {
     if (is === 'GET /yer') return bitir(200, { liste: S.yer.all(String(u.searchParams.get('id') || '').slice(0, 60)).map(disari) }, { 'Cache-Control': 'public, max-age=30' });
     if (is === 'POST /gonder') return bitir(200, gonder(await govde(q), kim));
     if (is === 'POST /sil') { const b = await govde(q); return bitir(200, { tamam: S.kendiSil.run(String(b.id || ''), ozet(String(b.silme || '')).toString('hex')).changes > 0 }); }
+    if (is === 'POST /bulten/kaydol') return bitir(200, await bulten.kaydol(await govde(q), kim));
+    if (p === '/bulten/onay' && (q.method === 'GET' || q.method === 'POST')) {
+      const [kod, html] = q.method === 'GET' ? bulten.onaySor(String(u.searchParams.get('k') || '')) : bulten.onayla(String((await govde(q, true)).k || '')), n = randomBytes(12).toString('base64');
+      // same-origin: no-referrer olsaydı tarayıcı form gönderirken Origin'i "null" yazardı
+      return bitir(kod, html.replaceAll('NONCE', n), { 'Content-Type': 'text/html; charset=utf-8', 'Referrer-Policy': 'same-origin', 'X-Robots-Tag': 'noindex', 'Content-Security-Policy': `default-src 'none'; style-src 'nonce-${n}'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'` });
+    }
     if (is === 'GET /yonetim') {
       const n = randomBytes(12).toString('base64');
       return bitir(200, SAYFA.replaceAll('NONCE', n), { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex', 'Content-Security-Policy': `default-src 'none'; connect-src 'self'; script-src 'nonce-${n}'; style-src 'nonce-${n}'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'` });
@@ -103,6 +113,8 @@ const sunucu = http.createServer(async (q, r) => {
     if (p.startsWith('/yonetim/')) {
       yetki(q, kim);
       if (is === 'GET /yonetim/liste') { const d = u.searchParams.get('durum'); return bitir(200, { bekleyen: S.bekleyen.get().n, liste: S.liste.all(['onayli', 'red'].includes(d) ? d : 'bekliyor') }); }
+      if (is === 'GET /yonetim/bulten') return bitir(200, { liste: bulten.liste() });
+      if (is === 'POST /yonetim/bulten') { const b = await govde(q); return bitir(200, { silinen: bulten.aktarildi(Array.isArray(b.aktarilan) ? b.aktarilan : []) }); }
       if (is === 'POST /yonetim/karar') {
         const b = await govde(q), id = String(b.id || '');
         if (b.karar === 'sil') return bitir(200, { tamam: S.sil.run(id).changes > 0 });
