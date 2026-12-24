@@ -1,5 +1,5 @@
 // Atatürk Anıtı'nın yoğrulan yüzeylerini js/anit-ag.js dosyasına yazar; sayfa her açılışta yeniden hesaplamaz.
-// Anıtın biçimi (js/yapilar-merkez.js, ataturkAniti) ya da Zübeyde Hanım heykeli (js/yapilar-alsancak.js) değişince yeniden çalıştırın:
+// Anıtın biçimi (js/yapilar-merkez.js, ataturkAniti) ya da Zübeyde Hanım büstü (js/yapilar-alsancak.js) değişince yeniden çalıştırın:
 //   node araclar/anit_pisir.js <puppeteer-core klasörü> [adres]
 const fs = require('fs'), yol = require('path');
 const pup = require(process.argv[2] || 'puppeteer-core'), adres = process.argv[3] || 'http://localhost:8765/index.html';

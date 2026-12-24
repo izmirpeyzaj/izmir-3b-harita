@@ -211,6 +211,8 @@
   };
   HARF['İ'] = HARF.I.concat([[0.5, 1.15, 0.5, 1.27]]);
   HARF['Ş'] = HARF.S.concat([[0.5, -0.08, 0.42, -0.26]]);
+  HARF['Ö'] = HARF.O.concat([[0.25, 1.15, 0.25, 1.27], [0.75, 1.15, 0.75, 1.27]]);
+  Object.assign(HARF, { 1: [[0.2, 0.75, 0.5, 1], [0.5, 1, 0.5, 0]], 2: [[0, 0.85, 0.5, 1], [0.5, 1, 0.95, 0.7], [0.95, 0.7, 0, 0], [0, 0, 1, 0]], 3: [[0, 1, 0.9, 0.9], [0.9, 0.9, 0.35, 0.55], [0.35, 0.55, 0.95, 0.3], [0.95, 0.3, 0, 0]], 9: [[0.95, 0.5, 0.1, 0.5], [0.1, 0.5, 0.1, 0.95], [0.1, 0.95, 0.95, 0.95], [0.95, 0.95, 0.95, 0.4], [0.95, 0.4, 0.4, 0]] });
   HARF['Ü'] = HARF.U.concat([[0.25, 1.15, 0.25, 1.27], [0.75, 1.15, 0.75, 1.27]]);
 
   // p cephesinde (x, y) ortalı yazı; h harf boyu
@@ -1549,121 +1551,128 @@
     return m;
   }
 
-  // Oturan figür: +z ön, kaide üstü y = 0, boy yaklaşık 1,45. Uzun etek, omuzlara dökülen örtü, kucakta kavuşan eller
-  function zubeydeHeykeli() {
-    const g = new THREE.Group(), ton = ['#4a3a28', '#8c6f48', '#d0b27e'].map((q) => new THREE.Color(q));
-    // Koltuk: sade arkalıklı oturak
-    const otur = (w, h, z1, x, y, z) => g.add(koy(IZ.heykelTunc(IZ.pahli(w, h, z1, 0.02, '#7a6242', { doku: 'metal' }), '#6f5838'), x, y, z));
-    otur(0.62, 0.44, 0.5, 0, 0, -0.12); otur(0.62, 0.62, 0.07, 0, 0.42, -0.35);
-    const B = IZ.heykel(60), cift = (f) => { f(-1); f(1); };
-    // Bol entari: gövde, dizlerden yere inen tek parça geniş etek
-    B.zincir([[0, 0.56, -0.12, 0.2], [0, 0.72, -0.12, 0.185], [0, 0.92, -0.13, 0.17], [0, 1.03, -0.13, 0.14]], 0.05, [1.16, 1, 0.84]);
-    B.zincir([[0, 0.51, -0.05, 0.13], [0, 0.5, 0.18, 0.11], [0, 0.44, 0.27, 0.115], [0, 0.26, 0.3, 0.13], [0, 0.07, 0.33, 0.16]], 0.05, [1.6, 1, 1]);
+  // Kayadaki tunç büst: başörtüsü çene altında daralarak biter. +z ön, baş merkezi sıfırda
+  function zubeydeBustu() {
+    const H = IZ.heykel(60), cift = (f) => { f(-1); f(1); };
+    H.boru([0, 0.1, -0.05], [0, -0.06, -0.05], 0.29, 0.285, 0.01, [0.95, 1.05, 0.95]);
+    // Örtünün yanlardan inip göğüste sivrilen uçları
+    H.zincir([[0, -0.2, -0.02, 0.25], [0, -0.38, 0.0, 0.2], [0.01, -0.54, 0.0, 0.12], [0.03, -0.64, 0, 0.05]], 0.08, [1.1, 1, 0.75]);
+    H.boru([0, 0.01, 0.3], [0, -0.1, 0.3], 0.235, 0.205, 0.016, [0.83, 1.08, 1], true);
+    H.boru([0, 0.045, 0.02], [0, -0.03, 0.035], 0.212, 0.21, 0.004, [0.9, 1, 1]).boru([0, -0.085, 0.085], [0, -0.155, 0.1], 0.162, 0.132, 0.07);
     cift((t) => {
-      B.zincir([[t * 0.115, 0.55, 0.0, 0.112], [t * 0.125, 0.545, 0.25, 0.1], [t * 0.13, 0.46, 0.33, 0.092], [t * 0.13, 0.25, 0.34, 0.09]], 0.035); // dizler
-      B.boru([t * 0.075, 0.03, 0.46], [t * 0.08, 0.028, 0.51], 0.036, 0.03, 0.012, [1.1, 0.8, 1]);
-      // Geniş kollu entari, kucakta kavuşan eller
-      B.zincir([[t * 0.165, 0.99, -0.13, 0.1], [t * 0.245, 0.82, -0.08, 0.092], [t * 0.24, 0.71, 0.0, 0.088], [t * 0.15, 0.7, 0.12, 0.075]], 0.05);
-      B.boru([t * 0.1, 0.7, 0.175], [t * 0.095, 0.7, 0.18], 0.055, 0.055, 0.004, null, true);
+      H.boru([t * 0.08, -0.065, 0.185], [t * 0.09, -0.075, 0.175], 0.06, 0.056, 0.05);
+      H.zincir([[t * 0.032, 0.058, 0.236, 0.012], [t * 0.082, 0.07, 0.222, 0.013], [t * 0.135, 0.044, 0.18, 0.008]], 0.02);
+      H.boru([t * 0.072, 0.016, 0.262], [t * 0.09, 0.013, 0.252], 0.032, 0.028, 0.022, [1.45, 0.85, 1], true).boru([t * 0.074, 0.011, 0.218], [t * 0.086, 0.01, 0.213], 0.024, 0.022, 0.005, [1.4, 0.85, 1]);
+      H.boru([t * 0.02, -0.058, 0.268], [t * 0.023, -0.059, 0.262], 0.014, 0.014, 0.014);
+      H.zincir([[t * 0.045, -0.07, 0.262, 0.004], [t * 0.075, -0.125, 0.236, 0.007]], 0.018, null, true);
+      H.boru([t * 0.004, -0.115, 0.25], [t * 0.036, -0.119, 0.24], 0.01, 0.005, 0.012).boru([t * 0.004, -0.136, 0.249], [t * 0.03, -0.135, 0.24], 0.012, 0.006, 0.012);
+      H.zincir([[t * 0.2, 0.15, 0.13, 0.003], [t * 0.245, -0.06, 0.13, 0.008], [t * 0.17, -0.3, 0.2, 0.009], [t * 0.06, -0.48, 0.17, 0.003]], 0.03, null, true);
     });
-    B.zincir([[0.11, 0.695, 0.13, 0.034], [0.04, 0.69, 0.2, 0.034], [-0.035, 0.685, 0.215, 0.026]], 0.01, [1, 0.8, 1]).zincir([[-0.11, 0.705, 0.13, 0.034], [-0.03, 0.715, 0.205, 0.033], [0.04, 0.712, 0.23, 0.024]], 0.01, [1, 0.75, 1]);
-    // Kumaş kıvrımları: dizlerden eteğe inenler ve iki diz arasında sarkanlar
-    for (const [x, x2, z] of [[-0.23, -0.27, 0.3], [-0.16, -0.18, 0.4], [-0.06, -0.09, 0.425], [0.03, 0.02, 0.43], [0.11, 0.12, 0.42], [0.2, 0.23, 0.36]]) B.zincir([[x, 0.47, z, 0.004], [(x + x2) / 2, 0.26, z + 0.025, 0.013], [x2, 0.04, z + 0.06, 0.021]], 0.035, null, true);
-    for (const [y, z] of [[0.5, 0.36], [0.4, 0.39]]) B.zincir([[-0.09, y + 0.04, z + 0.01, 0.004], [0, y - 0.02, z, 0.009], [0.09, y + 0.04, z + 0.01, 0.004]], 0.03, null, true);
-    B.boru([-1, -0.1, 0.2], [1, -0.1, 0.2], 0.1, 0.1, 0.005, null, true);
-    g.add(B.ag(0.0175, [-0.38, 0, -0.36, 0.38, 1.2, 0.58], ton, 3800));
-    // Başörtüsü ve yüz: 1 birim baş kalıbı, 0,4 ölçekli
-    const H = IZ.heykel(61);
-    H.boru([0, 0.08, -0.07], [0, -0.08, -0.08], 0.285, 0.275, 0.01, [0.93, 1.03, 1]);
-    // Örtü çeneden sonra omuzlara ve göğse tek parça yayılır
-    H.zincir([[0, -0.2, -0.05, 0.225], [0, -0.42, -0.03, 0.27], [0, -0.64, -0.03, 0.34], [0, -0.88, -0.02, 0.37]], 0.12, [1.24, 1, 0.8]);
-    H.boru([0, 0.01, 0.31], [0, -0.095, 0.31], 0.235, 0.205, 0.016, [0.83, 1.05, 1], true); // yüz açıklığı
-    H.boru([0, 0.045, 0.02], [0, -0.03, 0.035], 0.212, 0.21, 0.004, [0.9, 1, 1]).boru([0, -0.085, 0.085], [0, -0.15, 0.1], 0.165, 0.138, 0.07);
-    cift((t) => {
-      H.boru([t * 0.08, -0.07, 0.185], [t * 0.09, -0.08, 0.175], 0.062, 0.058, 0.06);
-      H.zincir([[t * 0.032, 0.058, 0.234, 0.01], [t * 0.082, 0.07, 0.22, 0.011], [t * 0.135, 0.046, 0.18, 0.007]], 0.022);
-      H.boru([t * 0.072, 0.018, 0.262], [t * 0.088, 0.016, 0.254], 0.026, 0.024, 0.024, [1.45, 0.8, 1], true).boru([t * 0.074, 0.013, 0.222], [t * 0.086, 0.012, 0.217], 0.024, 0.022, 0.005, [1.4, 0.85, 1]);
-      H.zincir([[t * 0.045, 0.015, 0.247, 0.0025], [t * 0.08, 0.009, 0.25, 0.003], [t * 0.115, 0.015, 0.233, 0.0025]], 0.004, null, true);
-      H.boru([t * 0.018, -0.058, 0.268], [t * 0.021, -0.059, 0.262], 0.013, 0.013, 0.014);
-      H.boru([t * 0.004, -0.112, 0.253], [t * 0.036, -0.112, 0.243], 0.01, 0.005, 0.014).boru([t * 0.004, -0.133, 0.252], [t * 0.03, -0.13, 0.243], 0.011, 0.006, 0.014);
-    });
-    H.zincir([[0, 0.045, 0.232, 0.012], [0, -0.01, 0.254, 0.014], [0, -0.05, 0.272, 0.017]], 0.018).zincir([[-0.046, -0.119, 0.244, 0.0015], [0, -0.123, 0.263, 0.003], [0.046, -0.119, 0.244, 0.0015]], 0.005, null, true);
-    // Örtünün kenarı ve çapraz kıvrımları
-    H.zincir([[-0.17, -0.2, 0.17, 0.01], [-0.05, -0.36, 0.215, 0.018], [0.14, -0.56, 0.235, 0.02], [0.3, -0.78, 0.2, 0.01]], 0.035, null, true).zincir([[0.18, -0.2, 0.16, 0.008], [0.12, -0.34, 0.2, 0.014], [0.02, -0.45, 0.225, 0.006]], 0.035, null, true);
-    cift((t) => { for (const [a, b, z] of [[0.27, 0.4, 0.05], [0.25, 0.46, -0.08]]) H.zincir([[t * a, -0.2, z, 0.006], [t * (a + 0.07), -0.45, z + 0.04, 0.017], [t * b, -0.8, z + 0.06, 0.012]], 0.045, null, true); });
-    H.zincir([[-0.2, -0.72, 0.24, 0.006], [-0.02, -0.82, 0.27, 0.016], [0.2, -0.95, 0.24, 0.008]], 0.04, null, true);
-    const bas = H.ag(0.0175, [-0.62, -1.32, -0.46, 0.62, 0.42, 0.42], ton.concat(1), 4600);
-    bas.scale.setScalar(0.4); bas.rotation.x = 0.06;
-    g.userData.bas = bas;
-    g.add(koy(bas, 0, 1.31, -0.1));
-    return g;
+    H.zincir([[0, 0.045, 0.234, 0.013], [0, -0.01, 0.256, 0.015], [0, -0.05, 0.274, 0.019]], 0.016).zincir([[-0.044, -0.126, 0.24, 0.002], [0, -0.126, 0.262, 0.004], [0.044, -0.126, 0.24, 0.002]], 0.005, null, true);
+    H.zincir([[-0.15, -0.24, 0.17, 0.01], [-0.03, -0.38, 0.17, 0.018], [0.06, -0.54, 0.11, 0.008]], 0.03, null, true);
+    return H.ag(0.0165, [-0.36, -0.72, -0.36, 0.36, 0.44, 0.4], ['#141a19', '#33403d', '#71837d'].map((q) => new THREE.Color(q)).concat(1.2), 5200);
+  }
+
+  // Yamanlar kayası: dış çizgisi fotoğraftan ölçülmüş yontulmamış blok. +z ön, x sağa, taban y = 0, boy 4 birim
+  let kayaMalzeme = null;
+  function yamanlarKayasi() {
+    const kes = [[0, -1.55, 1.55, 0.98], [0.5, -1.55, 1.54, 0.95], [1, -1.53, 1.49, 0.9], [1.55, -1.45, 1.41, 0.84], [2.05, -1.32, 1.34, 0.77], [2.6, -1.08, 1.28, 0.68], [3.03, -0.86, 1.21, 0.6], [3.35, -0.58, 1.17, 0.52], [3.66, -0.1, 1.08, 0.42], [3.87, 0.18, 0.94, 0.32], [4, 0.36, 0.62, 0.14]];
+    const olc = (h, e) => { let k = 1; while (k < kes.length - 1 && kes[k][0] < h) k++; const a = kes[k - 1], b = kes[k], t = Math.min(1, Math.max(0, (h - a[0]) / (b[0] - a[0]))); return a[e] + (b[e] - a[e]) * t; };
+    const sac = (a, b, c) => { const v = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return v - Math.floor(v); };
+    const gur = (x, y, z) => {
+      const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), y3 = (t) => t * t * (3 - 2 * t), a = y3(x - X), b = y3(y - Y), c = y3(z - Z), k = (p, q, t) => p + (q - p) * t;
+      return k(k(k(sac(X, Y, Z), sac(X + 1, Y, Z), a), k(sac(X, Y + 1, Z), sac(X + 1, Y + 1, Z), a), b), k(k(sac(X, Y, Z + 1), sac(X + 1, Y, Z + 1), a), k(sac(X, Y + 1, Z + 1), sac(X + 1, Y + 1, Z + 1), a), b), c) * 2 - 1;
+    };
+    const N = 168, M = 88, K = [], R = [], I = [], UV = [], us = (v) => Math.sign(v) * Math.pow(Math.abs(v), 0.5), aci = [];
+    // Köşeler çevre boyunca eşit aralıkla dizilir; yoksa ön yüzün ortası seyrek kalır
+    const cev = [0]; for (let i = 1, q = [1, 0]; i <= 2000; i++) { const a = i / 2000 * PI * 2, w = [us(Math.cos(a)), us(Math.sin(a))]; cev.push(cev[i - 1] + Math.hypot((w[0] - q[0]) * 1.4, (w[1] - q[1]) * 0.8)); q = w; }
+    for (let i = 0, k = 0; i < N; i++) { while (cev[k] < cev[2000] * i / N) k++; aci.push(k / 2000 * PI * 2); }
+    const ton = ['#a89484', '#c4a28d', '#a8a297', '#5f544c', '#cfc4b8'].map((q) => new THREE.Color(q)), r = new THREE.Color();
+    for (let j = 0; j <= M; j++) for (let i = 0; i < N; i++) {
+      const h = j / M * 4, a = aci[i], c = Math.cos(a), s = Math.sin(a);
+      const l = olc(h, 1), g = olc(h, 2), d = olc(h, 3);
+      let x = (l + g) / 2 + us(c) * (g - l) / 2, z = us(s) * d;
+      // Damarlar düşeye yakın uzanır; büyük düzlemler, orta oyuklar, ince pürüz
+      const e = x * 0.95 + h * 0.16, iri = gur(e * 1.3 + 7, h * 0.7, z * 1.3), orta = gur(e * 4.2, h * 1.3 + 3, z * 4 + 5), ince = gur(x * 13, h * 9, z * 13), yarik = Math.pow(1 - Math.abs(gur(e * 2.6 + 11, h * 0.55 + 2, z * 2.2)), 7);
+      const it = 0.13 * iri + 0.05 * orta + 0.03 * ince + 0.035 * Math.round(gur(e * 2.1 + 4, h * 0.9 + 6, z * 2) * 3) - 0.1 * yarik, son = Math.min(1, (4 - h) / 0.35);
+      // Büstün oturduğu yer düzdür
+      const buyuk = s > 0 ? Math.min(1, Math.hypot((x + 0.02) / 0.55, (h - 2.02) / 0.6)) : 1;
+      x += us(c) * it * 0.8 * son; z += us(s) * it * (0.35 + 0.65 * buyuk) * son;
+      K.push(x, h + 0.05 * orta * son, z);
+      const orta2 = Math.exp(-Math.pow((x + 0.02) / 0.3, 2)) * (h < 2.6 ? 1 : 0.4), leke = Math.max(0, gur(x * 3.1 + 2, h * 0.7 + 9, z * 2)), koyu = Math.max(0, Math.min(1, (Math.exp(-Math.pow((x - 0.68) / 0.24, 2)) * (h > 0.7 && h < 2.7 ? 1 : 0.25) + yarik) * (0.65 + 0.5 * orta)));
+      r.copy(ton[0]).lerp(ton[2], leke * 0.9).lerp(ton[1], Math.max(0, Math.min(1, orta2 * 0.75 + 0.35 * iri))).lerp(ton[3], koyu * 0.75).lerp(ton[4], Math.max(0, gur(x * 7, h * 6, z * 7) - 0.45) * 1.1).multiplyScalar(0.92 + 0.16 * ince + 0.1 * orta);
+      R.push(r.r, r.g, r.b);
+      UV.push(x * 0.55 + z * 0.4, h * 0.42);
+    }
+    for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const a = j * N + i, b = j * N + (i + 1) % N; I.push(a, a + N, b, b, a + N, b + N); }
+    const t = K.length / 3;
+    K.push(0.49, 4.02, 0); UV.push(0.27, 1.69); R.push(ton[2].r, ton[2].g, ton[2].b);
+    for (let i = 0; i < N; i++) I.push(M * N + i, t, M * N + (i + 1) % N);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(K, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(R, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
+    geo.setIndex(I);
+    geo.computeVertexNormals();
+    if (!kayaMalzeme) {
+      // Taşın gözeneği ve ince damarları: kenarları birbirini tutan gri doku
+      const B = 256, tv = document.createElement('canvas'), cx = tv.getContext('2d'), im = cx.createImageData(B, B);
+      const dn = (x, y, f, q) => { const m = (v) => ((v % f) + f) % f, X = Math.floor(x * f), Y = Math.floor(y * f), y3 = (t) => t * t * (3 - 2 * t), a = y3(x * f - X), b = y3(y * f - Y), k = (i, j) => sac(m(X + i), m(Y + j), q); return (k(0, 0) * (1 - a) + k(1, 0) * a) * (1 - b) + (k(0, 1) * (1 - a) + k(1, 1) * a) * b; };
+      for (let j = 0; j < B; j++) for (let i = 0; i < B; i++) {
+        const x = i / B, y = j / B, damar = Math.pow(1 - Math.abs(2 * dn(x + 0.06 * dn(x, y, 5, 3), y, 9, 1) - 1), 9), v = 0.5 + 0.22 * dn(x, y, 9, 2) + 0.2 * dn(x, y, 31, 4) + 0.24 * dn(x, y, 90, 5) - 0.28 * damar, o = (j * B + i) * 4;
+        im.data[o] = im.data[o + 1] = im.data[o + 2] = Math.max(0, Math.min(255, v * 255)); im.data[o + 3] = 255;
+      }
+      tv.width = tv.height = B; cx.putImageData(im, 0, 0);
+      const dk = new THREE.CanvasTexture(tv); dk.wrapS = dk.wrapT = THREE.RepeatWrapping; dk.colorSpace = THREE.SRGBColorSpace; dk.anisotropy = 4;
+      kayaMalzeme = new THREE.MeshStandardMaterial({ color: new THREE.Color(1.5, 1.52, 1.55), vertexColors: true, map: dk, bumpMap: dk, bumpScale: 1.5, roughness: 0.95, metalness: 0, emissive: '#ffe2c4', emissiveIntensity: 0 });
+      kayaMalzeme.onBeforeCompile = (q) => { q.fragmentShader = q.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= diffuseColor.rgb;'); };
+      kayaMalzeme.userData.guc = 0.16; // gece çimdeki projektörler
+      IZ.isikliMalzemeler.push(kayaMalzeme);
+    }
+    const m = new THREE.Mesh(geo, kayaMalzeme);
+    m.castShadow = m.receiveShadow = true;
+    return m;
   }
 
   // ---------- Zübeyde Hanım Anıt Mezarı ----------
-  // Yamanlar'dan getirilen pembe doğal kaya, kabartma portre ve sade mermer mezar.
+  // Fotoğrafa göre: yuvarlak çim göbekte tek kaya, üstünde tunç büst; önünde yazıt ve koyu taş kaplama. on: +z ön, x sağa
   function zubeyde() {
-    const g = new THREE.Group();
-    const mermer = '#f1eee6', tas = '#dcd5c5';
-    g.add(IZ.kutu(8.4, 0.1, 8.4, '#8a9f6b', CIM));
-    g.add(koy(IZ.pahli(5.4, 0.15, 6.6, 0.03, '#ded6c4', PARKE), 0, 0.1, 0));
-    // Yamanlar kayası ve basamaklı mermer kaide
-    [[4.4, 2.8, 0], [4.0, 2.4, 0.14], [3.6, 2.0, 0.28]].forEach(([w, d, y]) => g.add(koy(IZ.pahli(w, 0.14, d, 0.03, mermer, MERMER), 0, 0.25 + y, 1.75)));
-    kaya(g, 0, 0.62, 2.0, 1.5, 3.05, 0.95, '#c79a88', 1.3, 4);
-    kaya(g, 1.35, 0.6, 2.1, 0.62, 0.72, 0.55, '#b98a78', 4.1, 3);
-    kaya(g, -1.35, 0.6, 2.05, 0.55, 0.5, 0.5, '#c29382', 2.2, 3);
-    kaya(g, 1.0, 0.62, 1.15, 0.3, 0.24, 0.26, '#b98a78', 5.2, 2);
-    // Kabartma portre madalyonu ve kitabe (ön yüz -z)
-    const T = { metal: 0.3, puruz: 0.5, doku: 'metal' }, tunc = '#8a6b42';
-    const on = grupla(g, 0, 0, 1.1, PI);
-    const dv = IZ.silindir(0.5, 0.54, 0.2, 28, tunc, T);
-    dv.scale.set(0.86, 1, 1.1);
-    on.add(koy(dv.rotateX(PI / 2), 0, 2.75, -0.14));
-    const cer = halka(0.5, 0.05, '#b9935c', T, 28);
-    cer.scale.set(0.86, 1.1, 1);
-    on.add(koy(cer, 0, 2.75, 0.06));
-    // Kabartma: heykelin başı yassıltılarak madalyona oturur
-    const heykel = zubeydeHeykeli(), portre = heykel.userData.bas.clone();
-    portre.scale.set(0.56, 0.56, 0.34); portre.rotation.set(0, 0, 0);
-    on.add(koy(portre, 0, 2.99, 0.085));
-    on.add(koy(IZ.pahli(1.3, 0.8, 0.24, 0.03, '#8d7350', T), 0, 1.2, -0.05));
-    on.add(koy(cerceve(1.18, 0.68, 0.04, 0.03, '#c9a878', DUZ), 0, 1.26, 0.07));
-    for (let i = 0; i < 5; i++) on.add(koy(golgesiz(IZ.kutu([0.7, 0.95, 0.88, 0.95, 0.4][i], 0.045, 0.02, '#ecdcb0', DUZ)), 0, 1.78 - i * 0.11, 0.08));
-    // Mezar: basamaklı mermer sanduka, toprağında çiçekler, baş taşı
-    g.add(koy(IZ.pahli(1.7, 0.12, 2.7, 0.03, tas, MERMER), 0, 0.25, -1.3));
-    g.add(koy(IZ.pahli(1.45, 0.12, 2.4, 0.03, mermer, MERMER), 0, 0.37, -1.3));
-    g.add(koy(IZ.pahli(1.15, 0.42, 2.05, 0.04, mermer, MERMER), 0, 0.49, -1.3));
-    g.add(koy(IZ.pahli(1.28, 0.09, 2.18, 0.03, '#ffffff', MERMER), 0, 0.91, -1.3));
-    g.add(koy(golgesiz(IZ.kutu(0.7, 0.05, 1.5, '#6a9f4e', { doku: 'yaprak' })), 0, 0.98, -1.4));
-    for (let i = 0; i < 12; i++) g.add(koy(IZ.kure(0.075, ['#b04a3c', '#ffffff', '#f2a0c0'][i % 3], DUZ), (i % 2 ? 0.17 : -0.17) + (rast(i) - 0.5) * 0.1, 1.06, -2.02 + i * 0.115));
-    const bt = aciklik(THREE.Shape, 0.72, 0.95, 'yuvarlak');
-    g.add(koy(levha(bt, 0.14, mermer, MERMER), 0, 0.98, -0.4));
-    for (let i = 0; i < 3; i++) g.add(koy(golgesiz(IZ.kutu(0.4 - i * 0.07, 0.035, 0.02, '#a58a55', DUZ)), 0, 1.5 - i * 0.1, -0.41));
-    basamak(g, 0, 0.25, -3.0, 2.2, 1, '#ebe6da');
-    for (const s of [-1, 1]) {
-      // Çelenkler: yapraklı halka, kırmızı kurdele, ayak
-      const c = grupla(g, s * 1.15, 0.25, -2.7);
-      c.rotation.x = 0.28;
-      c.add(koy(halka(0.3, 0.09, '#3f8a45', { doku: 'yaprak' }, 18), 0, 0.5, 0));
-      for (let i = 0; i < 9; i++) c.add(koy(IZ.kure(0.05, i % 3 ? '#ffffff' : '#b04a3c', DUZ), Math.cos(i * 0.7) * 0.3, 0.5 + Math.sin(i * 0.7) * 0.3, -0.08));
-      const ku = IZ.kutu(0.56, 0.1, 0.02, '#b04a3c', DUZ);
-      ku.rotation.z = -0.5;
-      c.add(koy(ku, 0, 0.44, -0.1));
-      for (const e of [-0.15, 0.15]) c.add(uzuv([e, 0, 0.0], [e * 0.6, 0.3, 0.02], 0.02, 0.02, '#6b5638', DUZ));
-      // Şimşir bordür, gül sırası, lamba, mermer bank
-      g.add(koy(IZ.pahli(0.34, 0.34, 6.6, 0.08, '#3f7a4a', { doku: 'yaprak' }), s * 2.9, 0.1, 0));
-      cicekTarhi(g, s * 2.42, 0.25, -1.95, 0.26, 2.2, ['#b04a3c', '#ffffff', '#f2a0c0']);
-      lamba(g, s * 2.35, 0.25, 0.1, 1.2);
-      if (s < 0) g.add(koy(IZ.pahli(0.36, 0.08, 1.0, 0.03, mermer, MERMER), s * 2.05, 0.47, -0.65));
-      if (s < 0) for (const z of [-1.0, -0.3]) g.add(koy(IZ.kutu(0.26, 0.22, 0.12, tas, MERMER), s * 2.05, 0.25, z));
-    }
-    // Zübeyde Hanım heykeli: alçak mermer kaidede oturan, başörtülü sade figür (temsilî; gerçek bir heykelin kopyası değildir)
-    const hy = grupla(g, 1.62, 0.25, -0.5, PI);
-    hy.add(IZ.pahli(1.06, 0.1, 1.2, 0.02, tas, MERMER), koy(IZ.pahli(0.92, 0.5, 1.06, 0.03, mermer, MERMER), 0, 0.1, 0));
-    yazi(hy, 'ZÜBEYDE HANIM', 0, 0.33, 0.535, 0.07, '#6b5230', DUZ);
-    hy.add(koy(heykel, 0, 0.6, -0.06));
-    bayrak(g, -2.35, 2.9, 4.2);
-    bayrak(g, 1.75, 3.1, 4.2);
-    for (const x of [-3.55, 3.55]) for (const z of [-3, -1, 1, 3]) cam(g, x, z, 1.2, '#3a6f47');
+    const g = new THREE.Group(), on = grupla(g, 0, 0, 0, PI), r = 3.72, tas = ['#ab9488', '#b8a296', '#9f8a80'];
+    g.add(IZ.kutu(8.4, 0.1, 8.4, '#cbbfb2', PARKE));
+    on.add(koy(IZ.silindir(r, r, 0.26, 56, '#5f9a3c', CIM), 0, 0.06, 0));
+    // Kesme taş bordür
+    for (let i = 0; i < 44; i++) { const a = (i + 0.5) / 44 * PI * 2; on.add(koy(IZ.pahli(0.525, 0.27, 0.26, 0.025, tas[(i * 7) % 3], { doku: 'siva' }), Math.sin(a) * r, 0.1, Math.cos(a) * r, a)); }
+    const kaya4 = yamanlarKayasi(); kaya4.scale.setScalar(0.92);
+    on.add(koy(kaya4, 0, 0.28, -0.75));
+    // Büst, kayanın ön yüzüne yarı gömülü
+    const bust = zubeydeBustu(); bust.scale.setScalar(0.62); bust.rotation.x = -0.1;
+    on.add(koy(bust, -0.02, 2.3, 0.05));
+    // Koyu taş kaplama: öne doğru genişler
+    const yol = new THREE.Shape(); [[-1.12, -3.56], [1.12, -3.56], [0.55, -1.0], [-0.55, -1.0]].forEach(([x, y], i) => (i ? yol.lineTo(x, y) : yol.moveTo(x, y)));
+    const kap = ag(new THREE.ExtrudeGeometry(yol, { depth: 0.05, bevelEnabled: false }), '#64666a', { doku: 'mermer', puruz: 0.55 });
+    kap.rotation.x = -PI / 2; on.add(koy(kap, 0, 0.31, 0));
+    // Yazıt: hafif geriye yatık mermer levha
+    const yz = grupla(on, 0, 0.36, 1.32); yz.rotation.x = -0.42;
+    yz.add(IZ.pahli(0.86, 0.6, 0.12, 0.02, '#a6abae', MERMER));
+    ['ATATÜRKÜN ANASI', 'ZÜBEYDE', 'BURADA GÖMÜLÜDÜR', 'ÖLÜMÜ 1923'].forEach((m, i) => yazi(yz, m, 0, 0.45 - i * 0.115, 0.065, 0.056, i % 2 ? '#a3342b' : '#2f3336', DUZ));
+    // Siklamenler: yaprak öbeği ve üstünde açan çiçek
+    const cicek = (x, z, renk, i) => {
+      const q = 0.75 + rast(i) * 0.4, y = golgesiz(ag(new THREE.IcosahedronGeometry(0.115 * q, 0), '#3d6e35', { doku: 'yaprak' }));
+      y.scale.y = 0.6; y.rotation.y = i; on.add(koy(y, x, 0.35, z)); y.rotation.y = i;
+      for (let k = 0; k < 3; k++) { const c = golgesiz(ag(new THREE.OctahedronGeometry(0.045 * q, 0), renk, DUZ)); c.rotation.set(rast(i + k * 9) * 0.8, i + k, 0); c.scale.y = 1.25; on.add(koy(c, x + (rast(i * 3 + k) - 0.5) * 0.2, 0.42 + rast(i * 5 + k) * 0.06, z + (rast(i * 7 + k) - 0.5) * 0.2)); }
+    };
+    const KIRMIZI = ['#c8202f', '#d8273a', '#b51a35'];
+    let n = 0;
+    for (let i = 0; i < 100; i++) { const a = i / 100 * PI * 2, x = Math.sin(a) * (r - 0.34), z = Math.cos(a) * (r - 0.34); if (!(z > 0 && Math.abs(x) < 1.25)) cicek(x, z, KIRMIZI[i % 3], n++); }
+    for (const s of [-1, 1]) for (let i = 0; i < 10; i++) for (const e of [0.14, 0.36]) cicek(s * (0.55 + (i / 9) * 0.5 + e), 1.05 + (i / 9) * 2.2, KIRMIZI[(i + n) % 3], n++);
+    for (let i = 0; i < 40; i++) { const a = i / 40 * PI * 2, x = Math.sin(a) * (1.58 + (i % 2) * 0.16), z = -0.7 + Math.cos(a) * (1.12 + (i % 2) * 0.16); cicek(x, z, '#fbf8f4', n++); }
+    // Çimdeki projektörler
+    for (const [x, z] of [[-2.35, 1.85], [2.35, 1.85], [-2.9, 0.2]]) { const p = grupla(on, x, 0.32, z, Math.atan2(-x, -0.75 - z)); const k = IZ.kutu(0.3, 0.22, 0.07, '#23272a', DUZ); k.rotation.x = -0.45; p.add(koy(IZ.kutu(0.05, 0.1, 0.05, '#23272a', DUZ), 0, 0, 0), koy(k, 0, 0.08, 0)); }
+    bayrak(g, 2.35, 1.1, 4.6);
+    bayrak(g, -2.35, 1.1, 4.6);
+    // Arkada alçak taş duvar, çit ve uzun ağaçlar
+    g.add(koy(IZ.kutu(8.2, 0.34, 0.2, '#a8978b', { doku: 'siva' }), 0, 0.1, 3.98), koy(IZ.pahli(8.0, 0.4, 0.26, 0.08, '#3f6f38', { doku: 'yaprak' }), 0, 0.3, 4.16));
+    for (const [x, z, b] of [[-3.7, 3.5, 1.7], [3.7, 3.5, 1.6], [-3.85, -3.8, 1.15], [3.85, -3.8, 1.15]]) cam(g, x, z, b, '#5c8050');
     return g;
   }
 
