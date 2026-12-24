@@ -460,6 +460,8 @@
     'Formu yeniden aç': 'Open the form again',
     'Her perşembe: İzmir\'de ne var?': 'Every Thursday: what\'s on in İzmir?',
     'Haftalık bülten': 'Weekly newsletter (Turkish)',
+    'Bülten': 'Newsletter',
+    'Her perşembe e-postanıza gelsin': 'Get it by email every Thursday',
     'Haftanın konseri, sergisi, şenliği tek e-postada. Bir gevrek molasında okunur, ücretsizdir.': 'The week\'s concerts, exhibitions and festivals in one email. Reads in a gevrek break, and it\'s free.',
     'Daveti kapat': 'Close the invitation',
     'Bu hafta': 'This week',

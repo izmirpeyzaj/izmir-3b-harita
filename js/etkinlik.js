@@ -379,6 +379,11 @@
     });
   }
   function haftayiYaz(kap, k) {
+    if (bultenAcik() && !yeniMi(GONDERILDI)) {
+      const is = el('div', 'kesfetIs bultenKisa');
+      is.append(dugme('Her perşembe e-postanıza gelsin', '', () => ac('bulten')));
+      kap.append(is);
+    }
     const simdi = Date.now(), bugun = gunBasi(simdi), hafta = bugun + 7 * GUN;
     const canli = k.liste.filter((e) => e.bit >= simdi).sort((a, b) => a.bas - b.bas);
     const gunluk = canli.filter((e) => e.bas >= bugun && e.bas < hafta), suren = canli.filter((e) => e.bas < bugun).sort((a, b) => a.bit - b.bit), sonra = canli.filter((e) => e.bas >= hafta);
@@ -987,6 +992,11 @@
 
   // ---------- Kurulum ----------
   bolumEkle({ id: 'bu-hafta', ad: 'Bu hafta', ciz: buHafta });
+  if (bultenAcik()) {
+    bolumEkle({ id: 'bulten', ad: 'Bülten', ciz: (kap) => bultenTanitim(kap.appendChild(el('section', 'bultenKutu')), 'sekme') });
+    const b = $('bultenDugme');
+    if (b) { b.parentElement.hidden = false; b.addEventListener('click', () => ac('bulten')); }
+  }
   bolumEkle({ id: 'takvim', ad: 'Takvim', ciz: takvim });
   bolumEkle({ id: 'kartpostal', ad: 'Kartpostal', ciz: kartpostal });
   IZ.kesfet = { ac, kapa, bolumEkle, el, dugme, duyur, olay, oku, yaz, haritadaGoster, yerKaresi, martiCiz, gemiCiz, siluetCiz, kuleCiz, yaziKutusu, kopyala, indir, resimPaylas, dosyaPaylasilir, tuvalBlob, BASLIK_YAZI, GOVDE_YAZI, SITE };

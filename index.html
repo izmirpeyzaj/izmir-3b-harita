@@ -30,8 +30,8 @@
     // Telefona eklenebilirlik; file:// ile açılınca tarayıcı manifest'i reddettiği için yalnız sunucuda bağlanır
     if (location.protocol !== 'file:') document.head.insertAdjacentHTML('beforeend', '<link rel="manifest" href="manifest.webmanifest">');
   </script>
-  <link rel="stylesheet" href="css/stil.css?s=69">
-  <link rel="stylesheet" href="css/kesfet.css?s=69">
+  <link rel="stylesheet" href="css/stil.css?s=70">
+  <link rel="stylesheet" href="css/kesfet.css?s=70">
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://izmir.cloud/#site","url":"https://izmir.cloud/","name":"İzmir 3B Şehir Haritası","inLanguage":"tr","publisher":{"@id":"https://izmirpeyzaj.com.tr/#kurulus"}},{"@type":"WebApplication","@id":"https://izmir.cloud/#uygulama","url":"https://izmir.cloud/","name":"İzmir 3B Şehir Haritası","description":"İzmir'in otuz ilçesinin üç boyutlu, etkileşimli haritası; haftalık etkinlikler, yıllık takvim, test ve oyunlarla.","applicationCategory":"TravelApplication","operatingSystem":"Web","browserRequirements":"JavaScript ve WebGL gerekir","inLanguage":"tr","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"},"image":"https://izmir.cloud/gorsel/paylasim.jpg","isPartOf":{"@id":"https://izmir.cloud/#site"},"creator":{"@id":"https://izmirpeyzaj.com.tr/#kurulus"},"about":{"@type":"City","name":"İzmir","sameAs":"https://tr.wikipedia.org/wiki/%C4%B0zmir"}},{"@type":"Organization","@id":"https://izmirpeyzaj.com.tr/#kurulus","name":"İzmir Peyzaj ve Sulama Sistemleri","url":"https://izmirpeyzaj.com.tr"}]}</script>
   <!-- Umami ziyaret takibi (analiz.oncu.cc). Yalnızca izmir.cloud'da çalışır: yerelde ve github.io'da veri göndermez. -->
   <script defer src="https://analiz.oncu.cc/script.js" data-website-id="a20539ab-d864-488f-87e1-fde8fe6a7c7e" data-domains="izmir.cloud"></script>
@@ -483,7 +483,7 @@
       <div id="cipler" role="group" aria-label="İlgi alanı süzgeci"></div>
       <p id="listeDurum" class="gizliYazi" role="status"></p>
       <ul id="liste"></ul>
-      <p class="hazirlayan">Hazırlayan: <a href="https://izmirpeyzaj.com.tr" target="_blank" rel="noopener">İzmir Peyzaj ve Sulama Sistemleri</a> · <button id="hakkindaDugme" type="button">Hakkında</button></p>
+      <p class="hazirlayan">Hazırlayan: <a href="https://izmirpeyzaj.com.tr" target="_blank" rel="noopener">İzmir Peyzaj ve Sulama Sistemleri</a> · <button id="hakkindaDugme" type="button">Hakkında</button><span hidden> · <button id="bultenDugme" type="button">Haftalık bülten</button></span></p>
     </div>
   </aside>
 
@@ -592,7 +592,7 @@
     })();
     // Dosyalar değişince tarayıcı önbelleğini atlatmak için bu sayıyı artırın (stil.css bağlantısındakiyle birlikte).
     // Hepsi klasik betiktir: sayfa çift tıklanarak (file://) açıldığında da çalışır.
-    var SURUM = 69;
+    var SURUM = 70;
     // Görünüm dili: ?dil=en ya da ?dil=tr, yoksa son seçim, yoksa Türkçe. Çeviri dosyaları yalnız İngilizcede yüklenir.
     var DIL = (function () {
       var adreste = /[?&]dil=(en|tr)\b/.exec(location.search), secim = adreste && adreste[1];

@@ -354,7 +354,7 @@ body.ucus #oyun { top: 16px; }
   #liste button, #liste button.ilce { min-height: 44px; }
   .hazirlayan { line-height: 1.6; }
   .hazirlayan a { padding: 14px 0; }
-  #hakkindaDugme { padding: 14px 6px; margin: -14px -6px; }
+  .hazirlayan button { padding: 14px 6px; margin: -14px -6px; }
 
   #modlar { top: 126px; right: 8px; flex-direction: column; z-index: 3; }
   #modlar > button { width: 44px; height: 44px; padding: 0; }
@@ -903,7 +903,7 @@ body:has(:is(#oyun, #defter, #hakkinda):not([hidden])) .yDavet { display: none; 
   #modlar > :is(#kaliteDugme, #sesDugme, #dilDugme) { margin-left: 2px; }
   #kaliteDugme::before { display: none; }
   #kartKapat, #gezinme button, .oyunUst button, .izmirliKapat { width: 44px; height: 44px; }
-  .hazirlayan a, #hakkindaDugme { display: inline-block; margin: 0; padding: 13px 0; }
+  .hazirlayan a, .hazirlayan button { display: inline-block; margin: 0; padding: 13px 0; }
   #sesMenu input { height: 44px; }
 }
 
