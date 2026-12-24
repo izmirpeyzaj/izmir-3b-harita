@@ -34,7 +34,12 @@ async function uyeOl(p, ad, ek) {
   assert.deepEqual((await iste('/yonetim/bulten', null, yon))[1].liste.map((x) => x.posta), ['ayse@ornek.com'], 'bülten yalnız isteyene'); await iste('/yonetim/bulten', { aktarilan: ['ayse@ornek.com'] }, yon);
 
   // Hatıra defteri
-  await olmali(iste('/gonder', h('Üye olmadan gönderilen hatıra')), 401);
+  const adsiz = await olmali(iste('/gonder', h('Üye olmadan gönderilen hatıra')), 200, 'adsız gönderim');
+  await olmali(iste('/yonetim/karar', { id: adsiz.id, karar: 'onayli' }, yon), 200); assert.equal((await iste('/ozet'))[1].son[0].ad, '');
+  assert.equal((await iste('/sil', { id: adsiz.id }))[1].tamam, false); assert.equal((await iste('/sil', { id: adsiz.id, silme: '' }, ali))[1].tamam, false); assert.equal((await iste('/sil', { id: adsiz.id, silme: adsiz.silme }))[1].tamam, true);
+  for (let i = 0; i < 2; i++) await olmali(iste('/gonder', h('Adsız hatıra, sıra ' + i)), 200);
+  await olmali(iste('/gonder', h('Adsız dördüncü hatıra')), 429);
+  for (const x of (await iste('/yonetim/liste', null, yon))[1].liste) await iste('/yonetim/karar', { id: x.id, karar: 'sil' }, yon);
   const ilk = await olmali(iste('/gonder', h('Dedemle ilk vapura\nburada bindik. <b>ğüşıöç</b>', { ad: 'Başkası' }), ayse), 200);
   assert.equal((await iste('/ozet'))[1].son.length, 0, 'onaysız hatıra görünmemeli');
   for (const [v, c] of [[h('kısa'), 400], [h('a b '.repeat(130)), 400], [h('Şuraya bakın www.ornek.com çok iyi'), 400], [h('Beni arayın 0532 123 45 67 lütfen'), 400], [h('Bu amk şehri çok güzel'), 400], [h('Onaysız gönderilen hatıra', { onay: false }), 400], [h('Yeri olmayan bir hatıra', { yer: '../x' }), 400], [h('Dedemle ilk vapura\nburada bindik. <b>ğüşıöç</b>'), 409]]) await olmali(iste('/gonder', v, ayse), c, v.metin);
@@ -46,7 +51,8 @@ async function uyeOl(p, ad, ek) {
   assert.equal((await iste('/yer?id=asansor'))[1].liste.length, 1); assert.equal((await iste('/yer?id=efes'))[1].liste.length, 0);
   assert.equal((await iste('/sil', { id: ilk.id }, ali))[1].tamam, false); assert.deepEqual((await iste('/uye/ben', null, ayse))[1].hatiralar, [ilk.id]);
   assert.equal((await iste('/sil', { id: ilk.id }, ayse))[1].tamam, true); assert.equal((await iste('/ozet'))[1].son.length, 0);
-  for (let i = 0; i < 4; i++) await olmali(iste('/gonder', h('Bugünkü hatıram, sıra ' + i), ayse), 200);
+  for (let i = 0; i < 4; i++) await olmali(iste('/gonder', h('Bugünkü hatıram, sıra ' + i, { adsiz: i === 0 }), ayse), 200);
+  assert.deepEqual((await iste('/yonetim/liste', null, yon))[1].liste.map((x) => x.ad), ['Ayşe', 'Ayşe', 'Ayşe', ''], 'üye adını gizleyebilmeli');
   await olmali(iste('/gonder', h('Bugünkü altıncı hatıram'), ayse), 429);
   for (let i = 0; i < 10; i++) await iste('/yonetim/liste', null, { Authorization: 'Bearer yok', 'X-Forwarded-For': '9.9.9.9, 2.2.2.2' });
   await olmali(iste('/yonetim/liste', null, { ...yon, 'X-Forwarded-For': '8.8.8.8, 2.2.2.2' }), 429, 'uydurma IP sınırı aşmamalı');

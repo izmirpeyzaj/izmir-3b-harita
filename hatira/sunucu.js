@@ -74,7 +74,9 @@ const govde = (q, form) => new Promise((tamam, ret) => {
 });
 const disari = (h) => ({ id: h.id, yer: h.yer, ad: h.ad, metin: h.metin, ay: new Date(h.zaman).toISOString().slice(0, 7) });
 
-function gonder(b, u) {
+// Üye olmayan da adsız gönderebilir; silme anahtarı yalnız onun tarayıcısında durur
+function gonder(b, u, kim) {
+  const hak = 'g' + (u ? u.id : 'k' + kim);
   if (b.tuzak) return { tamam: true }; // görünmez alanı yalnız robotlar doldurur
   if (b.onay !== true) throw new Hata(400, 'Göndermek için onay kutusunu işaretleyin.');
   const yer = String(b.yer || ''), metin = temiz(b.metin, true);
@@ -83,13 +85,13 @@ function gonder(b, u) {
   if (metin.length > 500) throw new Hata(400, 'En çok 500 harf yazılabilir.');
   const kotu = suz(metin);
   if (kotu) throw new Hata(400, ILETI[kotu]);
-  if (sayi('g' + u.id) >= 5) throw new Hata(429, 'Bugünlük bu kadar. Yarın yine bekleriz.');
+  if (sayi(hak) >= (u ? 5 : 3)) throw new Hata(429, 'Bugünlük bu kadar. Yarın yine bekleriz.');
   if (S.bekleyen.get().n >= EN_COK_BEKLEYEN) throw new Hata(503, 'Defter şu an çok dolu. Birkaç gün sonra yeniden deneyin.');
   if (S.ayni.get(metin)) throw new Hata(409, 'Bu hatıra zaten gönderilmiş.');
-  say('g' + u.id, GUN);
-  const id = randomBytes(9).toString('base64url');
-  S.ekle.run(id, yer, u.ad, metin, Date.now(), '', u.id);
-  return { tamam: true, id };
+  say(hak, GUN);
+  const id = randomBytes(9).toString('base64url'), silme = u ? '' : randomBytes(18).toString('base64url');
+  S.ekle.run(id, yer, u && b.adsiz !== true ? u.ad : '', metin, Date.now(), silme && ozet(silme).toString('hex'), u ? u.id : null);
+  return { tamam: true, id, silme: silme || undefined };
 }
 
 // Yönetim anahtarı "sahip"tir; yönetici yapılan üyeler kendi oturumlarıyla girer, e-posta adreslerini göremez ve yönetici atayamaz.
@@ -165,7 +167,7 @@ const sunucu = http.createServer(async (q, r) => {
     if (is === 'POST /sohbet/yaz') { const u = uye.yazabilen(q); return bitir(200, sohbet.yaz(await govde(q), u)); }
     if (is === 'POST /sohbet/sil') { const u = uye.kim(q); return bitir(200, u ? sohbet.kendiSil(await govde(q), u) : { tamam: false }); }
     if (is === 'POST /sohbet/bildir') { const u = uye.yazabilen(q); return bitir(200, sohbet.bildir(await govde(q), u)); }
-    if (is === 'POST /gonder') { const u = uye.yazabilen(q); return bitir(200, gonder(await govde(q), u)); }
+    if (is === 'POST /gonder') { const u = uye.kim(q) && uye.yazabilen(q); return bitir(200, gonder(await govde(q), u, kim)); }
     if (is === 'POST /sil') { const b = await govde(q), u = uye.kim(q), id = String(b.id || ''); return bitir(200, { tamam: (u ? S.uyeninSil.run(id, u.id).changes : 0) + (b.silme ? S.kendiSil.run(id, ozet(String(b.silme)).toString('hex')).changes : 0) > 0 }); }
     if (is === 'POST /bulten/kaydol') return bitir(200, await bulten.kaydol(await govde(q), kim));
     if (p === '/bulten/onay' && (q.method === 'GET' || q.method === 'POST')) {

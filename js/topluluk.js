@@ -121,7 +121,7 @@
   const kutu = el('section', 'panel'), ust = el('div', 'tMenu'), bas = el('div', 'tBas'), onizleme = el('button', 'tOnizleme ceviriYok'), sohbet = el('div', 'tSohbet'), liste = el('ol', 'tListe ceviriYok'), alt = el('div', 'tAlt');
   kutu.id = 'topluluk';
   kutu.setAttribute('aria-label', 'Topluluk');
-  const hatiraDugme = dugme('Son hatıralar', 'defter', () => { kucult(); K.ac('hatiralar'); }, 'tHatira');
+  const hatiraDugme = dugme('Son hatıralar', 'defter', () => { kucult(); if (IZ.hatira) IZ.hatira.ac(); else K.ac('hatiralar'); }, 'tHatira');
   ust.append(hatiraDugme);
   if (IZ.AYAR.bulten && IZ.AYAR.bulten.acik && IZ.AYAR.bulten.adres) ust.append(dugme('Bülten', '', () => { kucult(); K.ac('bulten'); }));
   ust.append(uyeDugme);

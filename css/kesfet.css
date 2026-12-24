@@ -172,6 +172,13 @@ body.yas .yDavet { display: none; } /* 10 Kasım sade görünüm */
 .hatiraForm textarea.alan { height: auto; min-height: 120px; padding: 10px 12px; line-height: 1.45; resize: vertical; }
 .hatiraForm .riza { margin-top: 12px; }
 .hatiraSayac { display: block; margin-top: 4px; font-size: 12.5px; text-align: right; color: var(--soluk); }
+.yerListe { margin: 4px 0 0; padding: 4px; max-height: 232px; overflow-y: auto; overscroll-behavior: contain; list-style: none; background: var(--panel); border: 1px solid var(--soluk); border-radius: 4px; }
+.yerListe li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding: 6px 10px; border-radius: 3px; cursor: pointer; }
+.yerListe li small { flex: none; font-size: 12.5px; color: var(--soluk); }
+.yerListe li:hover { background: var(--panel2); }
+.yerListe li[aria-selected="true"], .yerListe li[aria-selected="true"] small { color: var(--doluYazi); background: var(--dolu); }
+.hatiraKim { margin-top: 14px; padding: 4px 14px; background: var(--panel2); border-radius: 4px; }
+.hatiraAdimla { min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .hatiraTuzak { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 .hatiralar { list-style: none; margin: 10px 0 0; padding: 0; }
 .hatira { margin: 0 0 12px; padding: 14px 16px 10px; color: #14263f; background: #fffdf7; border-left: 4px solid #a8412a; border-radius: 3px; }

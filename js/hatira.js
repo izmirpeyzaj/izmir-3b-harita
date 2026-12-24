@@ -1,4 +1,4 @@
-// İzmir Hatıra Defteri: üye (js/topluluk.js) bir yere kısa anısını bırakır, onaylanınca Keşfet panelinde ve yerin kartında görünür.
+// İzmir Hatıra Defteri: ziyaretçi, adıyla (üye olarak) ya da adsız, bir yere kısa anısını bırakır, onaylanınca Keşfet panelinde ve yerin kartında görünür.
 // Sunucusu hatira/ klasöründedir. Sunucusu olmayan kopyalarda (file://, GitHub Pages) bölüm hiç eklenmez.
 (function () {
   'use strict';
@@ -41,17 +41,61 @@
     return li;
   }
 
+  // Yer seçici: yazdıkça süzülen liste. Ok tuşları ve Enter ile de seçilir.
+  const duz = (t) => t.toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i');
+  const aranan = yerler.map((v) => ({ v, ad: duz(v.ad), alt: duz([v.semt, v.ilce].filter(Boolean).join(' ')) }));
+  function yerSecici(f, no, kutu) {
+    const liste = el('ul', 'yerListe'), bos = el('p', 'yerBos', 'Bu adla bir yer bulunamadı. İlçe ya da semt adıyla da arayabilirsiniz.');
+    let secili = '', gorunen = [], imlec = -1;
+    liste.id = 'hatiraYerListe' + no; liste.hidden = bos.hidden = true;
+    liste.setAttribute('role', 'listbox'); liste.setAttribute('aria-label', 'Yerler'); bos.setAttribute('role', 'status');
+    Object.assign(kutu, { type: 'search', placeholder: 'Yer, semt ya da ilçe yazın…', autocomplete: 'off' });
+    for (const [a, d] of [['role', 'combobox'], ['aria-autocomplete', 'list'], ['aria-expanded', 'false'], ['aria-controls', liste.id]]) kutu.setAttribute(a, d);
+    f.append(liste, bos);
+    const kapat = () => { liste.hidden = bos.hidden = true; imlec = -1; kutu.setAttribute('aria-expanded', 'false'); kutu.removeAttribute('aria-activedescendant'); };
+    const sec = (id) => { secili = id; kutu.value = id ? adi[id] : ''; kutu.removeAttribute('aria-invalid'); kapat(); };
+    function imlecKoy(i) {
+      if (imlec >= 0 && liste.children[imlec]) liste.children[imlec].setAttribute('aria-selected', 'false');
+      imlec = i;
+      const li = liste.children[i];
+      if (!li) { kutu.removeAttribute('aria-activedescendant'); return; }
+      li.setAttribute('aria-selected', 'true'); li.scrollIntoView({ block: 'nearest' });
+      kutu.setAttribute('aria-activedescendant', li.id);
+    }
+    function goster(soz) {
+      const s = duz(soz.trim());
+      // Adı aranan sözle başlayanlar önce, sonra adında geçenler, en son semti ya da ilçesi tutanlar
+      gorunen = aranan.map((a) => ({ a, p: !s || a.ad.startsWith(s) ? 0 : a.ad.includes(' ' + s) ? 1 : a.ad.includes(s) ? 2 : a.alt.includes(s) ? 3 : 9 })).filter((x) => x.p < 9).sort((x, y) => x.p - y.p).map((x) => x.a.v);
+      liste.replaceChildren(...gorunen.map((v, i) => { const li = el('li', '', v.ad); li.id = liste.id + '-' + i; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', 'false'); if (v.ilce) li.append(' ', el('small', '', v.ilce)); return li; }));
+      liste.hidden = !gorunen.length; bos.hidden = !!gorunen.length; liste.scrollTop = 0;
+      kutu.setAttribute('aria-expanded', String(!!gorunen.length));
+      imlecKoy(s && gorunen.length ? 0 : -1);
+    }
+    kutu.addEventListener('input', () => { secili = ''; goster(kutu.value); });
+    kutu.addEventListener('focus', () => { kutu.select(); if (liste.hidden) goster(secili ? '' : kutu.value); });
+    kutu.addEventListener('click', () => { if (liste.hidden) goster(secili ? '' : kutu.value); });
+    kutu.addEventListener('blur', () => { if (secili) kutu.value = adi[secili]; else { const t = duz(kutu.value.trim()), a = t && aranan.find((x) => x.ad === t); if (a) return sec(a.v.id); } kapat(); });
+    kutu.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (liste.hidden) goster(secili ? '' : kutu.value); if (gorunen.length) imlecKoy((imlec + (e.key === 'ArrowDown' ? 1 : -1) + gorunen.length) % gorunen.length); }
+      else if (e.key === 'Enter') { e.preventDefault(); if (!liste.hidden && gorunen[imlec]) sec(gorunen[imlec].id); }
+      else if (e.key === 'Escape' && !liste.hidden) { e.preventDefault(); e.stopPropagation(); kapat(); }
+    });
+    liste.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') e.preventDefault(); }); // odak yazı alanında kalsın
+    liste.addEventListener('mousedown', (e) => e.preventDefault());
+    liste.addEventListener('click', (e) => { const li = e.target.closest('li'); if (li) sec(gorunen[[...liste.children].indexOf(li)].id); });
+    return { kutu, sec, get value() { return secili; } };
+  }
+
   let formNo = 0;
   function form() {
     const f = el('form', 'hatiraForm'), no = ++formNo, hata = el('p', 'formHata');
     f.noValidate = true;
     const alan = (yazi, a, sinif) => { const e = el('label', 'alanAdi', yazi); a.className = 'alan ' + (sinif || ''); a.id = e.htmlFor = 'hatira' + sinif + no; a.setAttribute('aria-describedby', 'hatiraHata' + no); f.append(e, a); return a; };
-    const yer = alan('Nerede?', el('select'), 'Yer'), ilk = el('option', '', 'Bir yer seçin');
-    ilk.value = '';
-    yer.append(ilk);
-    yerler.forEach((v) => { const o = el('option', '', v.ad); o.value = v.id; yer.append(o); });
-    yer.value = seciliYer in adi ? seciliYer : '';
+    const yer = yerSecici(f, no, alan('Nerede?', el('input'), 'Yer'));
     const metin = alan('Hatıranız', el('textarea'), 'Metin'), sayac = el('small', 'hatiraSayac', '0/' + EN_COK);
+    // Karttan gelindiyse ya da haritada bir yer açıksa o yer seçili gelir
+    const acikYer = S.secili(), ilkYer = seciliYer || (acikYer && acikYer.id);
+    if (ilkYer in adi) yer.sec(ilkYer);
     metin.maxLength = EN_COK; metin.rows = 5; metin.placeholder = 'Dedemle ilk vapura burada binmiştik…';
     metin.addEventListener('input', () => { sayac.textContent = metin.value.length + '/' + EN_COK; });
     f.append(sayac);
@@ -59,23 +103,32 @@
     tuzak.name = 'website'; tuzak.tabIndex = -1; tuzak.autocomplete = 'off'; tuzak.setAttribute('aria-hidden', 'true');
     const riza = el('label', 'riza'), kutu = el('input'), bilgi = el('p', 'kesfetKaynak'), metinBag = el('a', '', 'Aydınlatma metni'), is = el('div', 'kesfetIs'), gonder = el('button', 'ana', 'Deftere bırak');
     kutu.type = 'checkbox';
-    riza.append(kutu, el('span', '', 'Hatıramın üye adımla bu sitede herkese açık yayımlanmasına ve aydınlatma metninde yazan sunucuda saklanmasına açık rıza veriyorum.'));
+    riza.append(kutu, el('span', '', 'Hatıramın bu sitede herkese açık yayımlanmasına ve aydınlatma metninde yazan sunucuda saklanmasına açık rıza veriyorum.'));
     metinBag.href = 'gizlilik.html'; metinBag.target = '_blank'; metinBag.rel = 'noopener';
-    bilgi.append(metinBag, el('span', '', '. Hatıralar okunup onaylandıktan sonra görünür. Soyadı, telefon ve başkalarının özel bilgilerini yazmayın.'));
+    bilgi.append(metinBag, el('span', '', '. Hatıralar okunup onaylandıktan sonra görünür. Soyadı, telefon ve başkalarının özel bilgilerini yazmayın. 18 yaşından küçükseniz bir büyüğünüz göndersin.'));
     hata.id = 'hatiraHata' + no; hata.setAttribute('role', 'alert');
     gonder.type = 'submit';
     is.append(gonder);
-    f.append(tuzak, riza, hata, is, bilgi);
+    const kimlik = el('div', 'hatiraKim'), adsiz = el('input');
+    adsiz.type = 'checkbox';
+    function kimlikYaz() {
+      kimlik.replaceChildren();
+      if (IZ.uyelik && IZ.uyelik.kim()) { const l = el('label', 'riza'); l.append(adsiz, el('span', '', 'Adım görünmesin, hatıram adsız yayımlansın.')); kimlik.append(l); return; }
+      kimlik.append(el('p', '', 'Hatıranız "İsimsiz bir İzmirli" olarak görünür; üye olmanız gerekmez.'));
+      if (IZ.uyelik) kimlik.append(dugme('Adımla bırakmak istiyorum', '', () => IZ.uyelik.gerek(kimlikYaz, 'Hatıranızda adınız görünsün diye üye olun. Yazdıklarınız burada bekler.'), 'hatiraAdimla'));
+    }
+    kimlikYaz();
+    f.append(tuzak, kimlik, riza, hata, is, bilgi);
     f.addEventListener('submit', async (e) => {
       e.preventDefault();
       const kisa = metin.value.trim().length < 10, yanlis = !yer.value ? yer : kisa ? metin : !kutu.checked ? kutu : null;
-      [yer, metin].forEach((a) => a.removeAttribute('aria-invalid'));
+      [yer.kutu, metin].forEach((a) => a.removeAttribute('aria-invalid'));
       hata.textContent = yanlis === yer ? 'Önce bir yer seçin.' : yanlis === metin ? 'Biraz daha anlatır mısınız? En az 10 harf olmalı.' : yanlis ? 'Göndermek için onay kutusunu işaretleyin.' : '';
-      if (yanlis) { if (yanlis !== kutu) yanlis.setAttribute('aria-invalid', 'true'); yanlis.focus(); return; }
+      if (yanlis) { const a = yanlis === yer ? yer.kutu : yanlis; if (a !== kutu) a.setAttribute('aria-invalid', 'true'); a.focus(); return; }
       gonder.disabled = true;
       try {
-        const n = await iste('/gonder', { yer: yer.value, metin: metin.value, onay: true, tuzak: tuzak.value });
-        if (n.id && IZ.uyelik) IZ.uyelik.hatiraEkle(n.id);
+        const n = await iste('/gonder', { yer: yer.value, metin: metin.value, adsiz: adsiz.checked, onay: true, tuzak: tuzak.value });
+        if (n.silme) benimYaz(benim().concat({ id: n.id, silme: n.silme })); else if (n.id && IZ.uyelik) IZ.uyelik.hatiraEkle(n.id);
         K.olay('hatira');
         const son = el('div', 'bultenTamam'), p = el('p');
         son.tabIndex = -1;
@@ -92,8 +145,7 @@
   function ciz(g) {
     const bas = el('div'), durum = el('p', 'hatiraBos', 'Hatıralar geliyor…'), liste = el('ul', 'hatiralar'), yer = seciliYer;
     bas.append(el('p', 'kesfetGiris', 'Bu şehrin asıl haritası hatıralarda. İlk vapur, ilk buluşma, dedenizin gevrekçisi: bir yere küçük bir anı bırakın.'));
-    const yazdir = () => { if (!ac.isConnected) { K.ac('hatiralar'); return; } const f = form(); ac.replaceWith(f); f.querySelector(yer ? 'textarea' : 'select').focus(); };
-    const ac = dugme('Bir hatıra bırak', 'defter', () => (IZ.uyelik ? IZ.uyelik.gerek(yazdir, 'Hatıra bırakmak için üye olun. Şifre yok; e-postanıza altı haneli bir kod göndeririz.') : yazdir()), 'zBasla');
+    const ac = dugme('Bir hatıra bırak', 'defter', () => { const f = form(), y = seciliYer || S.secili(); ac.replaceWith(f); f.querySelector(y ? 'textarea' : 'input').focus(); }, 'zBasla');
     bas.append(ac);
     const baslik = el('h3', '', yer ? adi[yer] : 'Son hatıralar');
     g.append(bas, baslik);
@@ -106,7 +158,9 @@
       durum.hidden = !!l.length;
       l.forEach((h) => liste.append(satir(h, !yer)));
     }).catch((e) => { durum.textContent = e.message; });
+    if (hemenYaz) { hemenYaz = false; setTimeout(() => { if (ac.isConnected) ac.click(); }, 0); }
   }
+  let hemenYaz = false;
   K.bolumEkle({ id: 'hatiralar', ad: 'Hatıra defteri', ciz }, 'bu-hafta');
   // Sekmeye elle dokunulunca bütün defter açılır
   document.getElementById('sekme-hatiralar').addEventListener('click', () => { if (seciliYer) { seciliYer = ''; K.ac('hatiralar'); } });
@@ -115,10 +169,11 @@
     const eski = kutu.querySelector('.hatiraDugme');
     if (eski) eski.remove();
     const n = sayilar[v.id];
-    kutu.append(dugme(n ? 'Hatıralar (' + n + ')' : 'Bir hatıra bırak', 'defter', () => { seciliYer = v.id; K.ac('hatiralar'); }, 'hatiraDugme'));
+    kutu.append(dugme(n ? 'Hatıralar (' + n + ')' : 'Bir hatıra bırak', 'defter', () => { seciliYer = v.id; hemenYaz = !n; K.ac('hatiralar'); }, 'hatiraDugme'));
   }
   const kartEkle = IZ.gurur.kartEkle;
   IZ.gurur.kartEkle = (v, kutu) => { kartEkle(v, kutu); kartDugmesi(v, kutu); };
+  IZ.hatira = { ac: () => { seciliYer = ''; K.ac('hatiralar'); } };
   if (location.hash === '#hatiralar') K.ac('hatiralar'); // bu dosya, adres okunduktan sonra yüklenir
   const acikKart = () => { if (S.secili()) kartDugmesi(S.secili(), document.getElementById('kartBaglantilar')); };
   acikKart();
