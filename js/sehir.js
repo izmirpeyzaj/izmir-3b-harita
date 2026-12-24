@@ -23,8 +23,8 @@
     const float KAT = ${KAT}; const float DUKKAN = ${DUKKAN};
     float k1(float n){ return fract(sin(n * 12.9898) * 43758.5453); }
     float k2(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-    float gur(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
-      return mix(mix(k2(i), k2(i + vec2(1., 0.)), f.x), mix(k2(i + vec2(0., 1.)), k2(i + vec2(1., 1.)), f.x), f.y); }
+    uniform sampler2D cGur; // değer gürültüsü tek doku okumasıdır (js/zemin.js'teki ızgara)
+    float gur(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return texture2D(cGur, (i + f + .5) / 256.).r; }
     vec3 rk(float r, float g, float b){ return pow(vec3(r, g, b) / 255., vec3(2.2)); }
     float in1(float a, float b, float x){ return 1. - smoothstep(a, b, x); }
     // Kutu maskesi: kenarları piksel boyuyla yumuşar
@@ -61,16 +61,23 @@
         if (h < .2) { ic = rk(150., 153., 152.) * (.82 + .14 * sin(y * 170.) * in1(.01, .03, w.y)); cPuruz = .5; } // inik kepenk
         else {
           float dograma = 1. - kutu(q, vec2(-cw * .5 + .1, .1), vec2(cw * .5 - .1, .57), w); dograma = max(dograma, in1(.01, .014 + w.x, abs(q.x - cw * (h - .5) * .4)));
-          vec2 d = vec2(x, y) + kay * .4; float raf = k2(floor(vec2(d.x * 9., d.y * 7.)) + tohum); vec3 mal = mix(rk(70., 62., 54.), mix(rk(196., 170., 130.), rk(150., 90., 74.), raf), step(.45, raf) * .55);
+// Camın arkası: yarısı raflı dükkân (raf çizgisi, dizili ürünler), yarısı sarkıt lambalı lokanta
+          vec2 d = vec2(x, y) + kay * .3; float cins = k1(h * 11. + 1.), yk = in1(.015, .05, w.x), ry = d.y / .115, sira = floor(ry), u = d.x * 24. + k1(sira + h * 9.) * 5., e = k2(vec2(floor(u), sira + h * 40.)), fy = fract(ry);
+          float mali = step(fy, .4 + .45 * e) * step(.14, fract(u)) * step(.2, e), rafi = step(.9, fy); vec3 arka = mix(rk(124., 112., 96.), rk(150., 128., 102.), cins) * (.45 + .6 * smoothstep(.0, .6, d.y));
+          vec3 urun = mix(vec3(.12 + .3 * fract(e * 17.)), .2 + .2 * cos(6.283 * (e * 3. + vec3(0., .12, .3))), .4); vec3 mal = mix(arka, mix(arka * .5, urun, mali), yk); mal = mix(mal, rk(120., 92., 66.), rafi * yk);
+          float raf = .55, top = 0.; if (cins > .5) { vec2 l = vec2((fract(d.x / .24 + h) - .5) * .24, d.y - .45); top = in1(.02, .034 + w.x, length(l)); float masa = step(d.y, .2) * step(.3, fract(d.x / .3 + h * 3.)); mal = mix(arka, arka * .3, masa * yk); raf = .4 + .3 * exp(-dot(l, l) * 60.); }
           vec3 c = mix(camRengi(bak, nn, h), mal, .4); ic = mix(c, rk(70., 72., 74.) * (.6 + h), dograma);
-          cIsil += rk(255., 214., 160.) * (.35 + .5 * raf) * (.5 + .8 * h) * (1. - dograma) * acik * cIsik * 1.3;
+          cIsil += (mal * vec3(3.4, 2.5, 1.6) * raf + rk(255., 214., 160.) * (.06 + 1.6 * top)) * (.6 + .8 * h) * (1. - dograma) * acik * cIsik;
         }
         ic *= .5 + .5 * smoothstep(.0, .16, .62 - q.y);
         r = mix(r, ic, acik);
         // Tabela: solgun zemin, uzaktan okunmayan yazı izi
         float tab = kutu(vec2(x, y), vec2(-cw * .5 + .04, .65), vec2(cw * .5 - .04, .84), w); float t = k1(h * 37. + 2.);
         vec3 tr = t < .22 ? rk(134., 52., 44.) : t < .42 ? rk(48., 74., 98.) : t < .56 ? rk(62., 88., 70.) : t < .74 ? rk(224., 218., 204.) : t < .88 ? rk(58., 56., 54.) : rk(190., 150., 72.);
-        float yazi = kutu(vec2(x, y), vec2(-cw * .28, .7), vec2(cw * .28, .79), w) * step(.42, k2(vec2(floor(x * 34.), h * 90.))) * in1(.012, .035, w.x);
+        // Harfe benzeyen işaretler: iki dikme ve üç yatay çizgi rastgele birleşir
+        float hy = (y - .705) / .08, hs2 = x * 17., hh = k2(vec2(floor(hs2), h * 90.)), hx = fract(hs2) / .76, h1 = fract(hh * 7.), h2 = fract(hh * 13.), h3 = fract(hh * 29.);
+        float harf = max(max(step(hx, .24), step(.76, hx) * step(.45, h1)), max(max(step(.8, hy) * step(.35, h2), step(abs(hy - .5), .11) * step(.4, h3)), step(hy, .2) * step(.5, hh))) * step(hx, 1.) * step(.1, hh);
+        float yazi = kutu(vec2(x, y), vec2(-cw * .3, .705), vec2(cw * .3, .785), w) * mix(.45, harf, in1(.004, .014, w.x));
         vec3 yr = t > .56 && t < .74 ? rk(60., 50., 46.) : rk(240., 234., 220.); r = mix(r, mix(tr, yr, yazi * .85), tab);
         cIsil += mix(tr, yr, yazi) * tab * step(.35, h) * cIsik * .7;
         { sonuc = r * (1. - .45 * smoothstep(.84, .92, y)); return; }
@@ -157,10 +164,14 @@
       if (k == 10) { cPuruz = .42; cMetal = .4; { sonuc = r * (.88 + .18 * gur(p * 6. + tohum)); return; } }
       if (k == 11) { sonuc = mix(rk(112., 126., 70.), rk(156., 156., 98.), gur(p * 1.4 + tohum)) * (.8 + .35 * gur(p * 12.)); return; }
       if (k == 12) { cPuruz = .08; { sonuc = rk(86., 160., 172.) * (.9 + .2 * gur(p * 6.)); return; } }
-      if (k == 13) { vec2 q = p / .22, f = min(fract(q), 1. - fract(q)); float s = in1(.1, .4, px / .22); { sonuc = r * (.86 + .2 * gur(p * 1.2 + tohum)) * mix(.95, (.9 + .16 * k2(floor(q))) * (1. - .3 * in1(.03, .07, min(f.x, f.y))), s); return; } }
+      if (k == 13) { vec2 q = p / .12, f = min(fract(q), 1. - fract(q)); float s = in1(.1, .4, px / .12); { sonuc = r * (.86 + .2 * gur(p * 1.2 + tohum)) * mix(.95, (.9 + .16 * k2(floor(q))) * (1. - .3 * in1(.03, .07, min(f.x, f.y))), s); return; } }
       if (k == 14) { r = rk(136., 133., 128.) * (.84 + .2 * gur(cKon.xz * .8) + .12 * gur(cKon.xz * 6.)); { sonuc = mix(r, r * .76, .7 * smoothstep(.66, .7, gur(cKon.xz * .7 + 9.))); return; } }
       if (k == 15) { sonuc = r * (.8 + .2 * step(.1, fract(p.x * 4.)) * step(.1, fract(p.y * 3.))); return; }
-      if (k == 16) { vec2 f = fract(p * vec2(4., 2.)); vec3 c = camRengi(bak, normalize(cNor), .5); cIsil += rk(255., 224., 170.) * cIsik * .5; { sonuc = mix(mix(c, r, .3), rk(120., 124., 122.), step(f.x, .08)); return; } }
+      if (k == 16) { // camla kapatılmış balkon, bant pencere: doğrama, bazı gözlerde perde
+        vec2 q = p * vec2(4.6, 1.92), f = fract(q), w = cFw * vec2(4.6, 1.92); float h = k2(floor(q) + tohum), pr = step(.55, h), ev = .15 + .85 * step(.5, k1(tohum * .13 + 1.)); vec3 c = camRengi(bak, normalize(cNor), h);
+        c = mix(c, rk(206., 198., 180.) * (.82 + .16 * sin(p.x * 120.) * in1(.006, .02, cFw.x)), pr * .6); float dg = 1. - kutu(f, vec2(.07, .05), vec2(.93, .95), w);
+        cIsil += rk(255., 206., 146.) * cIsik * ev * (.12 + .3 * pr + .12 * h) * (.55 + .6 * f.y) * (1. - dg); { sonuc = mix(mix(c, r, .12), rk(206., 204., 198.), dg); return; }
+      }
       if (k == 17) { vec2 q = p / vec2(.17, .085); q.x += .5 * mod(floor(q.y), 2.); vec2 f = min(fract(q), 1. - fract(q)); float s = in1(.2, .6, px / .085); r = mix(r, rk(196., 186., 170.), .7 * s * in1(.04, .1, min(f.x * 2., f.y))); { sonuc = r * (.84 + .25 * mix(.5, k2(floor(q)), s)); return; } }
       sonuc = r * (.9 + .16 * gur(p * 4. + tohum));
     }`;
@@ -169,6 +180,7 @@
     const m = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9 });
     m.onBeforeCompile = (s) => {
       s.uniforms.cIsik = isikDeg;
+      s.uniforms.cGur = IZ.gurultuDokusu;
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + KOSE)
         .replace('#include <begin_vertex>', '#include <begin_vertex>\ncUv = cep.xy / 200.; cSab = vec2(cep.z / 200., cep.w * .01); cKod = kod; cKon = position; cNor = normal; cRenk = pow(renkS.rgb, vec3(2.2));');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + PARCA)
@@ -845,6 +857,7 @@
     const m = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.92, side: dal ? THREE.DoubleSide : THREE.FrontSide });
     m.onBeforeCompile = (s) => {
       s.uniforms.zaman = zaman;
+      s.uniforms.yGur = IZ.gurultuDokusu;
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float parca; uniform float zaman; varying float yPar; varying vec3 yYer; varying vec2 yUv;')
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           yPar = parca; yYer = position; yUv = uv;
@@ -855,12 +868,11 @@
           #endif`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
           varying float yPar; varying vec3 yYer; varying vec2 yUv;
-          float yk1(vec3 p){ p = fract(p * .3183 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-          float yg3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
-            return mix(mix(mix(yk1(i), yk1(i + vec3(1,0,0)), f.x), mix(yk1(i + vec3(0,1,0)), yk1(i + vec3(1,1,0)), f.x), f.y), mix(mix(yk1(i + vec3(0,0,1)), yk1(i + vec3(1,0,1)), f.x), mix(yk1(i + vec3(0,1,1)), yk1(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
+          uniform sampler2D yGur; // üç boyutlu gürültü: iki kanalda ardışık katmanlar, tek okuma
+          float yg3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); vec2 t = texture2D(yGur, (i.xy + vec2(37., 17.) * i.z + f.xy + .5) / 256.).rg; return mix(t.x, t.y, f.z); }`)
         .replace('#include <color_fragment>', `
           float yYak = 1. - smoothstep(.04, .14, max(fwidth(yYer.x), max(fwidth(yYer.y), fwidth(yYer.z))));
-          float yN = mix(.5, yg3(yYer * 13.), yYak), yI = yg3(yYer * 5.);
+          float yN = mix(.5, yg3(yYer * 13.) * .5 + yg3(yYer * 37.) * .5, yYak), yI = yg3(yYer * 5.);
           if (yPar < .1) diffuseColor.rgb = vec3(.165, .125, .09) * (.75 + .5 * yN);
           else {
             #ifdef USE_COLOR
@@ -868,7 +880,7 @@
             #endif
             ${dal ? `if (abs(yUv.x) > .16 && fract(yUv.y * 13. - abs(yUv.x) * 2.5) > .68 && yYak > .4) discard;
             diffuseColor.rgb *= (.75 + .5 * yN) * (.8 + .35 * yUv.y);` : `// Seyrek kenar: siluet yaprak kümesi gibi dağılır
-            if (dot(normalize(vNormal), normalize(vViewPosition)) < (.95 * yg3(yYer * 12. + 3.) - .16) * yYak) discard;
+            if (dot(normalize(vNormal), normalize(vViewPosition)) < (.62 * yg3(yYer * 11. + 3.) + .62 * yg3(yYer * 31. + 5.) - .26) * yYak) discard;
             diffuseColor.rgb *= yPar * mix(1., .55 + yN, .85) * (.72 + .55 * yI); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.35, 1.2, .8), smoothstep(.55, .9, yI));`}
           }`)
         .replace('#include <normal_fragment_maps>', `normal = normalize(normal + (vec3(yg3(yYer * 13. + 9.), yg3(yYer * 13. + 21.), .5) - .5) * ${dal ? '.2' : '1.1'} * yYak);`);
@@ -932,8 +944,11 @@
   const hale = lambaAgi(new THREE.PlaneGeometry(4.4, 4.4).rotateX(-Math.PI / 2).translate(0, 0.09, 0), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -20,
     uniforms: { guc: isikDeg },
-    vertexShader: 'varying vec2 u; void main(){ u = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }',
-    fragmentShader: 'varying vec2 u; uniform float guc; void main(){ float d = max(0., 1. - length(u)); gl_FragColor = vec4(vec3(1., .66, .33) * d * d * guc * .34, 1.); }'
+    vertexShader: 'varying vec2 u; varying vec3 yer; varying vec3 fener; void main(){ u = uv * 2. - 1.; vec4 d = modelMatrix * instanceMatrix * vec4(position, 1.); yer = d.xyz; fener = (modelMatrix * instanceMatrix[3]).xyz + vec3(0., 1.32, 0.); gl_Position = projectionMatrix * viewMatrix * d; }',
+    // Yayılan ışık ve nemli yerde fenerin bakana doğru uzayan yansıması
+    fragmentShader: `varying vec2 u; varying vec3 yer; varying vec3 fener; uniform float guc; void main(){ float d = max(0., 1. - length(u)); vec3 v = normalize(yer - cameraPosition), l = normalize(fener - yer);
+      float yan = (v.x * l.z - v.z * l.x) / (length(v.xz) * length(l.xz) + 1e-4), dik = -v.y - l.y, iz = step(0., dot(v.xz, l.xz)) * exp(-yan * yan * 90. - dik * dik * 2.2) * smoothstep(0., .45, d);
+      gl_FragColor = vec4(vec3(1., .66, .33) * guc * (d * d * .42 + iz * guc * guc * .75), 1.); }`
   }), 1);
   hale.renderOrder = 2;
 

@@ -1,18 +1,21 @@
 # İzmir 3B Şehir Haritası
 
-İzmir'in otuz ilçesinden 244 yeri; simge yapıları, müzeleri, lezzet duraklarını, alışveriş ve eğlence yerlerini gösteren, tarayıcıda çalışan ayrıntılı 3B harita.
+İzmir'in otuz ilçesinden 254 yeri; simge yapıları, müzeleri, otelleri, lezzet duraklarını, alışveriş ve eğlence yerlerini gösteren, tarayıcıda çalışan ayrıntılı 3B harita.
 Kurulum ve derleme gerektirmez; `index.html` dosyasını açmak yeterlidir.
 
 ## Özellikler
 
 - Gerçek kıyı çizgisi, ilçe sınırları, yollar, raylı sistem hatları, istasyonlar ve vapur iskeleleri. Merkez büyütülmüştür; yönler ve komşuluklar gerçektir, uzaklıklar ölçekli değildir.
-- İlgi alanına göre katalog: Tarih ve mimari, Müze ve sanat, Yeme-içme, Alışveriş, Eğlence ve spor, Doğa ve sahil, Çocuklarla. Her alanda en az 20 yer.
+- İlgi alanına göre katalog: Tarih ve mimari, Müze ve sanat, Yeme-içme, Alışveriş, Eğlence ve spor, Doğa ve sahil, Çocuklarla; her birinde en az 20 yer. Ayrıca kentin tanınmış 10 oteli.
 - Bilgi kartında genişletilmiş açıklama, resmi web sitesi, yol tarifi ve en yakın metro, İZBAN, tramvay ve vapur durakları.
 - Gündüz, gün batımı ve gece modları; gerçek zamanlı gölgeler, dalgalı deniz, gece yanan pencereler.
 - Görüntü kalitesi: otomatik, yüksek, orta, düşük. Otomatik ayar yavaş cihazlarda kaliteyi kendiliğinden düşürür. WebGL 2 gerekir.
 - Merkezin çevresinde bütün il: Efes, Bergama, Alaçatı, Çeşme, Foça, Şirince, Birgi ve öteki ilçeler.
 - Hareket eden vapurlar, tramvaylar, trenler, otobüsler ve arabalar.
 - Beş oyun: süreye karşı taksicilik, "Neresi?" bulmacası, martı uçuşu, vapur kaptanı ve raylı sürüş (Konak ve Karşıyaka tramvayları, İZBAN kuzey ve güney; gerçek durak sırasıyla, aktarma duraklarıyla).
+- Ses: fonda İzmir Marşı'nın ezgisi, kameranın bulunduğu yere ve saate göre deniz, martı, kuş ve şehir sesleri, menü tınıları. Üst çubuktaki hoparlörden ayrı ayrı kısılır; ses ilk dokunuştan sonra başlar.
+- Sesli rehber: on sekiz yerin kısa hikâyesi kartta yazılı ve seslidir; "Tur" bu yerleri anlatarak gezer.
+- Taksi: devirli ve vitesli motor, yaylanan gövde, taksimetre, üç kamera, vardiya ilerledikçe akşam ve gece, birkaç yolculuk süren dört hikâyeli yolcu.
 - "İzmir'in Yüreği": sekiz sahnelik sinematik yolculuk. Günlük bilmece, "Ne kadar İzmirlisin?" testi, haftanın etkinlikleri.
 - Gevrekçi, kumrucu, boyozcu, Homeros, körfezin ışıklı kızı gibi haritaya saklanmış İzmirli öğeler; bayraklar, Atatürk Anıtı ve Atatürk Maskı.
 - Keşif defteri: gezilen yerler ve rozetler tarayıcıda saklanır.
@@ -32,8 +35,10 @@ Kurulum ve derleme gerektirmez; `index.html` dosyasını açmak yeterlidir.
 | `js/gokyuzu.js`, `js/su.js`, `js/goruntu.js` | Işık ve gökyüzü; deniz; son görüntü işleme ve kalite |
 | `js/tasitlar.js`, `js/oyun.js`, `js/defter.js` | Taşıtlar, oyunlar, keşif defteri |
 | `js/taksi.js`, `js/taksiyol.js`, `js/taksises.js` | Taksi oyunu, yol ağı ve sesleri |
+| `js/sesler.js`, `js/sesverisi.js`, `js/hikaye.js`, `ses/rehber/` | Müzik, çevre ve menü sesleri; ses kayıtları; yer ve taksi hikâyeleri; sesli anlatımlar |
 | `js/cografya.js`, `js/hatlar.js`, `js/cografya-dis.js` | Üretilen veri: arazi ve konumlar; yollar, raylar, duraklar, iskeleler; dış ilçeler |
 | `js/dis.js`, `js/yapilar-ilceler.js` | Merkezin dışındaki arazi ve yerleşimler; dış ilçelerin simge yapıları |
+| `js/oteller.js` | Otellerin bilgileri, konumları ve modelleri |
 | `js/gurur.js`, `js/izmirli.js`, `js/yurek.js` | Bayraklar, Atatürk Maskı ve özel günler; İzmirli öğeler; sinematik yolculuk |
 | `js/etkinlik.js`, `js/gunluk.js`, `js/test.js` | Keşfet paneli ve bülten formu; günlük bilmece; İzmirlilik testi |
 | `js/anit-ag.js`, `js/ataturk-bust.js` | Önceden hesaplanmış ağlar: Atatürk Anıtı ve büst |
@@ -54,7 +59,7 @@ Yollar, raylar, duraklar ve iskeleler (`js/hatlar.js`) ayrı üretilir ve `cogra
 python araclar/hatlar.py
 ```
 
-Dış ilçeler (`js/cografya-dis.js`, `js/ilceler.js`): `python araclar/cografya_dis.py`. Atatürk Anıtı'nın modeli değişirse `node araclar/anit_pisir.js <puppeteer-core yolu>`. Yer eklenince `node araclar/noscript_derle.js`. Açılış ve paylaşım görselleri: `araclar/acilis_gorseli.js`, `araclar/paylasim_gorseli.js`. Haftalık bülten: `araclar/BULTEN.md`.
+Dış ilçeler (`js/cografya-dis.js`, `js/ilceler.js`): `python araclar/cografya_dis.py`. Atatürk Anıtı'nın modeli değişirse `node araclar/anit_pisir.js <puppeteer-core yolu>`. Oteller (`js/oteller.js`): `node araclar/oteller_yerlestir.js` yalnız otelleri boş yerlere oturtur, başka hiçbir şeyi kıpırdatmaz. Yer eklenince `node araclar/noscript_derle.js`. Açılış ve paylaşım görselleri: `araclar/acilis_gorseli.js`, `araclar/paylasim_gorseli.js`. Haftalık bülten: `araclar/BULTEN.md`. Ses kayıtları: `python araclar/ses_derle.py <mp3 klasörü> <ffmpeg>`; sesli anlatım: `python araclar/rehber_sesi.py <hikâyeler.json>` (ElevenLabs anahtarı ister).
 
 Betik, simge yapıların koordinatlarını `araclar/koordinat.json`, katalogdaki yerleri `araclar/mekanlar.json`, yolları `araclar/osm_yollar.json` dosyasından okur.
 
@@ -71,6 +76,8 @@ python araclar/cografya.py
 ## Kaynaklar
 
 - Atatürk büstü: tansusayiner, [Sketchfab](https://sketchfab.com/3d-models/ataturk-bustu-c065f9e7d834429693f69a3d46471af5), CC BY 4.0; hafifletilmiş ve duruşu değiştirilmiştir.
+- Müzik: "İzmir'in dağlarında çiçekler açar" (anonim) ezgisinin tarayıcıda çalınan kendi enstrümantal düzenlemesi; kayıt kullanılmamıştır.
+- Çevre sesleri ve sesli anlatım yapay zekâ ile (ElevenLabs) üretilmiştir.
 - İlçe sınırları, metro, tramvay ve İZBAN hatları ile istasyonları, vapur iskeleleri: [İzmir Büyükşehir Belediyesi Açık Veri Portalı](https://acikveri.bizizmir.com/) (CC BY 4.0). İndirilen dosyalar `araclar/acikveri/` klasöründedir.
 - Karayolu verisi © [OpenStreetMap](https://www.openstreetmap.org/copyright) katkıcıları (ODbL).
 - 3B çizim: [three.js](https://threejs.org/) r160 (MIT), `vendor/` klasöründe.

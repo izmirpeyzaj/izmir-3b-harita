@@ -283,7 +283,7 @@
     const kaydirma = liste.scrollTop, odak = liste.contains(document.activeElement) ? document.activeElement.dataset.id : null;
     liste.innerHTML = '';
     // Aramada Türkçe harfler sadeleşir: "IZMIR", "izmir", "İzmir" ve "ızmır" aynı sonucu verir.
-    const sade = (s) => s.toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/̇/g, '').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/[âà]/g, 'a').replace(/[îì]/g, 'i').replace(/[ûù]/g, 'u').replace(/\s+/g, ' ');
+    const sade = (s) => s.toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/̇/g, '').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/[öô]/g, 'o').replace(/ü/g, 'u').replace(/[âà]/g, 'a').replace(/[îì]/g, 'i').replace(/[ûù]/g, 'u').replace(/\s+/g, ' ');
     const aranan = sade(ara.value.trim());
     const gorunen = yerler.filter((y) => y.grup.visible && (!aranan || sade(y.veri.ad + ' ' + (y.veri.semt || '') + ' ' + y.veri.ilce + ' ' + y.veri.ilgi.map((i) => IZ.ILGILER[i].ad).join(' ')).includes(aranan)));
     if (!gorunen.length) {
@@ -459,6 +459,7 @@
     document.getElementById('kartAciklama').textContent = y.veri.aciklama;
     document.getElementById('kartDurum').textContent = y.veri.hazir ? '' : '3B modeli sırada; şimdilik iğne ile gösteriliyor.';
     kartEkleri(y.veri);
+    if (IZ.rehber && !IZ.sahne.oyunAktif) IZ.rehber.kart(y.veri); // hikâye ve sesli anlatım (js/hikaye.js)
     ilceHaritasiniGuncelle(y.veri.ilce);
     if (kart.hidden) kartGenislet(false);
     kart.hidden = false;
@@ -663,6 +664,7 @@
   tutamac.addEventListener('click', () => { if (!cekildi) kartGenislet(!kart.classList.contains('genis')); cekildi = false; });
 
   function kartiKapat() {
+    if (IZ.rehber) IZ.rehber.sus();
     kart.hidden = true;
     secili = null;
     listedeIsaretle();
@@ -685,15 +687,24 @@
   function turDurdur() {
     if (turZaman === null) return;
     turZaman = null;
+    if (IZ.rehber) IZ.rehber.sus();
     controls.autoRotate = false;
     turYaz(false);
+  }
+  // Süzgeç yokken tur, hikâyesi olan yerleri sırayla gezer; ses açıksa her durakta anlatım bitince ilerler
+  const TUR_SIRA = ['saat-kulesi', 'kemeralti', 'kizlaragasi', 'agora', 'kadifekale', 'asansor', 'pasaport', 'ataturk-aniti', 'buyuk-efes', 'eski-hilton', 'ataturk-muzesi', 'kulturpark', 'alsancak-gari', 'karsiyaka-iskele', 'bergama-akropol', 'alacati', 'efes', 'sirince'];
+  function turAdim() {
+    turZaman = 0;
+    if (IZ.HIKAYE && yerler.every((y) => y.grup.visible)) sec(TUR_SIRA[(TUR_SIRA.indexOf(secili && secili.veri.id) + 1) % TUR_SIRA.length]);
+    else komsu(1);
+    if (secili && IZ.rehber && IZ.HIKAYE[secili.veri.id] && IZ.ses && IZ.ses.ayar.acik) IZ.rehber.anlat(secili.veri);
   }
   function turBaslat() {
     turZaman = 0;
     controls.autoRotate = true;
     controls.autoRotateSpeed = 1.2;
     turYaz(true);
-    komsu(1);
+    turAdim();
   }
   turDugme.addEventListener('click', () => (turZaman === null ? turBaslat() : turDurdur()));
   document.getElementById('tumHarita').addEventListener('click', () => {
@@ -860,7 +871,7 @@
     gurur.guncelle(dt, t, isik);
     if (turZaman !== null) {
       turZaman += dt;
-      if (turZaman > 7) { turZaman = 0; komsu(1); }
+      if (turZaman > 7 && !(IZ.rehber && IZ.rehber.konusuyor)) turAdim();
     }
 
     if (!IZ.sahne || !IZ.sahne.kameraSerbest) gezinmeGuncelle(dt);
@@ -979,7 +990,7 @@
   // Dışa açılanlar: hata ayıklama ve oyunlar (js/oyun.js) için
   IZ.sahne = {
     scene, camera, controls, sec, yerler, renderer, D, araziKodu, kartiKapat, turDurdur,
-    ilceyeGit, kareler: [], tiklamaYakala: null, kameraSerbest: false, oyunAktif: false, gokyuzu, goruntu, listeyiCiz, yerSecildi: null, izmirli,
+    ilceyeGit, kareler: [], tiklamaYakala: null, kameraSerbest: false, oyunAktif: false, gokyuzu, goruntu, listeyiCiz, yerSecildi: null, izmirli, secili: () => secili && secili.veri,
     zamanOlcegi: 1, tasitlar, binalar: sehir.binalar, hatlar: zemin.hatlar, duraklar: zemin.donat, tepeKotu: B.tepeKotu,
   };
 })();

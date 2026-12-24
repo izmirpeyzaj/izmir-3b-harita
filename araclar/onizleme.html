@@ -9,7 +9,7 @@
   var P = new URLSearchParams(location.search), hatalar = [];
   window.addEventListener('error', function (e) { hatalar.push(e.message + ' ' + (e.filename || '').split('/').pop() + ':' + e.lineno); yaz(''); });
   function yaz(s) { document.getElementById('b').textContent = s + (hatalar.length ? '\nHATA: ' + hatalar.join('\n') : ''); }
-  var d = ['vendor/three.klasik.js', 'js/mekanlar.js', 'js/veri.js', 'js/yardimci.js', 'js/parcalar.js', 'js/yapilar-merkez.js', 'js/yapilar-alsancak.js', 'js/yapilar-cevre.js', 'js/yapilar-ilceler.js', 'js/mekanmodelleri.js'];
+  var d = ['vendor/three.klasik.js', 'js/mekanlar.js', 'js/veri.js', 'js/oteller.js', 'js/yardimci.js', 'js/parcalar.js', 'js/yapilar-merkez.js', 'js/yapilar-alsancak.js', 'js/yapilar-cevre.js', 'js/yapilar-ilceler.js', 'js/mekanmodelleri.js'];
   (function sonraki(i) {
     if (i >= d.length) return ciz();
     var s = document.createElement('script'); s.src = '../' + d[i] + '?t=' + Date.now();

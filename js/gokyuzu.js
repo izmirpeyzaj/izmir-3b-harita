@@ -108,11 +108,11 @@
   const MODLAR = {
     gunduz: {
       ust: '#2f69b0', orta: '#82b0d8', ufuk: '#c9d8e2', gokGuc: 1.0, hale: '#ffeccb', haleGuc: 0.4, gunesKonum: [-78, 92, 66], gunes: '#ffe5c6', gunesSiddet: 3.45,
-      hemiUst: '#b4d0f4', hemiAlt: '#b79f7c', hemiSiddet: 0.6, su: '#1b4f6e', bulut: '#fffaf2', bulutGolge: '#8fa6c2', bulutGuc: 1.15, ortam: 0.62, isik: 0, bulutKes: 0.32, pus: 0.0006
+      hemiUst: '#c6d3e4', hemiAlt: '#b79f7c', hemiSiddet: 0.62, su: '#1b4f6e', bulut: '#fffaf2', bulutGolge: '#8496ae', bulutGuc: 0.96, ortam: 0.62, isik: 0, bulutKes: 0.32, pus: 0.0006
     },
     gunbatimi: {
-      ust: '#416aa8', orta: '#aea6b8', ufuk: '#ecb48e', gokGuc: 0.82, hale: '#ff9148', haleGuc: 1.2, gunesKonum: [-128, 38, 74], gunes: '#ffbb88', gunesSiddet: 3.2,
-      hemiUst: '#9db0e2', hemiAlt: '#94756a', hemiSiddet: 0.66, su: '#28607f', bulut: '#ffc79c', bulutGolge: '#a08ea2', bulutGuc: 1.15, ortam: 0.6, isik: 0.4, bulutKes: 0.12, pus: 0.0004
+      ust: '#3f69a6', orta: '#b0a7ae', ufuk: '#f0b47e', gokGuc: 0.82, hale: '#ff8d3e', haleGuc: 1.2, gunesKonum: [-128, 38, 74], gunes: '#ffb676', gunesSiddet: 3.5,
+      hemiUst: '#a9b4cc', hemiAlt: '#947760', hemiSiddet: 0.6, su: '#28607f', bulut: '#ffc79c', bulutGolge: '#a08ea2', bulutGuc: 1.15, ortam: 0.6, isik: 0.4, bulutKes: 0.12, pus: 0.0004
     },
     gece: {
       ust: '#0a1328', orta: '#1a294b', ufuk: '#3f4a68', gokGuc: 0.8, hale: '#7d93cc', haleGuc: 0.3, gunesKonum: [96, 66, -84], gunes: '#aec2f2', gunesSiddet: 1.7,
@@ -381,7 +381,7 @@
         if (a < 0.004) discard;
         vec3 L = (viewMatrix * vec4(gokGunes, 0.0)).xyz;
         N = normalize(N + vec3((vec2(g1.g, g2.g) - 0.55) * 0.5 * top, 0.02));
-        float aydin = clamp(0.46 + 0.52 * dot(N, L) + ayrinti * 0.30 + u.y * 0.55 * (1.0 - vTepeden) + 0.12 * vTepeden, 0.0, 1.0);
+        float aydin = clamp(0.42 + 0.56 * dot(N, L) + ayrinti * 0.8 + u.y * 0.62 * (1.0 - vTepeden) - 0.10 * vTepeden, 0.0, 1.0);
         vec3 c = mix(bulutGolge, bulutRenk, smoothstep(0.05, 0.95, aydin));
         c += gokHale * pow(max(0.0, dot(normalize(vSisYon), gokGunes)), 8.0) * (1.0 - a) * 0.8; // ışığa karşı parlayan kenar
         gl_FragColor = vec4(c, a * vSaydam * 0.94);

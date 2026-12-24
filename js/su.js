@@ -173,6 +173,10 @@
         vec3 a = texture2D(dalga, p / 31.0 + zaman * vec2(0.010, 0.006)).rgb - 0.5;
         vec3 b = texture2D(dalga, mat2(0.8, 0.6, -0.6, 0.8) * p / 12.5 + zaman * vec2(-0.015, 0.018)).rgb - 0.5;
         vec3 c = texture2D(dalga, mat2(0.6, -0.8, 0.8, 0.6) * p / 4.3 + zaman * vec2(0.035, 0.022)).rgb - 0.5;
+        // Kamera dibinde ince çırpıntı: alçaktan bakınca yüzey bulanık durmasın
+        vec2 px = dFdx(p), py = dFdy(p);
+        float dibi = smoothstep(42.0, 6.0, uzak);
+        if (dibi > 0.0) { const mat2 M = mat2(0.36, 0.93, -0.93, 0.36) / 2.3; c = mix(c, c * 0.8 + (0.25 + 1.1 * smoothstep(-0.25, 0.35, a.z + b.z)) * (textureGrad(dalga, M * p + zaman * vec2(-0.05, 0.07), M * px, M * py).rgb - 0.5), dibi); }
         // İmbat: geniş esinti lekeleri ve rüzgâr boyunca uzayan durgun akıntı şeritleri
         vec4 genis = texture2D(gurultu, p / 290.0 + zaman * 0.0010);
         vec2 q = mat2(0.88, 0.47, -0.47, 0.88) * p + (genis.rb - 0.5) * 46.0;
@@ -206,12 +210,12 @@
 
         // Güneş / ay pırıltısı: geniş yumuşak yol ve keskin kıvılcımlar
         vec3 Y = normalize(gokGunes + bak);
-        vec2 ip = (a.xy * 0.14 + b.xy * 0.34 + c.xy * 0.42 * yakin) * (0.4 + 0.6 * ruzgar); // pırıltıyı ince dalgalar kırar
+        vec2 ip = (a.xy * 0.14 + b.xy * 0.34 + c.xy * 0.42 * yakin * mix(1.0, yakin, gece)) * (0.4 + 0.6 * ruzgar); // pırıltıyı ince dalgalar kırar
         float nh = max(dot(normalize(vec3(-ip.x, 1.0, -ip.y)), Y), 0.0), uzakta = smoothstep(40.0, 420.0, uzak);
-        float pirilti = pow(nh, mix(520.0, 120.0, uzakta)) * mix(0.8, 0.16, max(gece, uzakta * 0.6)) + pow(nh, 30.0) * 0.05;
+        float pirilti = pow(nh, mix(520.0, 120.0, uzakta)) * mix(0.8, 0.10, max(gece, uzakta * 0.6)) + pow(nh, 30.0) * 0.05;
+        pirilti *= 1.0 - 0.65 * gece * smoothstep(0.62, 0.30, serit.r); // ay yolu esinti şeritlerinde kırılır
 
-        // Kıyıya yakın pikseller: kostik ve köpük (türevler dışarıda alınır, açık denizde okuma yapılmaz)
-        vec2 px = dFdx(p), py = dFdy(p);
+        // Kıyıya yakın pikseller: kostik ve köpük (açık denizde okuma yapılmaz)
         float kopuk = 0.0;
         if (d < 9.0) {
           float ag = textureGrad(gurultu, p / 7.0 + egim * 0.35 + zaman * 0.01, px / 7.0, py / 7.0).g * textureGrad(gurultu, p / 5.3 - egim * 0.35 - zaman * 0.013, px / 5.3, py / 5.3).g;

@@ -137,12 +137,21 @@ body.hazir #yukleniyor { opacity: 0; visibility: hidden; pointer-events: none; }
 #modlar > .secili, #modlar > .secili:hover { color: var(--doluYazi); background: var(--dolu); }
 #modlar > #kaliteDugme { padding: 0; margin-left: 5px; }
 #kaliteDugme::before { content: ""; position: absolute; width: 1px; height: 24px; margin-left: -46px; background: var(--kenar); }
-#kaliteMenu { position: absolute; top: calc(100% + 8px); right: 0; width: 216px; padding: 6px; background: var(--panel); border-radius: 6px; box-shadow: 0 0 0 1px var(--kenar), var(--golge); }
-#kaliteMenu b { display: block; padding: 6px 10px 8px; font: 700 15px/1.2 var(--baslik); }
+#modlar > #sesDugme { padding: 0; margin-left: 5px; }
+#kaliteMenu, #sesMenu { position: absolute; top: calc(100% + 8px); right: 0; width: 216px; padding: 6px; background: var(--panel); border-radius: 6px; box-shadow: 0 0 0 1px var(--kenar), var(--golge); }
+#kaliteMenu b, #sesMenu b { display: block; padding: 6px 10px 8px; font: 700 15px/1.2 var(--baslik); }
 #kaliteMenu button { display: flex; align-items: center; width: 100%; min-height: 38px; padding: 0 10px 0 30px; border-radius: 4px; position: relative; }
 #kaliteMenu button:hover { background: var(--panel2); }
 #kaliteMenu button::before { content: ""; position: absolute; left: 10px; width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 1px var(--soluk); }
 #kaliteMenu button[aria-pressed="true"]::before { background: var(--kiremit); box-shadow: inset 0 0 0 2px var(--panel), 0 0 0 1px var(--kiremit); }
+#sesMenu label { display: grid; grid-template-columns: 86px 1fr; align-items: center; min-height: 38px; padding: 0 10px; font-size: 13.5px; }
+#sesMenu input { width: 100%; min-width: 0; accent-color: var(--kiremit); }
+#sesMenu button { width: 100%; min-height: 38px; margin-top: 4px; border: 1px solid var(--kenar); border-radius: 4px; }
+#sesMenu button:hover { background: var(--panel2); }
+#kartHikaye { margin: 12px 0 4px; padding: 12px 14px 13px; border-radius: 6px; background: var(--panel2); }
+#kartHikaye h3 { margin: 0 0 4px; font: 700 16px/1.2 var(--baslik); }
+#kartHikaye p { margin: 0 0 10px; font: 400 15px/1.55 var(--baslik); }
+#kartHikaye button { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 15px 0 11px; border-radius: 4px; font-weight: 600; color: var(--doluYazi); background: var(--dolu); }
 #kaliteMenu small { margin-left: auto; font-size: 12px; color: var(--soluk); }
 
 /* Bilgi kartı */
@@ -246,6 +255,17 @@ body.gece #kucukHaritaCizim path.dis { fill: #38443f; }
 .oyunUst span { margin-left: auto; font-size: 13.5px; color: var(--soluk); font-variant-numeric: tabular-nums; }
 .oyunUst button { flex: none; width: 36px; height: 36px; border-radius: 4px; font-size: 24px; line-height: 1; }
 .oyunUst button:hover { background: var(--panel2); }
+/* "Neresi?" sorusu kenarda durur: haritanın ortası gezinmeye açık kalır */
+#oyun.soru { top: 16px; left: 16px; transform: none; width: 344px; max-height: min(56vh, calc(100% - 260px)); }
+#oyun.soru p { font-size: 14px; }
+#oyun.dar { max-height: 57px; overflow: hidden; padding-bottom: 0; }
+#oyun.dar > :not(.oyunUst) { visibility: hidden; }
+#oyun.soru .oyunUst { gap: 6px; }
+#oyun.soru .oyunUst b { font-size: 16px; white-space: nowrap; }
+#oyun.soru #oyunPuan { font-size: 12.5px; white-space: nowrap; }
+.oyunGit { margin-top: 12px; font-size: 13.5px; }
+.oyunGit summary { min-height: 32px; line-height: 32px; cursor: pointer; color: var(--soluk); }
+.oyunGit .oyunIlceler { margin-top: 6px; }
 #oyun p { margin: 12px 0 0; font-size: 14.5px; }
 #oyun #oyunIpucu { margin-top: 6px; min-height: 1.5em; font-size: 13px; color: var(--soluk); }
 #oyun .dogru { color: var(--zeytin); font-weight: 600; }
@@ -341,7 +361,8 @@ body.ucus #oyun { top: 16px; }
   #modlar > button span { display: none; }
   #modlar > #kaliteDugme { margin: 5px 0 0; }
   #kaliteDugme::before { width: 28px; height: 1px; margin: -50px 0 0; }
-  #kaliteMenu { top: 0; right: calc(100% + 8px); }
+  #kaliteMenu, #sesMenu { top: 0; right: calc(100% + 8px); }
+  #modlar > #sesDugme { margin: 5px 0 0; }
   #kaliteMenu button { min-height: 44px; }
   #gezinme { right: 8px; bottom: 12px; }
   #gezinme button { width: 44px; height: 44px; }
@@ -367,10 +388,13 @@ body.ucus #oyun { top: 16px; }
   .oyunUst button { width: 44px; height: 44px; }
   .oyunAlt button, .oyunIlceler button, .defterYerler button { min-height: 44px; }
   body.oyun #modlar { top: 8px; flex-direction: row; }
-  body.oyun #kaliteMenu { top: calc(100% + 8px); bottom: auto; right: 0; }
+  body.oyun #modlar > #sesDugme { margin: 0; }
+  body.oyun :is(#kaliteMenu, #sesMenu) { top: calc(100% + 8px); bottom: auto; right: 0; }
   body.oyun #modlar > #kaliteDugme { margin: 0; }
   body.oyun #kaliteDugme::before { display: none; }
   body.oyun #oyun { top: 68px; max-height: 60%; }
+  body.oyun #oyun.soru { left: 8px; right: 8px; width: auto; max-height: 30%; }
+  body.oyun #oyun.dar { max-height: 57px; }
   body.ucus #oyun { top: 8px; }
   #bildirim { bottom: 252px; }
   #bildirim, #kart:not([hidden]) ~ #bildirim { left: 0; right: 0; max-width: calc(100% - 32px); }
@@ -446,6 +470,10 @@ body.gece #taksi :is(.tPara, .tSure, .tHedef, .tGorev, .tHiz, .tDugme button) { 
 .tHiz { position: absolute; right: 16px; bottom: 16px; width: 176px; padding: 9px 14px 13px; text-align: right; border-radius: 6px; background: var(--lac); }
 .tKm { font: 700 40px/1 var(--baslik); }
 .tHiz > small { margin-left: 5px; font-size: 12.5px; color: #cfd6df; }
+.tVites { display: flex; align-items: center; gap: 7px; margin-top: 5px; }
+.tVites b { width: 14px; font: 700 15px/1 var(--baslik); color: #ffce5c; }
+.tVites i { flex: 1; height: 4px; border-radius: 2px; background: rgba(248, 243, 232, 0.2); overflow: hidden; }
+.tVites u { display: block; height: 100%; background: #cfd6df; transform-origin: left; }
 .tNitro { height: 9px; border-radius: 5px; }
 .tNitro u { background: #58c3f0; }
 .tKombo { float: left; width: 50px; text-align: left; opacity: 0.35; }
@@ -479,10 +507,11 @@ body.taksi #ucusTuslari button.basili { background: #f8f3e8; color: #14263f; }
   .tUst { inset: 8px 8px auto; }
   .tPara { min-width: 0; padding: 6px 10px 7px; }
   .tPara b { font-size: 18px; }
-  .tSure { left: 42%; min-width: 62px; padding: 3px 10px 5px; }
+  .tSure { left: 41%; min-width: 58px; padding: 3px 10px 5px; }
   .tSure b { font-size: 30px; }
   .tSure small { display: none; }
-  .tDugme { gap: 4px; }
+  .tDugme { gap: 2px; }
+  .tDugme button { width: 41px; }
   .tHedef { top: 62px; left: 8px; max-width: calc(100% - 16px); transform: none; }
   .tBalon { top: 116px; left: 8px; width: min(250px, 62vw); padding: 7px 10px 8px 11px; }
   .tBalon span { font-size: 14px; }

@@ -79,7 +79,7 @@
       const no = icerde ? i : a < sol ? i - 1 : i + 1;
       return [Math.min(dx, Math.min(y - j, 1 - y + j) * h), sec(kalan(no, sutun) + 7, j + 31)];
     }
-    const catlakH = hucreler(4, 4), molozH = hucreler(7, 9), yaprakH = hucreler(18, 18), obekH = hucreler(5, 5), kabukH = hucreler(9, 4), cimH = hucreler(34, 34), cakil = hucreler(56, 56);
+    const catlakH = hucreler(4, 4), molozH = hucreler(7, 9), yaprakH = hucreler(36, 36), obekH = hucreler(5, 5), kabukH = hucreler(9, 4), cimH = hucreler(34, 34), cakil = hucreler(56, 56);
     const damarA = katmanli(3), damarB = katmanli(4), lif = gurultu(6, 110), lif2 = gurultu(3, 40), firca = gurultu(110, 4);
     // Her çizici [yükseklik (birim), renk çarpanı, pürüz farkı] döndürür
     const CIZ = {
@@ -143,7 +143,7 @@
       },
       yaprak(u, v) {
         const e = genis(u, v) * 0.16, [d, f, r] = yaprakH(u + e, v - e), [D, , R] = obekH(u - e, v + e);
-        return [(1 - d) * 0.024 * (0.3 + r) - D * 0.045 + orta(u, v) * 0.008, (0.55 + 0.45 * adim(0, 0.35, f)) * (0.72 + r * 0.55) * (1.2 - D * 0.42) * (0.88 + R * 0.24), (r - 0.5) * 0.24];
+        return [(1 - d) * 0.024 * (0.3 + r) - D * 0.045 + orta(u, v) * 0.008, (0.7 + 0.3 * adim(0, 0.4, f)) * (0.66 + r * 0.66) * (1.2 - D * 0.42) * (0.88 + R * 0.24), (r - 0.5) * 0.24];
       },
       // Ağaç kabuğu: düşey çatlaklar
       kabuk(u, v) {
@@ -324,7 +324,7 @@
         dRenk *= mix(vec3(0.5, 0.58, 0.6), vec3(1.2, 1.14, 0.92), dN.y * 0.5 + 0.5);
         // Taçların kenarı yaprak yaprak seyrelir (yalnız yuvarlak yüzeylerde)
         float dKenar = abs(dot(normalize(vNormal), normalize(vViewPosition)));
-        if (dKavis && dKenar < 0.36 * smoothstep(0.38, 0.62, dDesen.b)) discard;
+        if (dKavis && dKenar < 0.62 * smoothstep(0.34, 0.66, dDesen.b)) discard;
       }
       diffuseColor.rgb = max(dRenk, vec3(0.0));
     }

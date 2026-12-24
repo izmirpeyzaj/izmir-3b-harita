@@ -16,8 +16,8 @@
       vec3 c = mix( kanal, min( oranli, vec3( 1.0 ) ), 0.3 );
       float g = dot( c, PARLAKLIK );
       c = saturate( mix( vec3( g ), c, 1.03 ) );
-      c = mix( c, c * c * ( 3.0 - 2.0 * c ), 0.24 ); // hafif S eğrisi: koyular oturur, açıklar parlar
-      return c * mix( vec3( 0.985, 0.99, 1.03 ), vec3( 1.015, 0.99, 0.975 ), smoothstep( 0.0, 0.45, g ) ); // soğuk gölge, sıcak ışık
+      c = mix( c, c * c * ( 3.0 - 2.0 * c ), 0.3 ); // hafif S eğrisi: koyular oturur, açıklar parlar
+      return c * mix( vec3( 0.995, 0.995, 1.01 ), vec3( 1.015, 0.995, 0.975 ), smoothstep( 0.0, 0.45, g ) ); // soğuk gölge, sıcak ışık
     }`);
 
   const TAM_VS = 'varying vec2 vUv;\nvoid main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }';

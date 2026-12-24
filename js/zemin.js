@@ -33,21 +33,23 @@
   `;
   // zKarma'nın 256x256 ızgaradaki değerleri: desen eskisiyle aynı kalır, piksel başına hesap dokuya iner
   const gurDoku = (() => {
-    const N = 256, d = new Uint8Array(N * N), kes = (x) => x - Math.floor(x);
+    const N = 256, d = new Uint8Array(N * N * 2), kes = (x) => x - Math.floor(x);
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       const x = i < N / 2 ? i : i - N, y = j < N / 2 ? j : j - N;
       let a = kes(x * 0.1031), b = kes(y * 0.1031), c = a;
       const t = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33);
       a += t; b += t; c += t;
-      d[j * N + i] = kes((a + b) * c) * 255;
+      // İkinci kanal aynı ızgaranın (37, 17) kaydırılmışı: üç boyutlu gürültü tek okumayla bulunur (js/sehir.js)
+      d[(j * N + i) * 2] = d[(((j + N - 17) % N) * N + (i + N - 37) % N) * 2 + 1] = kes((a + b) * c) * 255;
     }
-    const t = new THREE.DataTexture(d, N, N, THREE.RedFormat);
+    const t = new THREE.DataTexture(d, N, N, THREE.RGFormat);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.magFilter = t.minFilter = THREE.LinearFilter;
     t.unpackAlignment = 1;
     t.needsUpdate = true;
     return { value: t };
   })();
+  IZ.gurultuDokusu = gurDoku; // js/sehir.js cepheleri ve ağaçları da bunu okur
   // Köşe konumu zaten dünya konumudur (bu dosyadaki ağlar dünya eksenlerinde kurulur)
   function golgeleyici(ayar, tekil) {
     const m = new THREE.MeshStandardMaterial(Object.assign({ color: '#ffffff', roughness: 0.95 }, ayar));
@@ -244,17 +246,17 @@
       float kent = smoothstep(.38, .62, veri.r + (orta - .5) * .5), kiyi = veri.g * 7.97;
       float yuksek = max(0., zKon.y), egim = 1. - zNor.y;
       // Kent: döşeli kaldırım ve avlular, aralarda yeşil ve toprak cepler
-      vec2 karo = zKaro(p, vec2(.3, .15), vec2(piksel));
+      float dokum = 1. - smoothstep(.008, .04, piksel), tane = dokum * (zGur(p * 47.) - .5); vec2 karo = zKaro(p, vec2(.18, .09), vec2(piksel));
       vec3 dose = ton * (.6 + .22 * iri + .06 * (karo.y - .5)); dose = mix(dose, dose * .84, karo.x * .5);
-      dose = mix(dose, zRenk(158., 154., 147.) * (.9 + .2 * ince), .75 * smoothstep(.42, .56, orta)); dose *= 1. - .16 * smoothstep(.5, .75, zFbm(p * 1.3 + 71.)) + .08 * yakin * (kum - .5);
-      float avlu = smoothstep(.545, .575, zFbm(p * .36 + 31.) + (ince - .5) * .06 * yakin);
-      vec3 avluR = mix(zRenk(158., 138., 106.), mix(zRenk(98., 116., 66.), zRenk(134., 142., 84.), ince * .6 + kum * .4 * yakin), smoothstep(.6, .68, zFbm(p * .36 + 31.)));
-      vec3 kentR = mix(dose, avluR * (.88 + .24 * ince), avlu * .85);
+      dose = mix(dose, zRenk(158., 154., 147.) * (.9 + .2 * ince), .75 * smoothstep(.48, .5, orta + (ince - .5) * .05)); dose *= 1. - .16 * smoothstep(.5, .75, zFbm(p * 1.3 + 71.)) + .08 * yakin * (kum - .5);
+      dose *= 1. + .3 * tane; float avluG = zFbm(p * .36 + 31.), avlu = smoothstep(.55, .57, avluG + ((ince - .5) * .06 + tane * .05) * yakin);
+      vec3 avluR = mix(zRenk(158., 138., 106.), mix(zRenk(98., 116., 66.), zRenk(134., 142., 84.), ince * .6 + kum * .4 * yakin), smoothstep(.6, .68, avluG));
+      vec3 kentR = mix(dose, avluR * (.88 + .24 * ince + .7 * tane), avlu * .85);
       // Kır: kuru ot, çayır, çalılık ve toprak
       vec3 kir = mix(zRenk(172., 158., 108.), zRenk(124., 138., 80.), smoothstep(.34, .62, iri));
       kir = mix(kir, zRenk(88., 106., 62.), smoothstep(.52, .72, orta) * .75);
-      kir = mix(kir, zRenk(186., 156., 112.), smoothstep(.6, .74, zFbm(p * .23 + 57.)) * .7);
-      kir *= .9 + .2 * mix(.5, ince, yakin) + .08 * (mix(.5, kum, yakin) - .5);
+      if (kent < 1.) kir = mix(kir, zRenk(186., 156., 112.), smoothstep(.6, .74, zFbm(p * .23 + 57.)) * .7);
+      kir *= .9 + .2 * mix(.5, ince, yakin) + .08 * (mix(.5, kum, yakin) - .5) + .6 * tane;
       if (veri.b > .02 && yuksek < .05) {
         float kenar = min(min(p.x - (${KX0.toFixed(1)}), ${KX1.toFixed(1)} - p.x), min(-p.y - (${KY0.toFixed(1)}), ${KY1.toFixed(1)} + p.y));
         vec3 ps = zParsel(p * .105 + (orta - .5) * .12); float a = ps.y * 3.14, sira = dot(p, vec2(cos(a), sin(a))) * (5. + 4. * ps.z);
@@ -286,7 +288,7 @@
         r = mix(r, r * vec3(.5, .58, .46), smoothstep(-.25, -.6, zKon.y));
       }
       diffuseColor.rgb = r;
-      zIsil = r * vec3(1., .62, .3) * zIsikD * kent * step(.5, zNor.y) * (.05 + .1 * smoothstep(.45, .7, iri));`
+      zIsil = r * vec3(1., .62, .3) * zIsikD * kent * step(.5, zNor.y) * (.09 + .16 * smoothstep(.45, .7, iri));`
   });
 
   // Ağ toplayıcı: dünya konumlu üçgenleri tek geometride biriktirir
@@ -382,18 +384,31 @@
     kose: 'attribute vec4 yol; attribute vec2 kavsak; varying vec4 vYol; varying vec2 vKav;', koseIs: 'vYol = yol; vKav = kavsak;',
     parca: `
       uniform float zIsikD; varying vec4 vYol; varying vec2 vKav;
+      // Çim: kuru ve taze öbekler, yakında ot sapları
+      vec3 zCim(vec2 p, float f){ float y = 1. - smoothstep(.008, .04, f), t = zFbm(p * 1.9);
+        vec3 r = mix(zRenk(88., 102., 54.), zRenk(134., 138., 82.), smoothstep(.3, .7, t)); r = mix(r, zRenk(158., 146., 98.), .55 * smoothstep(.55, .75, zFbm(p * 4.3 + 17.)));
+        float sap = zGur(vec2(p.x * 58. + p.y * 21., p.y * 24.)) * .6 + zGur(vec2(p.x * 27., p.y * 71. - p.x * 19.)) * .4; return r * (.86 + .22 * zGur(p * 9.) + .8 * y * (sap - .5)); }
       // Pikselden ince çizgiler incelmek yerine solar: uzaktan titremez
       float zCizgi(float d, float w, float f){ f += 1e-4; return (1. - smoothstep(max(0., w - f), w + f, abs(d))) * min(1., 1.6 * w / f); }
       float zKesik(float s, float boy, float dolu, float f){ f /= boy; float q = abs(fract(s / boy) - .5); return mix(1. - smoothstep(dolu * .5 - f, dolu * .5 + f, q), dolu, smoothstep(.3, .8, f)); }`,
     renk: `
       vec2 p = zKon.xz; float o = vYol.x, s = vYol.y, g = vYol.z; int sinif = int(vYol.w + .5);
-      float fo = fwidth(vYol.x), fs = fwidth(vYol.y), fk = fwidth(vKav.x); float a = abs(o), ince = zGur(p * 9.), iri = zFbm(p * .4), yakin = 1. - smoothstep(.03, .16, max(fwidth(p.x), fwidth(p.y))); vec3 r;
+      float fo = fwidth(vYol.x), fs = fwidth(vYol.y), fk = fwidth(vKav.x); float a = abs(o), ince = zGur(p * 9.), iri = zFbm(p * .4), fp = max(fwidth(p.x), fwidth(p.y)), yakin = 1. - smoothstep(.03, .16, fp); vec3 r;
       if (sinif <= 2) {
-        r = sinif == 0 ? zRenk(146., 145., 143.) : sinif == 1 ? zRenk(116., 118., 122.) : zRenk(98., 101., 107.);
-        r *= .9 + .22 * iri + .16 * yakin * (zKarma(floor(p * 38.)) - .5) + .07 * (ince - .5);
-        r *= 1. - .1 * smoothstep(.16, .0, abs(a - g * .5)); // teker izi
-        r = mix(r, r * .78, smoothstep(.7, .74, zGur(p * .9 + 13.)) * .6); // yama
-        float acik = smoothstep(.0, .25, vKav.x); vec3 boya = zRenk(238., 234., 220.);
+// Asfalt: nötr gri zemin üstünde taş tanesi, cilalı teker izi, yağ, kılcal çatlak, dikdörtgen yama, tozlu kenar
+        float leke = zFbm(p * .83 + 21.), tane = zGur(p * 64.), cok = 1. - smoothstep(.006, .03, fp), bos = smoothstep(.0, .25, vKav.x), serit = a - g * .5;
+        r = sinif == 0 ? zRenk(134., 131., 125.) : sinif == 1 ? zRenk(110., 108., 104.) : zRenk(98., 98., 96.);
+        r *= .87 + .2 * iri + .16 * (leke - .5) + .34 * cok * (tane - .5) + .1 * yakin * (ince - .5);
+        float teker = exp(-pow((abs(serit) - .11) / .045, 2.)); r *= 1. - bos * (.13 * teker + .12 * exp(-serit * serit * 900.)) * (.5 + leke);
+        vec2 yq = vec2(s / 2.7, o / g * 1.5), yf = abs(fract(yq) - .5); float yh = zKarma(floor(yq) + vec2(17., g * 40.)), fy = fo + fs * .3;
+        vec2 yd = (vec2(.2 + .25 * fract(yh * 7.3), .3 + .15 * fract(yh * 13.7)) - yf) * vec2(2.7, g / 1.5); float yu = min(yd.x, yd.y), yv = step(.76, yh) * bos;
+        r *= 1. - yv * (.17 * smoothstep(-fy, fy, yu) + .3 * zCizgi(yu, .008, fy));
+        if (yakin > 0. && leke > .47) r *= 1. - .34 * yakin * zCizgi((zFbm(p * 1.7 + 5.) + .16 * (ince - .5) - .5) * .5, .0035, fp) * smoothstep(.47, .6, leke);
+        r = mix(r, zRenk(128., 116., 98.) * (.75 + .4 * ince), .4 * bos * smoothstep(g - .15, g - .02, a)); r *= 1. - .5 * bos * smoothstep(g - .026 - fo, g - .01, a);
+        vec2 kq = vec2((fract(s / 8.3) - .5) * 8.3, o - g * .44); float kr = length(kq); // rögar kapağı
+        r = mix(r, zRenk(74., 72., 70.) * (.75 + .5 * step(.5, fract(kq.x * 45.)) * step(.5, fract(kq.y * 45.)) * cok), bos * (1. - smoothstep(.05, .056 + fp, kr))); r *= 1. - .4 * bos * zCizgi(kr - .058, .006, fp);
+        float asinma = .42 + .58 * smoothstep(.28, .6, zGur(p * 11.) * .65 + tane * .35);
+        float acik = bos * asinma; vec3 boya = zRenk(226., 221., 206.);
         if (sinif == 2) {
           r = mix(r, boya, acik * .9 * zCizgi(a - g + .09, .022, fo));
           r = mix(r, boya, acik * .85 * zCizgi(a - g * .52, .02, fo) * zKesik(s, 1.1, .5, fs));
@@ -401,24 +416,30 @@
         } else {
           r = mix(r, boya, acik * .85 * zCizgi(o, sinif == 1 ? .024 : .016, fo) * zKesik(s, sinif == 1 ? 1. : .8, .5, fs));
           float gecit = vKav.y * smoothstep(.12, .16, vKav.x) * (1. - smoothstep(.56, .6, vKav.x)) * step(a, g - .06);
-          r = mix(r, boya, .9 * gecit * zKesik(o + .07, .19, .55, fo));
-          r = mix(r, boya, .8 * vKav.y * zCizgi(vKav.x - .74, .025, fk) * step(a, g - .05));
+          r = mix(r, boya, .9 * asinma * gecit * zKesik(o + .07, .19, .55, fo));
+          r = mix(r, boya, .8 * asinma * vKav.y * zCizgi(vKav.x - .74, .025, fk) * step(a, g - .05));
         }
-        zPuruz = .88;
+        // Gece yol nemlidir: lamba ve ay ışığı göllenen yerlerde parlar
+        float islak = smoothstep(.55, 1., zIsikD); zPuruz = mix(.94 - .05 * teker, mix(.78, .58, smoothstep(.45, .6, leke)), islak); r *= 1. - .3 * islak;
       } else if (sinif == 3) {
-        vec2 k = zKaro(vec2(s, o), vec2(.24, .12), vec2(fs, fo)); r = zRenk(206., 199., 184.) * (.9 + .16 * iri + .16 * (k.y - .5)) * (1. - .28 * k.x);
+        // Kaldırım: küçük beton parke, sarı kılavuz çizgi, yola bakan kenarda granit bordür
+        vec2 k = zKaro(vec2(s, o), vec2(.13, .065), vec2(fs, fo)); r = zRenk(188., 181., 167.) * (.84 + .22 * iri + .2 * (k.y - .5) + .1 * yakin * (ince - .5)) * (1. - .34 * k.x);
+        float genis = step(g, 1.5), t = a - g + mix(.16, .5, genis); r *= 1. - .2 * smoothstep(.5, .72, zFbm(p * 1.4 + 9.));
+        float kil = genis * zCizgi(t - .2, .026, fo); r = mix(r, zRenk(190., 160., 88.) * (.8 + .3 * ince) * (1. - .25 * yakin * step(.5, fract(s * 28.))), .8 * kil);
+        float bor = 1. - smoothstep(.07 - fo, .07 + fo, t); vec3 tas = zRenk(196., 193., 186.) * (.86 + .16 * zKarma(vec2(floor(s / .38), g)) + .1 * (ince - .5));
+        tas *= 1. - .45 * zCizgi((fract(s / .38) - .5) * .38, .006, fs); r = mix(r, tas, bor); r *= 1. - .4 * zCizgi(t - .072, .006, fo);
       } else if (sinif == 4) {
         // Kordon döşemesi: açık taş, dalga bordür
-        vec2 k = zKaro(vec2(s, o), vec2(.5, .25), vec2(fs, fo)); r = mix(zRenk(226., 214., 190.), zRenk(208., 192., 164.), k.y * .6) * (.92 + .12 * iri) * (1. - .3 * k.x);
+        vec2 k = zKaro(vec2(s, o), vec2(.22, .11), vec2(fs, fo)); r = mix(zRenk(214., 203., 182.), zRenk(194., 180., 156.), k.y * .7) * (.92 + .12 * iri) * (1. - .3 * k.x);
         float dalga = o - (g + .2 * sin(s * 1.6)); r = mix(r, zRenk(168., 124., 96.), .75 * zCizgi(dalga, .085, fo + fs * .3)); 
         r = mix(r, zRenk(120., 116., 110.), .55 * zCizgi(dalga + .19, .04, fo + fs * .3));
       } else if (sinif == 5) {
-        r = mix(zRenk(92., 116., 58.), zRenk(124., 142., 78.), zFbm(p * 1.3)) * (.86 + .28 * mix(.5, ince, yakin)); r *= .97 + .06 * step(.5, fract(s * .5));
+        r = zCim(p, fp);
       } else if (sinif == 6) {
-        r = zRenk(84., 118., 146.) * (.92 + .16 * iri); vec3 boya = zRenk(240., 240., 234.);
+        r = zRenk(92., 114., 130.) * (.82 + .22 * iri + .16 * yakin * (ince - .5) + .2 * (1. - smoothstep(.006, .03, fp)) * (zGur(p * 64.) - .5)); vec3 boya = zRenk(240., 240., 234.);
         r = mix(r, boya, .85 * zCizgi(a - g + .04, .015, fo)); r = mix(r, boya, .8 * zCizgi(o, .012, fo) * zKesik(s, .6, .5, fs));
       } else if (sinif == 7) {
-        r = mix(zRenk(98., 118., 64.), zRenk(130., 144., 84.), zFbm(p * 1.7)) * (.88 + .24 * mix(.5, ince, yakin));
+        r = zCim(p, fp);
         float tas = max(1. - smoothstep(.05, .07, abs(a - .22)), smoothstep(g - .07, g - .05, a)); r = mix(r, zRenk(186., 180., 168.) * (.9 + .15 * ince), tas);
       } else if (sinif == 8) {
         float cakil = mix(.5, zKarma(floor(p * 22.)), yakin); r = zRenk(150., 142., 130.) * (.74 + .3 * cakil + .2 * iri); r = mix(r, zRenk(122., 104., 84.), .35 * (1. - smoothstep(.1, .34, a)));
@@ -428,7 +449,7 @@
         r = mix(zRenk(206., 200., 188.), zRenk(200., 66., 50.), smoothstep(g - .11, g - .09, a)) * (.92 + .14 * ince);
       }
       diffuseColor.rgb = r;
-      zIsil = r * vec3(1., .66, .34) * zIsikD * (sinif == 4 || sinif == 9 ? .16 : .07);`
+      zIsil = r * vec3(1., .66, .34) * zIsikD * (sinif == 4 || sinif == 9 ? .2 : .13);`
   };
   const seritler = new Map();
   function seritDeposu(sinif) {
@@ -601,14 +622,14 @@
     for (const o of [-0.3, 0.3]) kesit(rayDepo, n, o, 0.045, 0.085, 0.13);
     for (let s = 0.2; s < n.uzunluk; s += 0.42) traversler.push(yolda(n, s));
     for (let s = 3; s < n.uzunluk; s += 6.5) direkler.push(Object.assign(yolda(n, s), { o: 0.72, kol: 0.8, boy: 1.62 }));
-    kesit(telDepo, n, 0, 0.018, 1.5, 1.518);
+    kesit(telDepo, n, 0, 0.007, 1.5, 1.507);
   });
   (COG.yollar.tramvay || []).forEach((z) => {
     const n = yolHazirla(z, 0.8);
     serit(n, -0.42, 0.42, 0.082, 7, 0.42);
     for (const o of [-0.34, -0.1, 0.1, 0.34]) kesit(rayDepo, n, o, 0.032, 0.07, 0.1);
     for (let s = 4; s < n.uzunluk; s += 7) direkler.push(Object.assign(yolda(n, s), { o: 0.52, kol: 0.76, boy: 1.28 }));
-    for (const o of [-0.22, 0.22]) kesit(telDepo, n, o, 0.016, 1.2, 1.216);
+    for (const o of [-0.22, 0.22]) kesit(telDepo, n, o, 0.006, 1.2, 1.206);
   });
   // Metro hattı (yeraltında; haritada kırmızı kenarlı yatakla gösterilir)
   (COG.yollar.metro || []).forEach((z) => {
@@ -616,7 +637,7 @@
     serit(n, -0.36, 0.36, 0.092, 10, 0.36);
     for (const o of [-0.17, 0.17]) kesit(rayDepo, n, o, 0.032, 0.09, 0.12);
   });
-  kesitAg(rayDepo, IZ.mat('#b9c0c6', { metal: 0.5, puruz: 0.45, doku: 'metal' }));
+  kesitAg(rayDepo, IZ.mat('#8f908f', { metal: 0.25, puruz: 0.78, doku: 'metal' }));
   kesitAg(telDepo, IZ.mat('#3a3f45', { doku: 'duz' }));
   kesitAg(betonDepo, IZ.mat('#cfcabd', { doku: 'beton' }));
   const kukla = new THREE.Object3D();

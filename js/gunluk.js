@@ -136,7 +136,7 @@
   const kademe = (m) => (m <= 1000 ? 'yakin' : m <= 4000 ? 'orta' : 'uzak');
 
   // ---------- İpuçları ----------
-  const sade = (s) => s.toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/̇/g, '').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/[âà]/g, 'a').replace(/[îì]/g, 'i').replace(/[ûù]/g, 'u').replace(/\s+/g, ' ');
+  const sade = (s) => s.toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/̇/g, '').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/[öô]/g, 'o').replace(/ü/g, 'u').replace(/[âà]/g, 'a').replace(/[îì]/g, 'i').replace(/[ûù]/g, 'u').replace(/\s+/g, ' ');
   function eleVerir(v, yazi) { // ipucu, yerin adındaki bir sözcüğü içeriyor mu
     const s = sade(yazi);
     return sade(v.ad).split(/[^a-z0-9]+/).some((k) => k.length > 3 && s.includes(k.slice(0, 5)));

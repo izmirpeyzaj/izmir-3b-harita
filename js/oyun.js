@@ -25,6 +25,7 @@
     kalici = null;
     document.body.classList.remove('oyun', 'ucus', 'taksi');
     kutu.hidden = true;
+    kutu.classList.remove('soru', 'dar');
     kutu.innerHTML = '';
     tuslar.hidden = true;
     tuslar.innerHTML = '';
@@ -60,6 +61,7 @@
   function sonEkrani(baslik, satirlar, tekrar) {
     S.tiklamaYakala = null;
     kareleriGeriAl();
+    kutu.classList.remove('soru', 'dar');
     kutu.innerHTML = '<div class="oyunUst"><b></b><span></span><button id="oyunCik" aria-label="Kapat">×</button></div>' +
       satirlar.map(() => '<p></p>').join('') + '<div class="oyunAlt"><button id="oyunTekrar">Tekrar oyna</button><button id="oyunMenu">Diğer oyun</button></div>';
     kutu.querySelector('b').textContent = baslik;
@@ -81,14 +83,18 @@
     const SORU = 10, SURE = 60;
     const sira = karistir(S.yerler.map((y) => y.veri)).slice(0, SORU);
     let tur = -1, puan = 0, sure = 0, yanlis = 0, ipucu = 0, durum = 'soru', bekle = 0;
-    kutu.innerHTML = '<div class="oyunUst"><b id="oyunBaslik"></b><span id="oyunPuan"></span><button id="oyunCik" aria-label="Oyundan çık">×</button></div>' +
+    kutu.innerHTML = '<div class="oyunUst"><b id="oyunBaslik"></b><span id="oyunPuan"></span><button id="oyunKucult" type="button" aria-label="Soruyu küçült ya da aç" aria-expanded="true">−</button><button id="oyunCik" aria-label="Oyundan çık">×</button></div>' +
       '<p id="oyunMetin"></p><p id="oyunIpucu"></p><div class="oyunAlt"><button id="oyunIpucuDugme">İpucu (−15 puan)</button><button id="oyunGec">Geç</button></div>' +
-      '<div class="oyunIlceler" id="oyunIlceler" aria-label="İlçeye git"></div>';
+      '<details class="oyunGit"><summary>Haritada bir ilçeye git</summary><div class="oyunIlceler" id="oyunIlceler"></div></details>';
+    // Soru kutusu kenarda durur, haritanın ortası gezinmeye açık kalır; tek dokunuşla başlığa kadar küçülür
+    kutu.classList.add('soru');
+    const kucult = (d) => { kutu.classList.toggle('dar', d); $('oyunKucult').textContent = d ? '+' : '−'; $('oyunKucult').setAttribute('aria-expanded', String(!d)); };
+    $('oyunKucult').addEventListener('click', () => kucult(!kutu.classList.contains('dar')));
     // İlçe düğmeleri: aramak için kamerayı o ilçeye götürür (puan düşmez)
     IZ.ILCELER.forEach((ilce) => {
       const b = document.createElement('button');
       b.textContent = ilce;
-      b.addEventListener('click', () => S.ilceyeGit(ilce));
+      b.addEventListener('click', () => { S.ilceyeGit(ilce); if (window.innerWidth < 700) kutu.querySelector('.oyunGit').open = false; });
       $('oyunIlceler').appendChild(b);
     });
     const metin = $('oyunMetin'), ipucuYazi = $('oyunIpucu');
@@ -108,6 +114,7 @@
       tur++;
       if (tur >= sira.length) return son();
       sure = 0; yanlis = 0; ipucu = 0; durum = 'soru';
+      kucult(false); kutu.scrollTop = 0;
       S.kartiKapat();
       metin.className = '';
       metin.textContent = maskele(sira[tur]);
@@ -118,6 +125,8 @@
       durum = 'cevap';
       bekle = 3.4;
       metin.className = dogru ? 'dogru' : 'yanlis';
+      kucult(false);
+      if (IZ.ses) IZ.ses.tikla(dogru ? 'dogru' : 'yanlis');
       metin.textContent = yazi;
       ipucuYazi.textContent = '';
       S.sec(sira[tur].id); // kamera doğru yere uçar (kart oyun sırasında gizlidir)
