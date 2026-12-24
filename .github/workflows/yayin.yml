@@ -1,0 +1,38 @@
+# main dalına giren her değişiklik izmir.cloud'a yüklenir.
+# Önerilen değişikliklerde (pull request) yalnız denetim çalışır; siteye dokunulmaz.
+name: Yayın
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  denetle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 araclar/yayinla.py --denetle
+
+  yayinla:
+    needs: denetle
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: yayin
+    concurrency:
+      group: yayin
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 araclar/yayinla.py
+        env:
+          YAYIN_KULLANICI: ${{ secrets.YAYIN_KULLANICI }}
+          YAYIN_SIFRE: ${{ secrets.YAYIN_SIFRE }}
+          YAYIN_KOK: ${{ vars.YAYIN_KOK }}

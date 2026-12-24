@@ -47,6 +47,10 @@ Kurulum ve derleme gerektirmez; `index.html` dosyasını açmak yeterlidir.
 
 `araclar/onizleme.html?id=saat-kulesi,tur:cami` modelleri tek başına gösterir (sunucu açıkken).
 
+## Katkı ve yayın
+
+`main` dalına giren her değişiklik kendiliğinden [izmir.cloud](https://izmir.cloud) adresine yüklenir. Değişikliğinizi ayrı bir dalda yapın ve pull request açın; denetim geçip değişiklik onaylanınca birkaç dakika içinde yayına girer. Göndermeden önce denetlemek için: `python araclar/yayinla.py --denetle` (Python ve Node.js gerekir). Betik sunucudan dosya silmez.
+
 ## Haritayı yeniden üretmek
 
 Harita verisi (`js/cografya.js`) şu betikle üretilir:
