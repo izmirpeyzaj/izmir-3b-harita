@@ -30,9 +30,9 @@
     // Telefona eklenebilirlik; file:// ile açılınca tarayıcı manifest'i reddettiği için yalnız sunucuda bağlanır
     if (location.protocol !== 'file:') document.head.insertAdjacentHTML('beforeend', '<link rel="manifest" href="manifest.webmanifest">');
   </script>
-  <link rel="stylesheet" href="css/stil.css?s=72">
-  <link rel="stylesheet" href="css/kesfet.css?s=72">
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://izmir.cloud/#site","url":"https://izmir.cloud/","name":"İzmir 3B Şehir Haritası","inLanguage":"tr","publisher":{"@id":"https://izmirpeyzaj.com.tr/#kurulus"}},{"@type":"WebApplication","@id":"https://izmir.cloud/#uygulama","url":"https://izmir.cloud/","name":"İzmir 3B Şehir Haritası","description":"İzmir'in otuz ilçesinin üç boyutlu, etkileşimli haritası; haftalık etkinlikler, yıllık takvim, test ve oyunlarla.","applicationCategory":"TravelApplication","operatingSystem":"Web","browserRequirements":"JavaScript ve WebGL gerekir","inLanguage":"tr","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"},"image":"https://izmir.cloud/gorsel/paylasim.jpg","isPartOf":{"@id":"https://izmir.cloud/#site"},"creator":{"@id":"https://izmirpeyzaj.com.tr/#kurulus"},"about":{"@type":"City","name":"İzmir","sameAs":"https://tr.wikipedia.org/wiki/%C4%B0zmir"}},{"@type":"Organization","@id":"https://izmirpeyzaj.com.tr/#kurulus","name":"İzmir Peyzaj ve Sulama Sistemleri","url":"https://izmirpeyzaj.com.tr"}]}</script>
+  <link rel="stylesheet" href="css/stil.css?s=73">
+  <link rel="stylesheet" href="css/kesfet.css?s=73">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://izmir.cloud/#site","url":"https://izmir.cloud/","name":"İzmir 3B Şehir Haritası","inLanguage":"tr","publisher":{"@id":"https://oncu.cc/#kurulus"}},{"@type":"WebApplication","@id":"https://izmir.cloud/#uygulama","url":"https://izmir.cloud/","name":"İzmir 3B Şehir Haritası","description":"İzmir'in otuz ilçesinin üç boyutlu, etkileşimli haritası; haftalık etkinlikler, yıllık takvim, test ve oyunlarla.","applicationCategory":"TravelApplication","operatingSystem":"Web","browserRequirements":"JavaScript ve WebGL gerekir","inLanguage":"tr","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"},"image":"https://izmir.cloud/gorsel/paylasim.jpg","isPartOf":{"@id":"https://izmir.cloud/#site"},"creator":{"@id":"https://oncu.cc/#kurulus"},"about":{"@type":"City","name":"İzmir","sameAs":"https://tr.wikipedia.org/wiki/%C4%B0zmir"}},{"@type":"Organization","@id":"https://oncu.cc/#kurulus","name":"oncu.cc","url":"https://oncu.cc"}]}</script>
   <!-- Umami ziyaret takibi (analiz.oncu.cc). Yalnızca izmir.cloud'da çalışır: yerelde ve github.io'da veri göndermez. -->
   <script defer src="https://analiz.oncu.cc/script.js" data-website-id="a20539ab-d864-488f-87e1-fde8fe6a7c7e" data-domains="izmir.cloud"></script>
 </head>
@@ -409,6 +409,8 @@
     <symbol id="i-ara" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5.5 5.5"/></symbol>
     <symbol id="i-gunduz" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></symbol>
     <symbol id="i-gunbatimi" viewBox="0 0 24 24"><path d="M7.5 15a4.5 4.5 0 0 1 9 0M12 5v2.5M4.9 7.9l1.7 1.7M19.1 7.9l-1.7 1.7M3 15h18M6 18h12M9.5 21h5"/></symbol>
+    <symbol id="i-bulut" viewBox="0 0 24 24"><path d="M7.5 18.5a4 4 0 0 1-.4-8 5.2 5.2 0 0 1 10-1 4.5 4.5 0 0 1-.1 9z"/></symbol>
+    <symbol id="i-yagmur" viewBox="0 0 24 24"><path d="M7.5 14.5a4 4 0 0 1-.4-8 5.2 5.2 0 0 1 10-1 4.5 4.5 0 0 1-.1 9zM8.5 17.5l-1 3M12.5 17.5l-1 3M16.5 17.5l-1 3"/></symbol>
     <symbol id="i-gece" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></symbol>
     <symbol id="i-ayar" viewBox="0 0 24 24"><path d="M4 7h8.5M17 7h3M4 17h3M11.5 17H20"/><circle cx="14.7" cy="7" r="2.2"/><circle cx="9.2" cy="17" r="2.2"/></symbol>
     <symbol id="i-kapat" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
@@ -483,12 +485,13 @@
       <div id="cipler" role="group" aria-label="İlgi alanı süzgeci"></div>
       <p id="listeDurum" class="gizliYazi" role="status"></p>
       <ul id="liste"></ul>
-      <p class="hazirlayan">Hazırlayan: <a href="https://izmirpeyzaj.com.tr" target="_blank" rel="noopener">İzmir Peyzaj ve Sulama Sistemleri</a> · <button id="hakkindaDugme" type="button">Hakkında</button><span hidden> · <button id="bultenDugme" type="button">Haftalık bülten</button></span></p>
+      <p class="hazirlayan">Hazırlayan: <a href="https://oncu.cc" target="_blank" rel="noopener">oncu.cc</a> · <button id="hakkindaDugme" type="button">Hakkında</button><span hidden> · <button id="bultenDugme" type="button">Haftalık bülten</button></span></p>
     </div>
   </aside>
 
   <nav id="modlar" class="panel" aria-label="Gün modu ve görüntü ayarı">
-    <button type="button" data-mod="gunduz" class="secili" aria-pressed="true" aria-label="Gündüz" title="Gündüz"><svg class="ikon" aria-hidden="true"><use href="#i-gunduz"/></svg><span>Gündüz</span></button>
+    <button type="button" data-mod="simdi" class="secili" aria-pressed="true" aria-label="İzmir şimdi" title="İzmir şimdi"><svg class="ikon" aria-hidden="true"><use href="#i-gunduz"/></svg><span>Şimdi</span><small></small></button>
+    <button type="button" data-mod="gunduz" aria-pressed="false" aria-label="Gündüz" title="Gündüz"><svg class="ikon" aria-hidden="true"><use href="#i-gunduz"/></svg><span>Gündüz</span></button>
     <button type="button" data-mod="gunbatimi" aria-pressed="false" aria-label="Gün batımı" title="Gün batımı"><svg class="ikon" aria-hidden="true"><use href="#i-gunbatimi"/></svg><span>Gün batımı</span></button>
     <button type="button" data-mod="gece" aria-pressed="false" aria-label="Gece" title="Gece"><svg class="ikon" aria-hidden="true"><use href="#i-gece"/></svg><span>Gece</span></button>
     <button type="button" id="kaliteDugme" aria-label="Görüntü kalitesi" title="Görüntü kalitesi" aria-expanded="false" aria-controls="kaliteMenu"><svg class="ikon" aria-hidden="true"><use href="#i-ayar"/></svg></button>
@@ -496,6 +499,7 @@
     <div id="sesMenu" role="group" aria-label="Ses ve müzik" hidden>
       <b>Ses ve müzik</b>
       <label>Müzik<input type="range" min="0" max="100" data-ses="muzik"></label>
+      <label>Parça<select id="sesParca"><option value="hepsi">Sırayla hepsi</option></select></label>
       <label>Şehrin sesi<input type="range" min="0" max="100" data-ses="ortam"></label>
       <label>Menü sesleri<input type="range" min="0" max="100" data-ses="menu"></label>
       <button type="button" data-ses="acik">Bütün sesi kapat</button>
@@ -565,19 +569,14 @@
     <p>İzmir'in otuz ilçesini üç boyutlu gösteren, tarayıcıda çalışan bir şehir haritası. On merkez ilçe ayrıntılı, çevredeki yirmi ilçe başlıca simgeleriyle yer alır. Simge yapılar, müzeler, restoranlar, meyhaneler, konser mekânları, AVM'ler ve parklar ilgi alanına göre süzülebilir; her yerin kartında açıklama, en yakın duraklar ve harita bağlantıları var.</p>
     <h3>Veri kaynakları</h3>
     <p>İlçe sınırları, metro, İZBAN ve tramvay durakları, vapur iskeleleri: <a href="https://acikveri.bizizmir.com" target="_blank" rel="noopener">İzmir Büyükşehir Belediyesi Açık Veri Portalı</a> (CC BY 4.0). Kıyı ve yollar: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap katkıcıları</a>. Yerlerin bilgileri resmi siteler ve Vikipedi'den derlendi.</p>
+    <h3>Hava durumu</h3>
+    <p>Harita İzmir'in o anki saatiyle ve havasıyla açılır. Hava bilgisi: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0), 15 dakikada bir yenilenir.</p>
     <h3>3B model</h3>
     <p>Atatürk Maskı'nın yüzü: <a href="https://sketchfab.com/3d-models/ataturk-bustu-c065f9e7d834429693f69a3d46471af5" target="_blank" rel="noopener">Atatürk Büstü</a>, tansusayiner, <a href="https://creativecommons.org/licenses/by/4.0/deed.tr" target="_blank" rel="noopener">CC BY 4.0</a>. Üçgen sayısı azaltıldı, taş malzemesi ve kaya eklendi.</p>
     <h3>Ses ve müzik</h3>
-    <p>Müzik, "İzmir'in dağlarında çiçekler açar" ezgisinin (anonim) bu harita için yapılmış enstrümantal düzenlemesidir. Sesli anlatım ve çevre sesleri yapay zekâ ile üretildi.</p>
+    <p>Müzikler anonim ezgilerdir: İzmir Marşı, İzmir'in Kavakları, Kordon Zeybeği, Hoş Gelişler Ola ve Harmandalı. Hepsi bu harita için düzenlendi ve yapay zekâ yardımıyla seslendirildi; hazır kayıt kullanılmadı. Sesli anlatım ve çevre sesleri de yapay zekâ ile üretildi.</p>
     <h3>Hazırlayan</h3>
-    <ul class="hakkindaListe">
-      <li><a href="https://izmirpeyzaj.com.tr" target="_blank" rel="noopener">İzmir Peyzaj ve Sulama Sistemleri</a>: İzmir'de peyzaj proje ve uygulama, otomatik sulama ve kurumsal bahçe bakımı; 1998'den beri.</li>
-      <li><a href="https://izmirsulama.com.tr" target="_blank" rel="noopener">İzmir Sulama</a>: sulama projesi ve montajı, otomatik, sprinkler ve damla sulama kurulumu.</li>
-      <li><a href="https://izmirhavuz.com" target="_blank" rel="noopener">İzmir Havuz</a>: yüzme havuzu, süs havuzu ve biyolojik gölet yapımı.</li>
-      <li><a href="https://sulamaproje.com.tr" target="_blank" rel="noopener">Sulama Proje</a>: otomatik sulama projesi çizimi, hidrolik hesap, zonlama ve metraj.</li>
-      <li><a href="https://irriform.com" target="_blank" rel="noopener">irriform</a>: DWG ya da krokiden otomatik peyzaj sulama projesi çizen Türkçe program.</li>
-      <li><a href="https://oncu.cc" target="_blank" rel="noopener">oncu.cc</a>: Bulut Öncü; peyzaj, otomatik sulama, bitki koruma ve yazılım çalışmaları.</li>
-    </ul>
+    <p><a href="https://oncu.cc" target="_blank" rel="noopener">oncu.cc</a></p>
     <p><a href="gizlilik.html" target="_blank" rel="noopener">Aydınlatma metni</a></p>
   </section>
   <div id="not"><span>Kıyı, ilçe sınırları ve yollar gerçektir; merkez büyütülmüştür, uzaklıklar ölçekli değildir. </span>İlçe sınırları, raylı sistemler ve iskeleler: İzmir Büyükşehir Belediyesi Açık Veri Portalı (CC BY 4.0). Yol verisi © OpenStreetMap katkıcıları.</div>
@@ -592,7 +591,7 @@
     })();
     // Dosyalar değişince tarayıcı önbelleğini atlatmak için bu sayıyı artırın (stil.css bağlantısındakiyle birlikte).
     // Hepsi klasik betiktir: sayfa çift tıklanarak (file://) açıldığında da çalışır.
-    var SURUM = 72;
+    var SURUM = 73;
     // Görünüm dili: ?dil=en ya da ?dil=tr, yoksa son seçim, yoksa Türkçe. Çeviri dosyaları yalnız İngilizcede yüklenir.
     var DIL = (function () {
       var adreste = /[?&]dil=(en|tr)\b/.exec(location.search), secim = adreste && adreste[1];
@@ -611,7 +610,7 @@
       return secim === 'en' ? 'en' : 'tr';
     })();
     (function () {
-      var dosyalar = ['vendor/three.klasik.js', 'vendor/OrbitControls.klasik.js', 'js/mekanlar.js', 'js/veri.js', 'js/ilceler.js', 'js/cografya.js', 'js/hatlar.js', 'js/cografya-dis.js', 'js/oteller.js', 'js/yardimci.js', 'js/parcalar.js', 'js/anit-ag.js', 'js/yapilar-merkez.js', 'js/yapilar-alsancak.js', 'js/yapilar-cevre.js', 'js/yapilar-ilceler.js', 'js/mekanmodelleri.js', 'js/goruntu.js', 'js/gokyuzu.js', 'js/su.js', 'js/zemin.js', 'js/sehir.js', 'js/dis.js', 'js/tasitlar.js', 'js/izmirli.js', 'js/ataturk-bust.js', 'js/gurur.js', 'js/sahne.js'];
+      var dosyalar = ['vendor/three.klasik.js', 'vendor/OrbitControls.klasik.js', 'js/mekanlar.js', 'js/veri.js', 'js/ilceler.js', 'js/cografya.js', 'js/hatlar.js', 'js/cografya-dis.js', 'js/oteller.js', 'js/yardimci.js', 'js/parcalar.js', 'js/anit-ag.js', 'js/yapilar-merkez.js', 'js/yapilar-alsancak.js', 'js/yapilar-cevre.js', 'js/yapilar-ilceler.js', 'js/mekanmodelleri.js', 'js/goruntu.js', 'js/hava.js', 'js/gokyuzu.js', 'js/su.js', 'js/zemin.js', 'js/sehir.js', 'js/dis.js', 'js/tasitlar.js', 'js/izmirli.js', 'js/ataturk-bust.js', 'js/gurur.js', 'js/sahne.js'];
       // Harita göründükten sonra sırayla yüklenir: oyunlar, defter, Keşfet
       var sonra = ['js/sesler.js', 'js/hikaye.js', 'js/oyun.js', 'js/taksiyol.js', 'js/taksises.js', 'js/taksi.js', 'js/defter.js', 'js/etkinlik.js', 'js/test.js', 'js/gunluk.js', 'js/yurek.js', 'js/zaman.js', 'js/topluluk.js', 'js/hatira.js'];
       window.IZ = window.IZ || {}; IZ.SURUM = SURUM;

@@ -15,7 +15,7 @@ Kurulum ve derleme gerektirmez; `index.html` dosyasını açmak yeterlidir.
 - Beş oyun: süreye karşı taksicilik, "Neresi?" bulmacası, martı uçuşu, vapur kaptanı ve raylı sürüş (Konak ve Karşıyaka tramvayları, İZBAN kuzey ve güney; gerçek durak sırasıyla, aktarma duraklarıyla).
 - Ses: fonda İzmir Marşı'nın ezgisi, kameranın bulunduğu yere ve saate göre deniz, martı, kuş ve şehir sesleri, menü tınıları. Üst çubuktaki hoparlörden ayrı ayrı kısılır; ses ilk dokunuştan sonra başlar.
 - Sesli rehber: on sekiz yerin kısa hikâyesi kartta yazılı ve seslidir; "Tur" bu yerleri anlatarak gezer.
-- Taksi: devirli ve vitesli motor, yaylanan gövde, taksimetre, üç kamera, vardiya ilerledikçe akşam ve gece, birkaç yolculuk süren dört hikâyeli yolcu.
+- Taksi: devirli ve vitesli motor, yaylanan gövde, taksimetre, üç kamera, vardiya ilerledikçe akşam ve gece, birkaç yolculuk süren dört hikâyeli yolcu. Seçilen merkez ilçeden başlar; uzun yolculuklarda süre binişte verilir.
 - "İzmir'in Yüreği": sekiz sahnelik sinematik yolculuk. Günlük bilmece, "Ne kadar İzmirlisin?" testi, haftanın etkinlikleri.
 - Gevrekçi, kumrucu, boyozcu, Homeros, körfezin ışıklı kızı gibi haritaya saklanmış İzmirli öğeler; bayraklar, Atatürk Anıtı ve Atatürk Maskı.
 - Keşif defteri: gezilen yerler ve rozetler tarayıcıda saklanır.
@@ -35,6 +35,8 @@ Kurulum ve derleme gerektirmez; `index.html` dosyasını açmak yeterlidir.
 | `js/gokyuzu.js`, `js/su.js`, `js/goruntu.js` | Işık ve gökyüzü; deniz; son görüntü işleme ve kalite |
 | `js/tasitlar.js`, `js/oyun.js`, `js/defter.js` | Taşıtlar, oyunlar, keşif defteri |
 | `js/taksi.js`, `js/taksiyol.js`, `js/taksises.js` | Taksi oyunu, yol ağı ve sesleri |
+| `js/hava.js`, `hatira/hava.js` | İzmir'in o anki saati ve havası (Open-Meteo, sunucuda 15 dakika saklanır) |
+| `ses/muzik/`, `araclar/muzik.py` | Fon müzikleri ve düzenlemeleri |
 | `js/sesler.js`, `js/sesverisi.js`, `js/hikaye.js`, `ses/rehber/` | Müzik, çevre ve menü sesleri; ses kayıtları; yer ve taksi hikâyeleri; sesli anlatımlar |
 | `js/zaman.js` | Zaman yolculuğu: 1905'in Konak'ı ve Kordon'u ile bugünü yan yana (`#zaman`) |
 | `js/topluluk.js`, `js/hatira.js`, `hatira/` | Üyelik, sohbet, hatıra defteri ve bülten kaydı: sitedeki bölümler ve ayrı çalışan küçük sunucusu (`izmir.cloud/hatira-api`). Yönetim paneli `/hatira-api/yonetim`, küfür ve reklam süzgeci `hatira/suzgec.js`; sınama: `node hatira/sinama.js` |
@@ -83,7 +85,8 @@ python araclar/cografya.py
 ## Kaynaklar
 
 - Atatürk büstü: tansusayiner, [Sketchfab](https://sketchfab.com/3d-models/ataturk-bustu-c065f9e7d834429693f69a3d46471af5), CC BY 4.0; hafifletilmiş ve duruşu değiştirilmiştir.
-- Müzik: "İzmir'in dağlarında çiçekler açar" (anonim) ezgisinin tarayıcıda çalınan kendi enstrümantal düzenlemesi; kayıt kullanılmamıştır.
+- Müzik: anonim ezgiler (İzmir Marşı, İzmir'in Kavakları, Kordon Zeybeği, Hoş Gelişler Ola, Harmandalı). Düzenlemeler `araclar/muzik.py` ile kuruldu; İzmir Marşı, Kordon Zeybeği ve Hoş Gelişler Ola'nın icrası Google Lyria 4 ile, ötekilerin çalgı sesleri ElevenLabs ile üretildi.
+- Notalar: SymbTr Türk makam müziği derlemi; hava bilgisi: Open-Meteo (CC BY 4.0).
 - Çevre sesleri ve sesli anlatım yapay zekâ ile (ElevenLabs) üretilmiştir.
 - İlçe sınırları, metro, tramvay ve İZBAN hatları ile istasyonları, vapur iskeleleri: [İzmir Büyükşehir Belediyesi Açık Veri Portalı](https://acikveri.bizizmir.com/) (CC BY 4.0). İndirilen dosyalar `araclar/acikveri/` klasöründedir.
 - Karayolu verisi © [OpenStreetMap](https://www.openstreetmap.org/copyright) katkıcıları (ODbL).

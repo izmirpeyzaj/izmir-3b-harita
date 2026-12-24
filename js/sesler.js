@@ -1,4 +1,4 @@
-// Haritanın sesi: fonda İzmir Marşı'nın ezgisi, kameranın yerine göre deniz, martı, kuş ve şehir; menü ve düğme sesleri.
+// Haritanın sesi: fonda İzmir ezgileri, kameranın yerine göre deniz, martı, kuş ve şehir; menü ve düğme sesleri.
 // Tarayıcılar ilk dokunuştan önce ses çaldırmaz; bağlam ilk dokunuşta kurulur. Kayıtlar js/sesverisi.js'ten ilk dokunuşta yüklenir.
 (function () {
   const IZ = window.IZ, S = IZ.sahne, Baglam = window.AudioContext || window.webkitAudioContext;
@@ -6,7 +6,7 @@
   const yaz = (ad, d) => { try { localStorage.setItem('izmir-ses-' + ad, String(d)); } catch (e) { /* saklama kapalı */ } };
   // Kullanıcının düzeyleri 0..1; acik bütün sesi açıp kapatır
   const ayar = { acik: oku('acik', 1), muzik: oku('muzik', 0.5), ortam: oku('ortam', 0.6), menu: oku('menu', 0.6) };
-  let b = null, ana, kanal = {}, tampon = {}, yanki, hazirSoz = null;
+  let b = null, ana, kanal = {}, tampon = {}, hazirSoz = null;
 
   function kur() {
     if (b || !Baglam) return b;
@@ -17,11 +17,6 @@
     sinir.threshold.value = -10; sinir.ratio.value = 8;
     ana.connect(sinir); sinir.connect(b.destination);
     ['muzik', 'ortam', 'menu', 'oyun'].forEach((k) => { const g = b.createGain(); g.gain.value = k === 'oyun' ? 1 : ayar[k]; g.connect(ana); kanal[k] = g; });
-    // Salon yankısı: sönümlenen gürültüden
-    const n = b.sampleRate * 2.2, r = b.createBuffer(2, n, b.sampleRate);
-    for (let k = 0; k < 2; k++) { const d = r.getChannelData(k); let s = 0; for (let i = 0; i < n; i++) { s += ((Math.random() * 2 - 1) - s) * 0.45; d[i] = s * Math.pow(1 - i / n, 2.8); } }
-    yanki = b.createConvolver(); yanki.buffer = r;
-    const yk = b.createGain(); yk.gain.value = 0.32; yanki.connect(yk); yk.connect(kanal.muzik);
     return b;
   }
   // Kayıtları bir kez yükler ve çözer
@@ -37,12 +32,19 @@
       const ikili = atob(v), d = new Uint8Array(ikili.length);
       for (let i = 0; i < d.length; i++) d[i] = ikili.charCodeAt(i);
       b.decodeAudioData(d.buffer, (t) => { tampon[ad] = t; tamam(); }, () => tamam());
-    })))).then(() => { delete IZ.SES_VERI; dongule(); return true; }, () => { hazirSoz = null; return false; });
+    })))).then(() => { delete IZ.SES_VERI; yagmurKur(); dongule(); return true; }, () => { hazirSoz = null; return false; });
     return hazirSoz;
+  }
+  // Yağmur sesi kayıt değildir: süzülmüş gürültü, indirme gerektirmez
+  function yagmurKur() {
+    const n = b.sampleRate * 5, t = b.createBuffer(1, n, b.sampleRate), d = t.getChannelData(0);
+    let a = 0, c = 0, damla = 0;
+    for (let i = 0; i < n; i++) { const g = Math.random() * 2 - 1; a += (g - a) * 0.35; c += (a - c) * 0.02; if (Math.random() < 0.0012) damla = Math.random(); damla *= 0.985; d[i] = (a - c) * 0.32 + g * damla * 0.22; }
+    tampon.yagmur = t;
   }
   // Döngü seslerinde baş ve son birbirine karıştırılır: ek yeri duyulmaz
   function dongule() {
-    ['marti', 'kus', 'deniz', 'sehir', 'cirpit', 'motor', 'rolanti', 'lastik'].forEach((ad) => {
+    ['yagmur', 'marti', 'kus', 'deniz', 'sehir', 'cirpit', 'motor', 'rolanti', 'lastik'].forEach((ad) => {
       const t = tampon[ad];
       if (!t) return;
       const kenar = Math.floor(t.sampleRate * 0.06), k = Math.floor(t.sampleRate * (t.duration > 4.5 ? 0.7 : 0.3)), n = t.length - 2 * kenar - k, y = b.createBuffer(1, n, t.sampleRate), g = t.getChannelData(0), c = y.getChannelData(0);
@@ -64,22 +66,7 @@
     return { kaynak: k, guc: g.gain, hiz: k.playbackRate, yer: p && p.pan, dur() { try { k.stop(); } catch (e) { /* durmuş */ } } };
   }
 
-  // ---------- Müzik: "İzmir'in dağlarında çiçekler açar" ezgisi (anonim), kendi düzenlememiz ----------
-  // Notalar MIDI numarası, süre sekizlik. la minör; dize başına on altı sekizlik.
-  const _ = 0;
-  const GIRIS = [[64, 2], [69, 2], [67, 1], [65, 1], [64, 1], [62, 1], [64, 1], [62, 1], [60, 1], [59, 1], [57, 4]];
-  const DIZE1 = [[57, 2], [64, 1], [64, 1], [64, 1], [64, 1], [64, 1], [64, 1], [65, 1], [64, 1], [62, 1], [65, 1], [64, 4]];
-  const DIZE1B = [[64, 2]].concat(DIZE1.slice(1));
-  const DIZE2 = [[64, 2], [69, 2], [67, 1], [65, 1], [64, 1], [62, 1], [64, 1], [62, 1], [60, 1], [59, 1], [60, 4]];
-  const DIZE3 = [[60, 2], [64, 2], [62, 1], [60, 1], [59, 1], [57, 1], [60, 1], [59, 1], [57, 1], [56, 1], [57, 4]];
-  const AKOR = { Am: [45, 57, 60, 64], Dm: [38, 57, 62, 65], C: [48, 55, 60, 64], F: [41, 57, 60, 65], G: [43, 55, 59, 62], E: [40, 56, 59, 64] };
-  const ESLIK = { g: ['Am', 'F', 'E', 'Am'], a: ['Am', 'Am', 'Dm', 'Am'], b: ['Am', 'Dm', 'G', 'C'], c: ['Am', 'G', 'E', 'Am'] };
-  // Bölümler: ezgi, eşlik, çalgı, doku (0 yalın, 1 bas ve vurma, 2 bütün takım)
-  const SIRA = [
-    [GIRIS, 'g', 'kanun', 0], [DIZE1, 'a', 'kanun', 0], [DIZE1B, 'a', 'kanun', 0], [DIZE2, 'b', 'klarnet', 1], [DIZE3, 'c', 'klarnet', 1], [DIZE2, 'b', 'klarnet', 1], [DIZE3, 'c', 'kanun', 1],
-    [GIRIS, 'g', 'kanun', 1], [DIZE1, 'a', 'klarnet', 1], [DIZE1B, 'a', 'klarnet', 1], [DIZE2, 'b', 'yayli', 2], [DIZE3, 'c', 'yayli', 2], [DIZE2, 'b', 'yayli', 2], [DIZE3, 'c', 'klarnet', 2],
-    [[[_, 16]], 'a', 'kanun', 0], [[[_, 16]], 'c', 'kanun', 0]
-  ];
+  // ---------- Tel sesi: menü ve düğme tınıları ----------
   const frekans = (n) => 440 * Math.pow(2, (n - 69) / 12), telBellek = new Map();
   // Tel sesi (Karplus-Strong): bir kez hesaplanır, saklanır
   function tel(n, sonum) {
@@ -95,66 +82,43 @@
     telBellek.set(ad, t);
     return t;
   }
-  let mzk = null; // çalan müzik: { cikis, zaman, sira }
-  function baglan(g, yankiPay) { g.connect(mzk.cikis); if (yankiPay) { const y = b.createGain(); y.gain.value = yankiPay; g.connect(y); y.connect(mzk.yankiGiris); } }
-  function vurTel(n, t, guc, sonum, yer) {
-    const k = b.createBufferSource(), g = b.createGain(); k.buffer = tel(n, sonum || 0.996); g.gain.value = guc; k.connect(g);
-    if (yer && b.createStereoPanner) { const p = b.createStereoPanner(); p.pan.value = yer; g.connect(p); baglan(p, 0.5); } else baglan(g, 0.5);
-    k.start(t);
+  // ---------- Müzik: anonim İzmir ezgilerinin bu harita için yapılmış icraları (ses/muzik/, araclar/muzik.py) ----------
+  // Yalnız çalan parça iner. guc: parçalar arası ses düzeyi eşitliği.
+  const PARCALAR = [
+    { id: 'izmir-marsi', ad: 'İzmir Marşı', guc: 0.4 }, { id: 'izmirin-kavaklari', ad: 'İzmir\'in Kavakları', guc: 0.56 }, { id: 'kordon-zeybegi', ad: 'Kordon Zeybeği', guc: 0.4 },
+    { id: 'hos-gelisler-ola', ad: 'Hoş Gelişler Ola', guc: 0.41 }, { id: 'harmandali', ad: 'Harmandalı', guc: 0.57 }
+  ];
+  let secim = 'hepsi', sira = 0, calar = null, parcaGuc = null, ara = 0, hataSayisi = 0;
+  try { secim = localStorage.getItem('izmir-parca') || 'hepsi'; } catch (e) { /* saklama kapalı */ }
+  if (!PARCALAR.some((p) => p.id === secim)) secim = 'hepsi';
+  const calan = () => PARCALAR.find((p) => p.id === secim) || PARCALAR[sira % PARCALAR.length];
+  const duzeyMuzik = () => ayar.muzik * (kisik ? 0.22 : S && S.taksi ? 0.62 : 1);
+  function calarKur() {
+    if (calar) return;
+    calar = new Audio();
+    calar.preload = 'none';
+    // Dosyadan açılan kopyada (file://) tarayıcı sesi bağlama vermez; orada düzey doğrudan ayarlanır
+    if (location.protocol !== 'file:') { parcaGuc = b.createGain(); b.createMediaElementSource(calar).connect(parcaGuc); parcaGuc.connect(kanal.muzik); }
+    calar.addEventListener('ended', () => { sira++; hataSayisi = 0; clearTimeout(ara); ara = setTimeout(parcaCal, 3500); });
+    calar.addEventListener('error', () => { if (++hataSayisi < PARCALAR.length) { sira++; clearTimeout(ara); ara = setTimeout(parcaCal, 4000); } });
   }
-  function uzun(n, t, sure, guc, tur) { // klarnet ve yaylı: süzülmüş osilatörler, hafif titreşim
-    const g = b.createGain(), f = b.createBiquadFilter(), lfo = b.createOscillator(), derin = b.createGain(), son = t + sure;
-    f.type = 'lowpass'; f.frequency.setValueAtTime(tur === 'klarnet' ? 900 : 700, t); f.frequency.linearRampToValueAtTime(tur === 'klarnet' ? 2100 : 2400, t + 0.09); f.Q.value = 0.8;
-    lfo.frequency.value = 5.2; derin.gain.setValueAtTime(0, t); derin.gain.linearRampToValueAtTime(frekans(n) * 0.006, t + Math.min(0.35, sure)); lfo.connect(derin);
-    (tur === 'klarnet' ? [['square', 0, 0.5], ['triangle', 0, 0.5]] : [['sawtooth', -7, 0.33], ['sawtooth', 6, 0.33], ['sawtooth', 1200, 0.1]]).forEach(([dalga, akort, pay]) => {
-      const o = b.createOscillator(), p = b.createGain(); o.type = dalga; o.frequency.value = frekans(n); o.detune.value = akort; p.gain.value = pay; derin.connect(o.frequency); o.connect(p); p.connect(f); o.start(t); o.stop(son + 0.25);
-    });
-    lfo.start(t); lfo.stop(son + 0.25);
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(guc, t + (tur === 'klarnet' ? 0.035 : 0.09)); g.gain.setValueAtTime(guc * 0.9, Math.max(t + 0.1, son - 0.05)); g.gain.linearRampToValueAtTime(0.0001, son + 0.18);
-    f.connect(g); baglan(g, 0.6);
+  const calmali = () => !!(b && uyanik && ayar.acik && ayar.muzik && !document.hidden);
+  function parcaCal() {
+    if (!calmali()) return;
+    const p = calan(), yol = 'ses/muzik/' + p.id + '.mp3?s=' + (IZ.SURUM || '');
+    calarKur();
+    if (calar.dataset.id !== p.id) { calar.dataset.id = p.id; calar.src = yol; }
+    if (parcaGuc) parcaGuc.gain.value = p.guc; else calar.volume = Math.min(1, duzeyMuzik() * p.guc);
+    calar.play().catch(() => { /* ilk dokunuş bekleniyor */ });
   }
-  function vurma(t, guc, tiz) { // def ve asma davul
-    if (tiz) { const k = b.createBufferSource(), f = b.createBiquadFilter(), g = b.createGain(); k.buffer = yanki.buffer; f.type = 'bandpass'; f.frequency.value = 5200; f.Q.value = 0.9; g.gain.setValueAtTime(guc, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09); k.connect(f); f.connect(g); baglan(g, 0.2); k.start(t, 0, 0.12); return; }
-    const o = b.createOscillator(), g = b.createGain(); o.frequency.setValueAtTime(115, t); o.frequency.exponentialRampToValueAtTime(52, t + 0.16); g.gain.setValueAtTime(guc, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34); o.connect(g); baglan(g, 0.25); o.start(t); o.stop(t + 0.36);
-  }
-  // Bir dizeyi (on altı sekizlik) verilen andan başlayarak yazar; süresini döndürür
-  function dizeCal([ezgi, eslik, calgi, doku], t0, S8) {
-    let t = t0;
-    ezgi.forEach(([n, s]) => {
-      if (n) {
-        if (calgi === 'kanun') { vurTel(n + 12, t, 0.3, 0.9965, 0.15); vurTel(n, t + 0.012, 0.2, 0.997, 0.15); if (s >= 4) for (let i = 1; i < s * 2 - 1; i++) vurTel(n + 12, t + i * S8 / 2, 0.13, 0.994, 0.15); } else uzun(n + (calgi === 'yayli' ? 12 : 0), t, s * S8 * 0.96, calgi === 'yayli' ? 0.085 : 0.12, calgi);
-        if (doku === 2) vurTel(n + 12, t, 0.13, 0.996, 0.3);
-      }
-      t += s * S8;
-    });
-    ESLIK[eslik].forEach((a, i) => {
-      const n = AKOR[a], o = t0 + i * 4 * S8;
-      for (let k = 0; k < 4; k++) { // ud: bas ve kırık akor
-        if (doku || k === 0) { if (k % 2 === 0) vurTel(k ? n[0] + 7 : n[0], o + k * S8, 0.3, 0.9955, -0.12); }
-        vurTel(n[1 + (k % 3)], o + k * S8, k % 2 ? 0.13 : 0.09, 0.993, -0.32);
-        if (k % 2 && doku) vurTel(n[3], o + k * S8 + 0.018, 0.1, 0.992, -0.32);
-      }
-      if (doku) { vurma(o, 0.26); vurma(o + 2 * S8, 0.13); [1, 3].forEach((k) => vurma(o + k * S8, 0.05, true)); if (doku === 2) vurma(o + 3.5 * S8, 0.035, true); }
-      if (doku === 2) [n[1], n[2], n[3]].forEach((m) => uzun(m, o, 4 * S8, 0.018, 'yayli'));
-    });
-    return t0 + 16 * S8;
-  }
-  function muzikBasla() {
-    if (!b || mzk || !ayar.muzik) return;
-    mzk = { cikis: b.createGain(), yankiGiris: b.createGain(), zaman: b.currentTime + 0.4, sira: 0 };
-    mzk.cikis.connect(kanal.muzik); mzk.yankiGiris.connect(yanki);
-    mzk.saat = setInterval(muzikYaz, 700); muzikYaz();
-  }
-  function muzikYaz() {
-    if (!mzk || b.state !== 'running') return;
-    if (mzk.zaman < b.currentTime) mzk.zaman = b.currentTime + 0.1; // arka plandan dönüş
-    while (mzk.zaman < b.currentTime + 2.2) { mzk.zaman = dizeCal(SIRA[mzk.sira++ % SIRA.length], mzk.zaman, 0.285); }
-  }
-  function muzikDur() {
-    if (!mzk) return;
-    const m = mzk; mzk = null; clearInterval(m.saat);
-    m.cikis.gain.setTargetAtTime(0, b.currentTime, 0.15); m.yankiGiris.gain.setTargetAtTime(0, b.currentTime, 0.15);
-    setTimeout(() => { m.cikis.disconnect(); m.yankiGiris.disconnect(); }, 1500);
+  function muzikBasla() { if (!calar || (calar.paused && !calar.ended)) parcaCal(); else if (!parcaGuc) calar.volume = Math.min(1, duzeyMuzik() * calan().guc); }
+  function muzikDur() { clearTimeout(ara); if (calar) calar.pause(); }
+  function parcaSec(id) {
+    secim = id; hataSayisi = 0;
+    try { localStorage.setItem('izmir-parca', id); } catch (e) { /* saklama kapalı */ }
+    clearTimeout(ara);
+    if (id !== 'hepsi' && !ayar.muzik) ayarla('muzik', 0.5);
+    parcaCal(); ciz();
   }
 
   // ---------- Ortam: kameranın baktığı yere ve yüksekliğine göre ----------
@@ -163,7 +127,7 @@
   function ortamKur() {
     if (katman || !tampon.deniz) return;
     katman = {};
-    [['deniz', -0.2], ['marti', 0.25], ['kus', -0.3], ['sehir', 0], ['cirpit', 0.2]].forEach(([ad, yer]) => { katman[ad] = cal(ad, { guc: 0, dongu: true, kanal: 'ortam', yer }); });
+    [['deniz', -0.2], ['marti', 0.25], ['kus', -0.3], ['sehir', 0], ['cirpit', 0.2], ['yagmur', 0]].forEach(([ad, yer]) => { katman[ad] = cal(ad, { guc: 0, dongu: true, kanal: 'ortam', yer }); });
   }
   function ortamBak() {
     if (!katman || !S) return;
@@ -177,7 +141,10 @@
     hedefGuc.marti = Math.min(1, su * 1.7) * yakin * (1 - gece * 0.85) * 0.5;
     hedefGuc.kus = kara * yakin * (1 - gece) * 0.42;
     hedefGuc.sehir = kara * merkez * yakin * (1 - gece * 0.35) * (o ? 0.75 : 0.5);
-    hedefGuc.cirpit = kara * yakin * gece * 0.4;
+    const yagmur = S.gokyuzu ? S.gokyuzu.yagmur || 0 : 0;
+    hedefGuc.yagmur = yagmur * (0.35 + 0.25 * yakin);
+    hedefGuc.cirpit = kara * yakin * gece * 0.4 * (1 - Math.min(1, yagmur * 2)); // yağmurda ağustos böceği ötmez
+    hedefGuc.kus *= 1 - 0.7 * yagmur;
     const t = b.currentTime;
     Object.keys(hedefGuc).forEach((k) => { if (katman[k]) katman[k].guc.setTargetAtTime(hedefGuc[k], t, 0.6); });
     // Ara sıra uzaktan vapur düdüğü, tramvay çanı
@@ -208,21 +175,21 @@
     if (!b) return;
     const t = b.currentTime;
     ana.gain.setTargetAtTime(ayar.acik ? 1 : 0, t, 0.05);
-    kanal.muzik.gain.setTargetAtTime(ayar.muzik * (kisik ? 0.22 : S && S.taksi ? 0.62 : 1), t, 0.25);
+    kanal.muzik.gain.setTargetAtTime(duzeyMuzik(), t, 0.25);
     kanal.ortam.gain.setTargetAtTime(ayar.ortam * (kisik ? 0.35 : 1), t, 0.25);
     kanal.menu.gain.setTargetAtTime(ayar.menu, t, 0.05);
     if (ayar.muzik && ayar.acik) muzikBasla(); else muzikDur();
   }
   function uyandir() {
     if (!kur()) return;
-    if (b.state === 'suspended' && !document.hidden) b.resume().then(() => { if (mzk) muzikYaz(); }, () => {});
+    if (b.state === 'suspended' && !document.hidden) b.resume().catch(() => {});
     if (uyanik || !ayar.acik) return;
     uyanik = true;
     duzey();
     hazir().then((v) => { if (v) { ortamKur(); ortamBak(); } });
   }
   ['pointerup', 'keydown', 'touchend'].forEach((n) => window.addEventListener(n, uyandir, { passive: true, capture: true }));
-  document.addEventListener('visibilitychange', () => { if (!b) return; if (document.hidden) b.suspend().catch(() => {}); else if (uyanik) b.resume().catch(() => {}); });
+  document.addEventListener('visibilitychange', () => { if (!b) return; if (document.hidden) { muzikDur(); b.suspend().catch(() => {}); } else if (uyanik) { b.resume().catch(() => {}); duzey(); } });
   setInterval(() => { if (b && b.state === 'running' && ayar.acik) ortamBak(); }, 250);
 
   function ayarla(ad, d) {
@@ -232,15 +199,18 @@
   }
 
   // ---------- Üst çubuktaki ses düğmesi ve menüsü ----------
-  const dugme = document.getElementById('sesDugme'), menu = document.getElementById('sesMenu');
+  const dugme = document.getElementById('sesDugme'), menu = document.getElementById('sesMenu'), parcaKutu = document.getElementById('sesParca');
   function ciz() {
     if (!dugme) return;
     dugme.replaceChildren(IZ.ikon(ayar.acik ? 'ses' : 'sessiz'));
     const a = menu.querySelector('[data-ses=acik]');
     a.textContent = ayar.acik ? 'Bütün sesi kapat' : 'Sesi aç';
+    parcaKutu.value = secim; parcaKutu.disabled = !ayar.acik;
     menu.querySelectorAll('input').forEach((i) => { i.value = ayar[i.dataset.ses] * 100; i.disabled = !ayar.acik; });
   }
   if (dugme) {
+    PARCALAR.forEach((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.ad; parcaKutu.append(o); });
+    parcaKutu.addEventListener('change', () => parcaSec(parcaKutu.value));
     dugme.addEventListener('click', () => { menu.hidden = !menu.hidden; dugme.setAttribute('aria-expanded', String(!menu.hidden)); });
     menu.querySelector('[data-ses=acik]').addEventListener('click', () => ayarla('acik', ayar.acik ? 0 : 1));
     menu.querySelectorAll('input').forEach((i) => i.addEventListener('input', () => ayarla(i.dataset.ses, i.value / 100)));
@@ -253,7 +223,6 @@
     kis(d) { kisik = d; duzey(); },
     yenile: duzey,
     get baglam() { return kur(); }, get cikis() { return kanal.oyun; }, get hazirMi() { return !!tampon.motor; },
-    // Sınama: müziği çevrimdışı çizer (araçlar ve ölçüm için)
-    async dene(sn) { const eski = [b, ana, kanal, yanki, mzk]; telBellek.clear(); const c = new OfflineAudioContext(2, 44100 * sn, 44100), g = c.createGain(); g.connect(c.destination); b = c; kanal = { muzik: g }; yanki = c.createConvolver(); const r = c.createBuffer(2, 44100 * 2, 44100); for (let k = 0; k < 2; k++) { const d = r.getChannelData(k); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3) * 0.6; } yanki.buffer = r; const yk = c.createGain(); yk.gain.value = 0.32; yanki.connect(yk); yk.connect(g); mzk = { cikis: c.createGain(), yankiGiris: c.createGain() }; mzk.cikis.connect(g); mzk.yankiGiris.connect(yanki); let t = 0.1, i = 0; while (t < sn) t = dizeCal(SIRA[i++ % SIRA.length], t, 0.285); const s = c.startRendering(); [b, ana, kanal, yanki, mzk] = eski; telBellek.clear(); return s; }
+    parcaSec, get parca() { return calar ? { id: calar.dataset.id, an: calar.currentTime, caliyor: !calar.paused } : null; }
   };
 })();

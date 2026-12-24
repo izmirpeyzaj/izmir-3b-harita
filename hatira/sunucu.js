@@ -55,6 +55,7 @@ const temiz = (s, satirli) => String(s == null ? '' : s).normalize('NFC')
   .replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, '')
   .replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 const { denetle, duzle, ILETI } = require('./suzgec');
+const hava = require('./hava');
 let yasaklar = S.yasaklar.all();
 const suz = (m) => denetle(m, yasaklar);
 
@@ -150,6 +151,7 @@ const sunucu = http.createServer(async (q, r) => {
     const ip = String(q.headers['x-forwarded-for'] || q.socket.remoteAddress).split(',').pop().trim(), kim = createHash('sha256').update(TUZ + ip).digest('base64url').slice(0, 16);
     if (q.method === 'POST' && !KAYNAK.includes(q.headers.origin)) throw new Hata(403, 'Bu adresten gönderilemez.');
     if (is === 'GET /saglik') { S.bekleyen.get(); return bitir(200, { tamam: true }); }
+    if (is === 'GET /hava') return bitir(200, await hava(), { 'Cache-Control': 'public, max-age=300' });
     if (is === 'GET /ozet') { const s = {}; S.sayilar.all().forEach((x) => { s[x.yer] = x.n; }); return bitir(200, { sayilar: s, son: S.son.all().map(disari) }, { 'Cache-Control': 'public, max-age=30' }); }
     if (is === 'GET /yer') return bitir(200, { liste: S.yer.all(String(u.searchParams.get('id') || '').slice(0, 60)).map(disari) }, { 'Cache-Control': 'public, max-age=30' });
     if (is === 'GET /uye/ben') { const u = uye.kim(q); return bitir(200, u ? { uye: { ad: u.ad, yonetici: !!u.yonetici, engel: uye.engelli(u) ? uye.engelYazi(u) : '' }, hatiralar: S.uyeninkiler.all(u.id).map((x) => x.id) } : { uye: null }); }

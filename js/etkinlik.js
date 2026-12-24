@@ -841,7 +841,7 @@
     // Saat modu haritanın kendi düğmesiyle değişir; ışık oturunca aynı bakıştan yeniden çekilir
     const mod = document.querySelector('#modlar button[data-mod].secili');
     let isik = 0;
-    satir('Işık', [['gunduz', 'Gündüz'], ['gunbatimi', 'Gün batımı'], ['gece', 'Gece']], mod && mod.dataset.mod, (d) => {
+    satir('Işık', [['simdi', 'Şimdi'], ['gunduz', 'Gündüz'], ['gunbatimi', 'Gün batımı'], ['gece', 'Gece']], mod && mod.dataset.mod, (d) => {
       const m = document.querySelector('#modlar button[data-mod="' + d + '"]'), no = ++isik, son = Date.now() + 9000;
       if (m) m.click();
       (function bekle() {

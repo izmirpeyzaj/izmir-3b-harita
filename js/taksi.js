@@ -16,7 +16,17 @@
     KeyW: 'gaz', ArrowUp: 'gaz', KeyS: 'fren', ArrowDown: 'fren', KeyA: 'sol', ArrowLeft: 'sol', KeyD: 'sag', ArrowRight: 'sag',
     Space: 'el', ShiftLeft: 'nitro', ShiftRight: 'nitro', KeyH: 'korna', KeyC: 'kamera', KeyR: 'don', KeyP: 'dur', Escape: 'cik'
   };
-  const UZAKLIK_RENK = ['#4fae5a', '#e9a92c', '#d9512f']; // kısa, orta, uzun yol
+  const UZAKLIK_RENK = ['#4fae5a', '#e9a92c', '#d9512f', '#3f8fe0']; // kısa, orta, uzun, şehir boyu
+  const YOL_AD = ['kısa yol', 'orta yol', 'uzun yol', 'şehir boyu'], UZUN_YOL = 75; // bu uzunluğu (birim) geçen yolculukta süre binişte verilir
+  const DOKUNMA = window.matchMedia('(pointer: coarse)').matches;
+  // Nasıl oynanır: ilk açılışta ve her duraklatmada görünür
+  const BILGI = [
+    ['Nitro', DOKUNMA ? 'Şimşek düğmesi' : 'Shift', 'Basılı tut: araba fırlar. Mavi çubuk bitene kadar sürer.'],
+    ['Drift', DOKUNMA ? 'Lastik izi düğmesi' : 'Boşluk', 'Hızlıyken dön ve bas. Nitroyu doldurur, para kazandırır.'],
+    ['Kıl payı', '', 'Arabaların dibinden çarpmadan geç: nitro ve ek süre.'],
+    ['Gevrek, boyoz, kumru', '', 'Yoldaki yiyecekleri topla: süre, nitro ya da para.'],
+    ['Müşteri', '', 'Işıklı halkada dur. Yeşil kısa, sarı orta, kırmızı uzun yol; mavi şehir boyu gider, binince ek süre verir.']
+  ].concat(DOKUNMA ? [] : [['Diğer tuşlar', 'W A S D', 'ya da oklarla sür. H korna, C kamera, R yola dön, P duraklat.']]);
 
   // ---------- Dokular ve malzemeler (oyun açıldıkça kurulur, sonra saklanır) ----------
   let gorsel = null;
@@ -129,14 +139,15 @@
   const tasiyici = new THREE.Object3D(), GIZLI = new THREE.Matrix4().makeScale(0, 0, 0);
   const ornekli = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; for (let i = 0; i < n; i++) m.setMatrixAt(i, GIZLI); return m; };
 
-  const HUD = '<div class="tUst"><div class="tPara"><b>0 ₺</b><small>0 yolcu</small><small class="tFark" hidden></small></div><div class="tSure"><b>60</b><small>saniye</small></div>' +
-    '<div class="tDugme"><button type="button" data-d="kamera" aria-label="Kamerayı değiştir (C)" title="Kamera (C)"></button><button type="button" data-d="ses" aria-label="Sesi kapat ya da aç"></button><button type="button" data-d="dur" aria-label="Duraklat"></button><button type="button" data-d="cik" aria-label="Oyundan çık"></button></div></div>' +
+  const HUD = '<div class="tUst"><div class="tPara"><b>0 ₺</b><small>0 yolcu</small><small class="tFark" hidden></small></div><div class="tSure"><b>' + SURE_BAS + '</b><small>saniye</small></div>' +
+    '<div class="tDugme"><button type="button" data-d="kamera" aria-label="Kamerayı değiştir (C)" title="Kamera (C)"></button><button type="button" data-d="ses" aria-label="Sesi kapat ya da aç"></button><button type="button" data-d="dur" aria-label="Duraklat, nasıl oynanır" title="Duraklat, nasıl oynanır (P)"></button><button type="button" data-d="cik" aria-label="Oyundan çık"></button></div></div>' +
     '<div class="tHedef"><i></i><span><b></b><small></small></span></div>' +
     '<div class="tBalon" role="status" hidden><b></b><span></span></div><div class="tGorev" hidden><b></b><span></span><i><u></u></i></div>' +
     '<div class="tBuyuk" aria-hidden="true"></div><div class="tPop" aria-hidden="true"></div>' +
     '<canvas class="tHarita" width="300" height="300" aria-label="Küçük harita"></canvas>' +
-    '<div class="tHiz"><span class="tKombo"><b>×1</b><i><u></u></i></span><b class="tKm">0</b><small>km/sa</small><span class="tVites" aria-hidden="true"><b>1</b><i><u></u></i></span><i class="tNitro"><u></u></i></div>' +
-    '<div class="tTul" hidden></div><div class="tDurak" hidden><b>Duraklatıldı</b><span>Taksimetre bekliyor, çay soğuyor.</span><button type="button">Devam et</button></div>';
+    '<div class="tHiz"><span class="tKombo"><b>×1</b><i><u></u></i></span><b class="tKm">0</b><small>km/sa</small><span class="tVites" aria-hidden="true"><b>1</b><i><u></u></i></span><span class="tNitroAd"><span>Nitro</span>' + (DOKUNMA ? '' : '<kbd>Shift</kbd>') + '</span><i class="tNitro"><u></u></i></div>' +
+    '<div class="tTul" hidden></div><div class="tDurak" hidden><div><b>Duraklatıldı</b><span>Taksimetre bekliyor, çay soğuyor.</span><dl>' +
+    BILGI.map(([ad, tus, anlat]) => '<div><dt>' + ad + (tus ? ' <kbd>' + tus + '</kbd>' : '') + '</dt><dd>' + anlat + '</dd></div>').join('') + '</dl><button type="button">Devam et</button></div></div>';
 
   // ---------- Skor yarışı ----------
   // Sunucu yok: skorlar bu tarayıcıda durur, arkadaşa giden bağlantı yalnız tutarı taşır (#taksi=12450)
@@ -146,6 +157,10 @@
   const depoOku = (ad) => { try { return localStorage.getItem(ad); } catch (e) { return null; } };
   const depoYaz = (ad, deger) => { try { localStorage.setItem(ad, deger); } catch (e) { /* saklama kapalı */ } };
   const ilceOku = () => { const i = depoOku(DEPO.ilce); return IZ.ILCELER.includes(i) ? i : ''; };
+  // Taksinin kalkabildiği ilçeler: yol ağı yalnız merkezdedir, dış ilçelere taksi gitmez
+  const ilceYerleri = (ilce) => S.yerler.filter((y) => y.veri.hazir && !y.veri.dis && y.veri.ilce === ilce);
+  const kalkisVar = (ilce) => ilceYerleri(ilce).length > 0;
+  let kartGoruldu = false; // başlangıç kartı ziyarette bir kez açılır
   const haftaBasi = (d) => { const g = new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7); return g.getTime(); };
   function skorlar() { // { enler: [{ p, t }], hafta: { b: haftanın başı, p } }
     let k = null;
@@ -201,7 +216,9 @@
     ekleOge(s, 'option', '', 'Seçilmedi').value = '';
     IZ.ILCELER.forEach((i) => { ekleOge(s, 'option', '', i).value = i; });
     s.value = ilceOku();
-    s.addEventListener('change', () => depoYaz(DEPO.ilce, s.value));
+    const bilgi = ekleOge(kap, 'small', 'tIlceNot'), not = () => { bilgi.textContent = !s.value || kalkisVar(s.value) ? 'Sonraki tur buradan başlar.' : 'Bu ilçeye taksi gitmiyor, tur Konak\'tan başlar.'; };
+    s.addEventListener('change', () => { depoYaz(DEPO.ilce, s.value); not(); });
+    not();
     if (para > 0) {
       const m = document.createElement('button');
       m.type = 'button'; m.className = 'tMeydan';
@@ -254,14 +271,18 @@
     // ---------- Durum ----------
     const yonunu = (i) => { const k = D[i].k[0]; return k ? Math.atan2(-(D[k[0]].z - D[i].z), D[k[0]].x - D[i].x) : 0; };
     // Saat Kulesi'ne yakın, ama arabanın da arkasındaki kameranın da hiçbir yapının içinde kalmadığı yol noktası
-    const bas = (() => {
-      const kule = S.yerler.find((y) => y.veri.id === 'saat-kulesi').grup.position;
+    // İlçe seçildiyse o ilçenin en kalabalık köşesi, seçilmediyse Saat Kulesi
+    function kalkisNoktasi(ilce) {
+      const l = ilce ? ilceYerleri(ilce) : [], komsu = (y) => l.filter((q) => q.grup.position.distanceTo(y.grup.position) < 25).length;
+      const yer = l.length ? l.reduce((a, b) => (komsu(b) > komsu(a) ? b : a)) : S.yerler.find((y) => y.veri.id === 'saat-kulesi');
+      const kule = yer.grup.position;
       const kutular = S.yerler.filter((y) => !y.veri.dis && y.grup.position.distanceTo(kule) < 45).map((y) => new THREE.Box3().setFromObject(y.grup).expandByScalar(0.8));
       const bos = (x, z) => !kutular.some((q) => x > q.min.x && x < q.max.x && z > q.min.z && z < q.max.z) && !S.binalar.some((b) => Math.hypot(b.x - x, -b.y - z) < 1.5);
       const uygun = (i) => { const n = D[i], a = yonunu(i); return n.ana && [0, 1.5, 3, 4.5].every((g) => bos(n.x - Math.cos(a) * g, n.z + Math.sin(a) * g)); };
       const i = A.enYakinDugum(kule.x, kule.z, uygun);
       return i >= 0 && D[i] ? i : A.enYakinDugum(kule.x, kule.z, (n) => D[n].ana);
-    })();
+    }
+    const bas = kalkisNoktasi(ilceOku());
     const o = {
       x: D[bas].x, z: D[bas].z, y: YER, vy: 0, a: 0, vx: 0, vz: 0, dumen: 0, havada: false, havaSure: 0, drift: 0, driftSay: 0, nitro: 0.5, nitroda: false,
       sure: SURE_BAS, gecen: 0, para: 0, teslim: 0, carpilan: 0, kombo: 0, enKombo: 1, komboSure: 0, sureHavuz: 4, yolcu: null, rota: null, rotaNo: 0, bitti: false, durakli: false, kontrol: {}, dusus: 0, takilma: 0,
@@ -478,6 +499,7 @@
     let tipSira = [];
     // Bölümlü hikâyeler (js/hikaye.js): aynı kişi yeniden biner, kaldığı yerden anlatır. İlerleme tarayıcıda saklanır
     const hikayeMat = G.duz('#e7b7ff', { vertexColors: true, side: THREE.DoubleSide, fog: false });
+    let uzunSira = 1; // kaçıncı teslimden sonra şehir boyu giden bir müşteri mutlaka beklesin
     let hikayeSira = 1, sonHikaye = '';
     function hikayeSec(y) {
       const l = (IZ.TAKSI_HIKAYE || []).map((h) => ({ h, no: rekor.oku('hikaye-' + h.id) })).filter((k) => k.no < k.h.bolum.length);
@@ -493,8 +515,8 @@
       const dolu = new Set(bekleyen.map((b) => b.yer)), uygun = YERLER.filter((y) => { const u = Math.hypot(y.x - o.x, y.z - o.z); return u > 7 && u < 48 && !dolu.has(y) && bekleyen.every((b) => !b.yer || Math.hypot(b.yer.x - y.x, b.yer.z - y.z) > 4); });
       if (!uygun.length) return;
       const y = uygun.sort((p, q) => Math.hypot(p.x - o.x, p.z - o.z) - Math.hypot(q.x - o.x, q.z - o.z))[Math.floor(rast() * rast() * uygun.length)];
-      // Kısa, orta, uzun yolculuk karışık çıkar
-      const sinif = sec([0, 0, 1, 1, 2]), [en, cok] = [[12, 24], [24, 42], [42, 68]][sinif], h = YERLER.filter((q) => { const u = Math.hypot(q.x - y.x, q.z - y.z); return q.belli && u > en && u < cok; });
+      // Kısa, orta, uzun yolculuk karışık çıkar; arada bir de şehrin öbür ucuna giden bulunur
+      const sirada = o.teslim >= uzunSira && !bekleyen.some((b) => b !== m && b.yer && b.sinif === 3), sinif = sirada ? 3 : sec([0, 0, 1, 1, 1, 2, 2, 3]), [en, cok] = [[14, 28], [28, 50], [50, 80], [80, 170]][sinif], h = YERLER.filter((q) => { const u = Math.hypot(q.x - y.x, q.z - y.z); return q.belli && u > en && u < cok; });
       // Çok dolambaçlı hedef verilmez
       let hedef = null;
       for (let i = 0; i < 6 && h.length && !hedef; i++) { const q = sec(h), r = A.rota(y.i, q.i, Math.hypot(q.x - y.x, q.z - y.z) * 1.9 + 10); if (r) hedef = q; }
@@ -503,7 +525,7 @@
       const hk = o.teslim >= hikayeSira && !bekleyen.some((b) => b.yer && b.hikaye) && hikayeSec(y);
       m.hikaye = hk || null;
       if (hk) hedef = hk.hedef;
-      m.tip = hk ? hk.tip : tipSira.pop(); m.yer = y; m.hedef = hedef; m.sinif = sinif;
+      m.tip = hk ? hk.tip : tipSira.pop(); m.yer = y; m.hedef = hedef; m.sinif = hk ? [28, 50, 80, 1e9].findIndex((n) => Math.hypot(hedef.x - y.x, hedef.z - y.z) < n) : sinif;
       m.halka.material = hk ? hikayeMat : G.isaretMat[sinif];
       m.kisi.children.slice().forEach((n) => { m.kisi.remove(n); n.traverse((q) => { if (q.geometry) q.geometry.dispose(); }); });
       m.canli = kisiKur(m.tip);
@@ -540,11 +562,12 @@
       while (oge.pop.children.length > 3) oge.pop.firstChild.remove();
       p.omur = 1.5;
     }
+    const nitroAd = q('.tNitroAd');
     let buyukSure = 0;
     function buyuk(metin, sinif, sn) { oge.buyuk.textContent = metin; oge.buyuk.className = 'tBuyuk ' + (sinif || ''); buyukSure = sn || 1.6; }
     // Kazanılan süre dakikalar geçtikçe azalır: oyun hep biraz daha sıkışır
     const sureCarpan = () => 1.05 / (1 + o.gecen / 420);
-    const sureEkle = (sn) => { o.sure = Math.min(SURE_COK, o.sure + sn * sureCarpan()); };
+    const sureEkle = (sn) => { o.sure = Math.max(o.sure, Math.min(SURE_COK, o.sure + sn * sureCarpan())); }; // uzun yolun peşin süresi tavanı aşabilir
     // Beceri hareketi: para, kombo, nitro ve (sınırlı havuzdan) süre kazandırır
     function hareket(ad, para, nitro, sn) {
       o.kombo++; o.komboSure = 5.5; o.enKombo = Math.max(o.enKombo, carpan());
@@ -568,6 +591,8 @@
       if (o.bitti || o.durakli === d) return;
       o.durakli = d;
       oge.durak.hidden = !d;
+      tuslar.style.visibility = d ? 'hidden' : '';
+      if (!d) { const e = q('.tKalkis'); if (e) e.remove(); q('.tDurak b').textContent = 'Duraklatıldı'; q('.tDurak span').textContent = 'Taksimetre bekliyor, çay soğuyor.'; q('.tDurak button').textContent = 'Devam et'; }
       Object.keys(basili).forEach((k) => { basili[k] = false; });
       tuslar.querySelectorAll('.basili').forEach((b) => b.classList.remove('basili'));
       ses.duraklat(d);
@@ -655,12 +680,16 @@
       rotaKur(m.hedef.i);
       y.uzunluk = o.rota ? o.rota.uzunluk : Math.hypot(m.hedef.x - o.x, m.hedef.z - o.z) * 1.4;
       const kat = Math.max(0.62, 1.12 - seviye() * 0.026);
-      y.odulSure = 5 + (y.uzunluk / surat) * kat;
+      // Uzun yolda sürenin çoğu binişte verilir ki yolun ortasında bitmesin; kalanı varınca gelir
+      const uzun = y.uzunluk > UZUN_YOL, pesin = uzun ? Math.round(y.uzunluk / 4 * Math.max(0.8, kat)) : 0;
+      y.odulSure = uzun ? 10 + y.uzunluk / surat * 0.3 * kat : 5 + (y.uzunluk / surat) * kat;
+      if (pesin) { o.sure = Math.min(240, o.sure + pesin); uzunSira = o.teslim + 3; }
       y.sabir = (6 + y.uzunluk / surat * 1.25) * y.tip.sabir;
       sureEkle(2);
       soyle(y.tip.ad, sec(y.tip.binis), y.tip.renk, 3);
       buyuk(m.hikaye ? m.hikaye.h.baslik + ' · ' + (m.hikaye.no + 1) + '/' + m.hikaye.h.bolum.length : 'Gidilecek yer: ' + m.hedef.ad, m.hikaye ? 'mistik' : 'yon', 3);
       if (m.hikaye) pop('Gidilecek yer: ' + m.hedef.ad);
+      if (pesin) pop('Uzun yol süresi  +' + pesin + ' sn', 'lezzet');
       ses.al();
       m.g.visible = false; m.yer = null;
       bekleyen.forEach((b) => { b.g.visible = false; });
@@ -917,6 +946,7 @@
 
     // ---------- Sürüş ----------
     let sarsinti = 0, duvarSes = 0;
+    const donus = { x: 0, z: 0, t: -99, say: 0 }; // aynı yerde yinelenen dönüşler
     function yolaDon(ceza) {
       let i = A.enYakinDugum(o.x, o.z, (n) => D[n].ana);
       // Önü araçla kapanmışsa rotada ilerideki ilk boş noktaya konur
@@ -926,9 +956,16 @@
           .find((n) => Math.hypot(D[n].x - o.x, D[n].z - o.z) > 2.2 && bos(n));
         if (aday !== undefined) i = aday;
       }
+      // Üst üste aynı yerde sıkışılıyorsa her seferinde rotada biraz daha ileriye konur
+      donus.say = o.gecen - donus.t < 12 && Math.hypot(donus.x - o.x, donus.z - o.z) < 7 ? donus.say + 1 : 0;
+      donus.t = o.gecen;
+      if (donus.say && o.rota) { const n = o.rota.slice(o.rotaNo).find((n) => Math.hypot(D[n].x - o.x, D[n].z - o.z) > 2.5 * donus.say && bos(n)); if (n !== undefined) i = n; }
       const d = D[i];
+      donus.x = d.x; donus.z = d.z;
       let a = yonunu(i);
-      if (o.rota) { rotaNokta(4, yv); a = Math.abs(aciFark(Math.atan2(-(yv.z - d.z), yv.x - d.x) - a)) > 1.57 ? a + Math.PI : a; } else if (Math.abs(aciFark(o.a - a)) > 1.57) a += Math.PI;
+      const sonra = o.rota ? o.rota.slice(o.rota.indexOf(i) + 1).find((n) => Math.hypot(D[n].x - d.x, D[n].z - d.z) > 0.5) : undefined;
+      if (o.rota && o.rota.includes(i) && sonra !== undefined) a = Math.atan2(-(D[sonra].z - d.z), D[sonra].x - d.x);
+      else if (o.rota) { rotaNokta(4, yv); a = Math.abs(aciFark(Math.atan2(-(yv.z - d.z), yv.x - d.x) - a)) > 1.57 ? a + Math.PI : a; } else if (Math.abs(aciFark(o.a - a)) > 1.57) a += Math.PI;
       Object.assign(o, { x: d.x, z: d.z, y: 0.9, vy: 0, vx: 0, vz: 0, a, havada: true, havaSure: 0, dusus: 0, drift: 0, takilma: o.takilma + (ceza ? 0 : 1) });
       sonIz[0] = sonIz[1] = null;
       sokakci.forEach((s) => { if (s.savrul && Math.hypot(s.x - d.x, s.z - d.z) < 6) s.acik = false; });
@@ -1197,6 +1234,7 @@
         o.sureHavuz = Math.min(8, o.sureHavuz + dt * 0.14);
         if (o.komboSure > 0) { o.komboSure -= dt; if (o.komboSure <= 0) o.kombo = 0; }
         if (o.nitro < 0.25) o.nitro += dt * 0.012;
+        ipucuVer(hamDt);
         const n = Math.ceil(hamDt / 0.018);
         for (let i = 0; i < n; i++) surus(dt / n);
         trafikBak(dt, gt);
@@ -1297,6 +1335,18 @@
     // Vardiya ilerledikçe akşam olur: üç dakikada gün batımı, altıncıda gece. Oyun bitince eski saat geri gelir
     const modDugme = (m) => document.querySelector('#modlar [data-mod=' + m + ']'), eskiMod = (document.querySelector('#modlar .secili') || { dataset: { mod: 'gunduz' } }).dataset.mod;
     let saatAdim = 0;
+    // Kullanılmayan hareketi sürerken hatırlatır; oyuncu bir kez yapınca susar
+    let ipucuBekle = 9, ipucuSay = 0;
+    function ipucuVer(dt) {
+      if (o.nitroda) o.nitroAtti = true;
+      if (o.drift) o.driftAtti = true;
+      ipucuBekle -= dt;
+      if (ipucuBekle > 0 || ipucuSay > 4 || (o.il || 0) < 2) return;
+      const n = !o.nitroAtti && o.nitro > 0.35, r = o.nitroAtti && !o.driftAtti;
+      if (!n && !r) return;
+      ipucuBekle = 22; ipucuSay++;
+      soyle('Durak', n ? (DOKUNMA ? 'Nitron dolu: şimşek düğmesine basılı tut!' : 'Nitron dolu: Shift tuşuna basılı tut!') : DOKUNMA ? 'Virajda lastik izine bas: drift nitroyu doldurur.' : 'Virajda Boşluk tuşuna bas: drift nitroyu doldurur.', 'var(--kiremit)', 3);
+    }
     function gunAkisi() {
       if (eskiMod !== 'gunduz' || o.bitti) return;
       const a = o.gecen > 360 ? 2 : o.gecen > 180 ? 1 : 0;
@@ -1321,6 +1371,7 @@
       vitesC.style.transform = 'scaleX(' + kis(o.devir / 6000, 0, 1).toFixed(2) + ')';
       vitesC.style.background = o.hasar > 0.55 ? '#ff7a55' : '';
       yaz(oge.km, String(Math.round(hiz * KMS)));
+      nitroAd.classList.toggle('dolu', o.nitro > 0.35);
       oge.nitro.style.transform = 'scaleX(' + o.nitro.toFixed(3) + ')';
       yaz(oge.kombo, '×' + carpan());
       oge.komboK.classList.toggle('var', o.kombo > 0);
@@ -1328,7 +1379,7 @@
       const h = o.yolcu ? o.yolcu.hedef : o.enYakin && o.enYakin.yer;
       if (h) {
         const u = o.yolcu && o.rota ? (() => { let t = 0; for (let i = o.rotaNo; i < o.rota.length - 1; i++) t += Math.hypot(D[o.rota[i]].x - D[o.rota[i + 1]].x, D[o.rota[i]].z - D[o.rota[i + 1]].z); return t; })() : Math.hypot(h.x - o.x, h.z - o.z), m = u * METRE;
-        yaz(oge.hedefAd, o.yolcu ? h.ad : 'Müşteri al');
+        yaz(oge.hedefAd, o.yolcu ? h.ad : 'Müşteri al · ' + YOL_AD[o.enYakin.sinif]);
         yaz(oge.hedefAlt, (m > 950 ? (m / 1000).toFixed(1).replace('.', ',') + ' km' : Math.max(10, Math.round(m / 50) * 50) + ' m') + (o.yolcu ? '' : ' · ' + h.ad));
         oge.hedefOk.style.transform = 'rotate(' + (-aciFark(ok.rotation.y - kam.a)).toFixed(2) + 'rad)';
       }
@@ -1395,9 +1446,32 @@
     for (let i = 0; i < 5; i++) musteriKoy(bekleyen[i]);
     kameraGuncelle(0.016, true);
     buyuk('Müşteri bul, yetiştir!', 'yon', 2.4);
-    soyle('Durak', 'Işıklı halkada dur, müşteri binsin.' + (window.matchMedia('(pointer: coarse)').matches ? ' Göz düğmesi kamerayı değiştirir.' : ' C ile kamera, H ile korna.'), 'var(--kiremit)', 3);
+    soyle('Durak', 'Işıklı halkada dur, müşteri binsin.' + (DOKUNMA ? ' Göz düğmesi kamerayı değiştirir.' : ' C ile kamera, H ile korna.'), 'var(--kiremit)', 3);
     S.kareler.push(kare);
     o.kare = kare;
+    if (!kartGoruldu) {
+      kartGoruldu = true;
+      duraklat(true);
+      q('.tDurak b').textContent = 'Nasıl oynanır?'; q('.tDurak span').textContent = 'Müşteriyi al, süre bitmeden yetiştir. Süre sen başlayınca işler.'; q('.tDurak button').textContent = 'Başla';
+      // Kalkış ilçesi: süre işlemeden önce değiştirilebilir, taksi oraya taşınır
+      const e = document.createElement('label'), sc = document.createElement('select');
+      e.className = 'tKalkis';
+      ekleOge(e, 'span', '', 'Nereden başlayalım?');
+      IZ.ILCELER.filter(kalkisVar).forEach((i) => { ekleOge(sc, 'option', '', i).value = i; });
+      sc.value = kalkisVar(ilceOku()) ? ilceOku() : 'Konak';
+      sc.addEventListener('change', () => {
+        depoYaz(DEPO.ilce, sc.value);
+        const i = kalkisNoktasi(sc.value);
+        Object.assign(o, { x: D[i].x, z: D[i].z, y: Math.max(YER, A.kot(D[i].x, D[i].z)), vx: 0, vz: 0, a: yonunu(i), eskiA: undefined });
+        bekleyen.forEach((b) => { b.yer = null; b.g.visible = false; });
+        bekleyen.slice(0, 5).forEach((b) => musteriKoy(b));
+        o.enYakin = null;
+        arac.position.set(o.x, o.y, o.z); arac.rotation.set(0, o.a, 0);
+        kameraGuncelle(0.016, true);
+      });
+      e.append(sc);
+      q('.tDurak dl').before(e);
+    }
     // Sınama kapısı: içerik tek tek tetiklenebilsin
     o.dene = { mistik: mistikBasla, lezzet: lezzetEtki, bindir, indir, musteri: musteriKoy, bekleyen, hikayeSec, kameraDegis, gorev: (g) => { if (gorev) gorevBitir(false); gorevSira = [g]; gorevBasla(); return gorev; }, gorevIlerle, takip, durum: () => ({ etkin: etkin && etkin.id, gorev: gorev && gorev.g.id, miknatis, tul: !oge.tul.hidden }) };
   }

@@ -2,7 +2,10 @@
 'use strict';
 const { spawn } = require('child_process'), assert = require('assert'), fs = require('fs'), os = require('os'), yol = require('path');
 const kl = fs.mkdtempSync(yol.join(os.tmpdir(), 'hatira-')), PORT = 18000 + process.pid % 2000, A = 'sinama-anahtari-sinama-anahtari', K = `http://127.0.0.1:${PORT}/hatira-api`;
-const s = spawn(process.execPath, [yol.join(__dirname, 'sunucu.js')], { env: { ...process.env, HATIRA_ANAHTAR: A, HATIRA_VERI: yol.join(kl, 'a.db'), HATIRA_KAYNAK: 'https://izmir.cloud', POSTA_DOSYA: yol.join(kl, 'posta'), PORT }, stdio: ['ignore', 'pipe', 'inherit'] });
+// Hava servisinin yerine geçen küçük sunucu: gerçek servise sınamada gidilmez
+let havaIstek = 0;
+const havaS = require('http').createServer((q, r) => { havaIstek++; r.end(JSON.stringify({ current: { temperature_2m: 11.6, weather_code: 61, cloud_cover: 100 } })); }).listen(PORT + 1).unref();
+const s = spawn(process.execPath, [yol.join(__dirname, 'sunucu.js')], { env: { ...process.env, HATIRA_ANAHTAR: A, HATIRA_VERI: yol.join(kl, 'a.db'), HATIRA_KAYNAK: 'https://izmir.cloud', POSTA_DOSYA: yol.join(kl, 'posta'), PORT, HAVA_ADRES: 'http://127.0.0.1:' + (PORT + 1) + '/' }, stdio: ['ignore', 'pipe', 'inherit'] });
 const iste = async (p, veri, ek = {}) => { const y = await fetch(K + p, { method: veri ? 'POST' : 'GET', headers: { Origin: 'https://izmir.cloud', 'Content-Type': 'application/json', 'X-Forwarded-For': '1.1.1.1', ...ek }, body: veri && JSON.stringify(veri) }); return [y.status, await y.json()]; };
 const yon = { Authorization: 'Bearer ' + A }, h = (m, e) => ({ yer: 'asansor', metin: m, onay: true, ...e }), ip = (a) => ({ 'X-Forwarded-For': a });
 const posta = () => fs.readFileSync(yol.join(kl, 'posta'), 'utf8').trim().split('\n').map((x) => JSON.parse(x)), bekle = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -34,6 +37,7 @@ async function uyeOl(p, ad, ek) {
   assert.deepEqual((await iste('/yonetim/bulten', null, yon))[1].liste.map((x) => x.posta), ['ayse@ornek.com'], 'bülten yalnız isteyene'); await iste('/yonetim/bulten', { aktarilan: ['ayse@ornek.com'] }, yon);
 
   // Hatıra defteri
+  for (let i = 0; i < 3; i++) assert.deepEqual((await iste('/hava'))[1], { kod: 61, bulut: 100, derece: 11.6 }); assert.equal(havaIstek, 1, 'hava bir kez sorulup saklanmalı');
   const adsiz = await olmali(iste('/gonder', h('Üye olmadan gönderilen hatıra')), 200, 'adsız gönderim');
   await olmali(iste('/yonetim/karar', { id: adsiz.id, karar: 'onayli' }, yon), 200); assert.equal((await iste('/ozet'))[1].son[0].ad, '');
   assert.equal((await iste('/sil', { id: adsiz.id }))[1].tamam, false); assert.equal((await iste('/sil', { id: adsiz.id, silme: '' }, ali))[1].tamam, false); assert.equal((await iste('/sil', { id: adsiz.id, silme: adsiz.silme }))[1].tamam, true);

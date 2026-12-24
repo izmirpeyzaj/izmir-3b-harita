@@ -137,6 +137,7 @@
     izgara, PARK: yerKonum('kulturpark'), MEYDAN: yerKonum('saat-kulesi'), rnd: rastgeleUret(11)
   };
   const gokyuzu = IZ.kur.gokyuzu(B);
+  if (IZ.hava) IZ.hava.bagla(gokyuzu); // harita İzmir'in o anki saatiyle ve havasıyla açılır
   goruntu = IZ.kur.goruntu(B);
   boyutla();
   gokyuzu.guncelle(0.001, 0); // ortam haritası hazır olsun: gölgelendirici programları ona göre derlenir
@@ -353,7 +354,7 @@
         x.classList.toggle('secili', x === b);
         x.setAttribute('aria-pressed', String(x === b));
       });
-      document.body.classList.toggle('gece', b.dataset.mod === 'gece');
+      document.body.classList.toggle('gece', (b.dataset.mod === 'simdi' && IZ.hava ? IZ.hava.durum().faz : b.dataset.mod) === 'gece');
     });
   });
 

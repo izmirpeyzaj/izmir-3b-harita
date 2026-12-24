@@ -120,16 +120,29 @@
     }
   };
   const RENKLER = ['ust', 'orta', 'ufuk', 'hale', 'gunes', 'hemiUst', 'hemiAlt', 'su', 'bulut', 'bulutGolge'];
-  const SAYILAR = ['gunesSiddet', 'hemiSiddet', 'ortam', 'isik', 'bulutKes', 'pus'];
+  const SAYILAR = ['gunesSiddet', 'hemiSiddet', 'ortam', 'isik', 'bulutKes', 'pus', 'kapali', 'yagis', 'kar', 'sis'];
   // Renkler doğrusal uzayda, şiddetleriyle çarpılmış olarak ara değerlenir
   function modHazirla(m) {
     const s = { gunesYon: new THREE.Vector3().fromArray(m.gunesKonum).normalize() };
     RENKLER.forEach((k) => { s[k] = new THREE.Color(m[k]); });
-    SAYILAR.forEach((k) => { s[k] = m[k]; });
+    SAYILAR.forEach((k) => { s[k] = m[k] || 0; });
     ['ust', 'orta', 'ufuk'].forEach((k) => s[k].multiplyScalar(m.gokGuc));
     s.hale.multiplyScalar(m.haleGuc);
     s.bulut.multiplyScalar(m.bulutGuc);
     s.bulutGolge.multiplyScalar(m.bulutGuc);
+    return s;
+  }
+
+  // Bulutlu, yağışlı ya da sisli hava: renkler grileşir, güneş kısılır, gökyüzünün dolgu ışığı artar
+  function havaUygula(s, h) {
+    const k = h.kapali, gri = (ad, pay, carp) => { const r = s[ad], p = r.r * 0.2126 + r.g * 0.7152 + r.b * 0.0722; r.lerp(new THREE.Color(p * 0.95, p, p * 1.07), pay * k).multiplyScalar(1 - (1 - carp) * k * (1 - 0.9 * s.isik)); }; // gece zaten karanlık, bir daha kararmaz
+    gri('orta', 0.85, 0.72); gri('ufuk', 0.85, 0.7); gri('su', 0.55, 0.8); gri('hemiUst', 0.6, 1); gri('gunes', 0.7, 1); gri('bulut', 0.75, 0.68); gri('bulutGolge', 0.75, 0.75);
+    s.ust.lerp(s.orta, 0.75 * k);
+    s.hale.multiplyScalar(1 - 0.92 * k);
+    s.gunesSiddet *= 1 - 0.68 * k; s.hemiSiddet *= 1 + 0.4 * k; s.bulutKes *= 1 - k;
+    s.isik = Math.max(s.isik, 0.22 * k * (h.yagis ? 1 : 0)); // yağmurda ışıklar erken yanar
+    s.pus += 0.0005 * h.yagis + 0.004 * h.sis;
+    ['kapali', 'yagis', 'kar', 'sis'].forEach((a) => { s[a] = h[a]; });
     return s;
   }
 
@@ -138,7 +151,8 @@
   const hazir = {};
   Object.keys(MODLAR).forEach((ad) => { hazir[ad] = modHazirla(MODLAR[ad]); });
   const an = modHazirla(MODLAR.gunduz); // o anki (geçişte ara değerli) durum
-  let hedef = hazir.gunduz;
+  let hedef = hazir.gunduz, modAdi = 'gunduz';
+  hazir.simdi = hazir.gunduz;
 
   const ortak = { gunes: new Float32Array(3), hale: new Float32Array(3), hava: new Float32Array(4) };
   sisiKur(ortak);
@@ -147,8 +161,9 @@
   // Pus yere yakındır: kamera yükseldikçe aradaki hava incelir, harita uzaktan da seçilir
   function sisGuncelle() {
     const h = Math.max(0, camera.position.y);
-    scene.fog.near = 110 + h * 1.5;
-    scene.fog.far = 1050 + h * 5;
+    const kis = 1 - 0.3 * an.yagis - 0.6 * an.sis;
+    scene.fog.near = (110 + h * 1.5) * kis;
+    scene.fog.far = (1050 + h * 5) * kis;
   }
 
   const gurultu = gurultuDokusu(256, rnd);
@@ -208,7 +223,7 @@
 
   // ---------- Gökyüzü kubbesi ----------
   const kubbeUniform = Object.assign({
-    gurultu: { value: gurultu }, zaman: { value: 0 }, gece: { value: 0 }, ortam: { value: 0 },
+    gurultu: { value: gurultu }, zaman: { value: 0 }, gece: { value: 0 }, ortam: { value: 0 }, kapali: { value: 0 },
     bulutRenk: { value: an.bulut }, bulutGolge: { value: an.bulutGolge }, diskRenk: { value: an.gunes }
   }, gokUniform);
   const KUBBE_VS = `
@@ -220,7 +235,7 @@
     }`;
   const KUBBE_FS = GOK_RENGI + `
     uniform sampler2D gurultu;
-    uniform float zaman, gece, ortam;
+    uniform float zaman, gece, ortam, kapali;
     uniform vec3 bulutRenk, bulutGolge, diskRenk;
     varying vec3 vYon;
     float ortu(vec2 p) {
@@ -243,13 +258,13 @@
         float kusak = exp(-pow(dot(yon, eksen) * 3.6, 2.0));
         vec2 sp = yon.xz / (yon.y + 0.5);
         float toz = texture2D(gurultu, sp * 0.9).r * 1.3 - texture2D(gurultu, sp * 2.3 + 0.4).g * 0.55;
-        c += gece * kusak * max(0.0, toz) * vec3(0.10, 0.11, 0.17) * smoothstep(0.05, 0.4, yon.y);
+        c += gece * (1.0 - kapali) * kusak * max(0.0, toz) * vec3(0.10, 0.11, 0.17) * smoothstep(0.05, 0.4, yon.y);
 
         // Güneş diski ya da ay
         float ay = smoothstep(0.6, 0.95, gece);
         vec3 yan = normalize(cross(gokGunes, vec3(0.0, 1.0, 0.0))), ust = cross(yan, gokGunes);
         vec2 dp = vec2(dot(yon, yan), dot(yon, ust)) / mix(0.030, 0.038, ay);
-        float r = length(dp), disk = (1.0 - smoothstep(0.93, 1.0, r)) * step(0.0, g);
+        float r = length(dp), disk = (1.0 - smoothstep(0.93, 1.0, r)) * step(0.0, g) * smoothstep(0.7, 0.2, kapali);
         float leke = smoothstep(0.42, 0.62, texture2D(gurultu, dp * 0.09 + 0.2).r);
         vec3 ayYuz = vec3(0.95, 0.96, 1.0) * (1.25 - 0.45 * leke) * (1.0 - 0.25 * r * r);
         c = mix(c, mix(diskRenk * 9.0, ayYuz, ay), disk);
@@ -257,7 +272,7 @@
         // Yüksek ince bulutlar: gürültü düzlemi, güneşe doğru yoğunluk farkıyla aydınlanır
         vec2 p = yon.xz / (yon.y + 0.16) * 0.105 + zaman * vec2(0.0009, 0.0004);
         float o = ortu(p);
-        float d = smoothstep(0.50, 0.74, o);
+        float d = smoothstep(0.50 - 0.42 * kapali, 0.74 - 0.30 * kapali, o);
         if (d > 0.0) {
           float o2 = ortu(p + normalize(gokGunes.xz) * 0.018);
           float aydin = clamp(0.62 + (o - o2) * 5.0 - d * 0.18, 0.0, 1.0);
@@ -280,7 +295,7 @@
 
   // Yıldızlar: farklı parlaklık ve renkte noktalar, hafif kırpışma
   const yildizMat = new THREE.ShaderMaterial({
-    uniforms: { gece: kubbeUniform.gece, zaman: kubbeUniform.zaman, oran: { value: 1 } },
+    uniforms: { gece: kubbeUniform.gece, kapali: kubbeUniform.kapali, zaman: kubbeUniform.zaman, oran: { value: 1 } },
     vertexShader: `
       attribute vec4 tur;
       uniform float zaman, oran;
@@ -293,11 +308,11 @@
         vRenk = mix(vec3(0.75, 0.85, 1.2), vec3(1.2, 0.95, 0.75), tur.y) * (0.4 + 2.2 * tur.x) * ufuk * (0.8 + 0.2 * sin(zaman * (1.0 + tur.z * 3.0) + tur.w * 40.0));
       }`,
     fragmentShader: `
-      uniform float gece;
+      uniform float gece, kapali;
       varying vec3 vRenk;
       void main() {
         float r = length(gl_PointCoord - 0.5) * 2.0;
-        gl_FragColor = vec4(vRenk * smoothstep(1.0, 0.2, r) * smoothstep(0.5, 1.0, gece), 1.0);
+        gl_FragColor = vec4(vRenk * smoothstep(1.0, 0.2, r) * smoothstep(0.5, 1.0, gece) * (1.0 - kapali), 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -341,7 +356,8 @@
       attribute vec4 yer;
       attribute float tohum;
       varying vec2 vUv;
-      varying float vTohum, vSaydam, vTepeden;
+      flat varying float vTohum; // ara değerlenirse son basamağı oynar, aşağıdaki sin() bunu büyütüp bulutu titretir
+      varying float vSaydam, vTepeden;
       #include <fog_pars_vertex>
       void main() {
         vUv = position.xy;
@@ -359,7 +375,8 @@
       uniform float zaman;
       uniform vec3 bulutRenk, bulutGolge;
       varying vec2 vUv;
-      varying float vTohum, vSaydam, vTepeden;
+      flat varying float vTohum;
+      varying float vSaydam, vTepeden;
       #include <fog_pars_fragment>
       void main() {
         vec2 t = vec2(vTohum * 7.3, vTohum * 3.1) + zaman * 0.0005, u = vUv * vec2(1.0, 0.5);
@@ -412,6 +429,45 @@
     bulutYer.needsUpdate = bulutTohum.needsUpdate = true;
   }
 
+  // ---------- Yağmur ve kar ----------
+  // Kamerayla gezen bir kutuda düşen çizgiler: tek çizim, doku yok. Yağış yokken hiç çizilmez.
+  const DAMLA = window.matchMedia('(pointer: coarse)').matches ? 1600 : 4200, damlaVeri = new Float32Array(DAMLA * 8);
+  for (let i = 0; i < DAMLA; i++) { const a = [Math.random(), Math.random(), Math.random()]; damlaVeri.set([a[0], a[1], a[2], 0, a[0], a[1], a[2], 1], i * 8); }
+  const yagisGeo = new THREE.BufferGeometry();
+  yagisGeo.setAttribute('damla', new THREE.BufferAttribute(damlaVeri, 4));
+  yagisGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(DAMLA * 6), 3));
+  const yagisMat = new THREE.ShaderMaterial({
+    uniforms: { zaman: kubbeUniform.zaman, yagis: { value: 0 }, kar: { value: 0 }, renk: { value: an.hemiUst } },
+    vertexShader: `
+      attribute vec4 damla;
+      uniform float zaman, kar;
+      varying float vAlfa;
+      void main() {
+        const vec3 K = vec3(40.0, 26.0, 40.0);
+        float hiz = mix(0.95, 0.09, kar) * (0.8 + 0.4 * fract(damla.x * 7.0 + damla.z * 3.0));
+        vec3 p = fract(damla.xyz + vec3(zaman * mix(0.05, 0.02, kar), -zaman * hiz, 0.0)) - 0.5;
+        p.x += kar * sin(zaman * 0.9 + damla.x * 40.0) * 0.012;
+        p *= K;
+        p += damla.w * mix(vec3(-0.03, 0.5, 0.0), vec3(0.05, 0.10, 0.05), kar);
+        float u = length(p);
+        vAlfa = smoothstep(2.5, 7.0, u) * smoothstep(20.0, 13.0, u) * mix(1.0 - damla.w * 0.85, 1.0, kar);
+        gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * p, 1.0);
+      }`,
+    fragmentShader: `
+      uniform float yagis, kar;
+      uniform vec3 renk;
+      varying float vAlfa;
+      void main() {
+        gl_FragColor = vec4(renk * 1.15 + 0.12 + kar * 0.35, vAlfa * yagis * mix(0.42, 0.9, kar));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+    transparent: true, depthWrite: false
+  });
+  const yagisAg = new THREE.LineSegments(yagisGeo, yagisMat);
+  yagisAg.frustumCulled = false; yagisAg.renderOrder = 950; yagisAg.visible = false;
+  scene.add(yagisAg);
+
   // ---------- Ortam haritası (yansımalar) ----------
   // Gökyüzünden üretilir; açılışta ve mod geçişi sırasında aralıklı yenilenir.
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -431,7 +487,7 @@
   }
   renderer.domElement.addEventListener('webglcontextrestored', () => { ortamEski = true; });
 
-  const geciste = () => Math.abs(an.isik - hedef.isik) > 0.004;
+  const geciste = () => ['isik', 'kapali', 'yagis', 'sis'].some((k) => Math.abs(an[k] - hedef[k]) > 0.004);
   function modUygula() {
     an.gunesYon.toArray(ortak.gunes);
     an.hale.toArray(ortak.hale);
@@ -443,6 +499,9 @@
     gok.groundColor.copy(an.hemiAlt);
     gok.intensity = an.hemiSiddet;
     kubbeUniform.gece.value = an.isik;
+    kubbeUniform.kapali.value = an.kapali;
+    yagisMat.uniforms.yagis.value = an.yagis; yagisMat.uniforms.kar.value = an.kar;
+    yagisAg.visible = an.yagis > 0.02;
   }
   function modGecis(k) {
     RENKLER.forEach((ad) => an[ad].lerp(hedef[ad], k));
@@ -473,7 +532,11 @@
     get isik() { return an.isik; },
     // Mod geçişi sürüyor mu (gölge haritası her kare yenilensin diye)
     get geciste() { return geciste(); },
-    modSec: function (ad) { hedef = hazir[ad]; bitti = false; },
+    get yagmur() { return an.yagis * (1 - an.kar); },
+    // hemen: geçiş beklenmeden (açılışta)
+    modSec: function (ad, hemen) { modAdi = ad; hedef = hazir[ad] || hazir.gunduz; bitti = false; if (hemen) modGecis(1); },
+    // "Şimdi" modunun saati ve havası (js/hava.js): { faz, kapali, yagis, kar, sis }
+    havaAyarla: function (h) { hazir.simdi = havaUygula(modHazirla(MODLAR[h.faz]), h); if (modAdi === 'simdi') { hedef = hazir.simdi; bitti = false; } },
     guncelle: function (dt, t) {
       kubbeUniform.zaman.value = t;
       ortak.hava[0] = -t * 0.012; ortak.hava[1] = t * 0.004;
