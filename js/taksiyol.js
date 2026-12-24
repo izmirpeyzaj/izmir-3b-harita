@@ -1,5 +1,5 @@
 // İzmir Taksi'nin yol ağı: haritadaki yollar tek ağda toplanır, kopuk semtler ve yollara uzak yerler yapıların arasından
-// geçen servis yollarıyla bağlanır. Ayrıca yapıların yükseklik haritasını (çarpışma, kamera) çıkarır. Bir kez kurulur, saklanır.
+// geçen servis yollarıyla bağlanır. Ayrıca yapıların yükseklik haritasını (çarpışma) çıkarır. Bir kez kurulur, saklanır.
 (function () {
   const THREE = window.THREE, IZ = window.IZ, S = IZ.sahne;
   if (!S) return;
@@ -16,21 +16,12 @@
     if (ag) return ag;
     const nefes = (oran) => { if (ilerleme) ilerleme(oran); return new Promise((r) => setTimeout(r, 0)); };
     const ust = new Uint8Array(HE * HB), taban = new Uint8Array(HE * HB); // ust: engel tepesi ×8; taban: basılabilir döşeme ×200
-    // Kamera için simge yapıların kütlesi: yerden yükselen kısmın tepesi, üstteki saçak ya da köprünün altı ve tepesi (hepsi ×8)
-    const kamDuvar = new Uint8Array(HE * HB), kamAlt = new Uint8Array(HE * HB), kamUst = new Uint8Array(HE * HB);
     const hucre = (x, z) => { const i = Math.floor((x - X0) / H), j = Math.floor((z - Z0) / H); return i < 0 || j < 0 || i >= HE || j >= HB ? -1 : j * HE + i; };
     const isle = (x, z, y0, y1) => {
       const k = hucre(x, z);
       if (k < 0) return;
       if (y1 < 0.27) { if (y1 > 0) taban[k] = Math.max(taban[k], y1 * 200); } else if (y0 < 1.1) ust[k] = Math.max(ust[k], Math.min(255, Math.ceil(y1 * 8)));
       else if (y0 < 4) ust[k] = Math.max(ust[k], 1); // geçit: araç altından geçer
-    };
-    const isleSimge = (x, z, y0, y1) => {
-      isle(x, z, y0, y1);
-      const k = hucre(x, z);
-      if (k < 0 || y1 < 0.5) return;
-      if (y0 < 1.1) kamDuvar[k] = Math.max(kamDuvar[k], Math.min(255, Math.ceil(y1 * 8)));
-      else if (y0 < 8) { const a = Math.floor(y0 * 8); if (!kamUst[k] || a < kamAlt[k]) kamAlt[k] = a; kamUst[k] = Math.max(kamUst[k], Math.min(255, Math.ceil(y1 * 8))); }
     };
     // Dolgu yapılar (dönük dikdörtgen)
     const yapiIzgara = new Map();
@@ -61,10 +52,10 @@
           const y0 = Math.min(a.y, b.y, c.y) - kot, y1 = Math.max(a.y, b.y, c.y) - kot;
           const uzun = Math.max(Math.abs(a.x - b.x), Math.abs(a.z - b.z), Math.abs(b.x - c.x), Math.abs(b.z - c.z), Math.abs(a.x - c.x), Math.abs(a.z - c.z));
           const k = Math.min(160, Math.ceil(uzun / 0.22));
-          if (k <= 1) { isleSimge(a.x, a.z, y0, y1); continue; }
+          if (k <= 1) { isle(a.x, a.z, y0, y1); continue; }
           for (let u = 0; u <= k; u++) for (let v = 0; v <= k - u; v++) {
             const s = u / k, t = v / k, w = 1 - s - t;
-            isleSimge(a.x * w + b.x * s + c.x * t, a.z * w + b.z * s + c.z * t, y0, y1);
+            isle(a.x * w + b.x * s + c.x * t, a.z * w + b.z * s + c.z * t, y0, y1);
           }
         }
       });
@@ -272,15 +263,6 @@
     ag = {
       dugum, servis, rota, yol, enYakinDugum, SERVIS, deniz, X0, Z0, EN, BOY,
       yapilar: (x, z) => yapiIzgara.get(Math.floor(x / 4) + ',' + Math.floor(z / 4)) || [],
-      // Kamera bu noktada bir yapının içinde mi (pay: duvardan uzaklık)
-      dolu(x, y, z, pay) {
-        const l = yapiIzgara.get(Math.floor(x / 4) + ',' + Math.floor(z / 4));
-        if (l) for (const b of l) { if (y > b.h + pay) continue; const dx = x - b.x, dz = z - b.z; if (Math.abs(dx * b.c - dz * b.s) < b.w + pay && Math.abs(dx * b.s + dz * b.c) < b.d + pay) return true; }
-        const k = hucre(x, z);
-        if (k < 0 || !kamDuvar[k] && !kamUst[k]) return false;
-        const h = (y - S.tepeKotu(x, -z)) * 8, p = pay * 8;
-        return h < kamDuvar[k] + p || kamUst[k] > 0 && h > kamAlt[k] - p && h < kamUst[k] + p;
-      },
       // Engel tepesi (0 yok) ve basılan yerin kotu
       engel: (x, z) => { const k = hucre(x, z); return k < 0 || ust[k] < 3 ? 0 : ust[k] / 8; },
       kot: (x, z) => { const k = hucre(x, z), t = S.tepeKotu(x, -z); return Math.max(t, k < 0 ? 0 : taban[k] / 200); }

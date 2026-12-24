@@ -81,11 +81,13 @@
     };
   }
 
-  // Kamera ile taksinin arasına giren ağaç, lamba ve direkler noktacıklı saydamlaşır. xyz: taksinin göz uzayındaki yeri, w: açılan yolun yarıçapı (0 kapalı)
-  const aralik = { value: new THREE.Vector4() }, SEYRELT = `#include <clipping_planes_fragment>
+  // Kamera ile taksinin arasına giren her şey (yapı, ağaç, direk) noktacıklı saydamlaşır; böylece kamera kaçmak zorunda kalmaz, yolu hep aynı açıdan gösterir.
+  // xyz: taksinin göz uzayındaki yeri, w: açılan yolun yarıçapı (0 kapalı); tUst: göz uzayında yukarısı (zemin ve kaldırım hiç silinmez)
+  const aralik = { value: new THREE.Vector4() }, ustYon = { value: new THREE.Vector3(0, 1, 0) }, SEYRELT = `#include <clipping_planes_fragment>
     if (tAralik.w > 0.) {
       vec3 tP = -vViewPosition; float tU = length(tAralik.xyz), tB = dot(tP, tAralik.xyz) / tU, tR = length(tP - tAralik.xyz * tB / tU);
-      float tK = max(smoothstep(tAralik.w * .5, tAralik.w, tR), smoothstep(tU + .1, tU + .5, tB)) * smoothstep(.4, 1.1, length(tP));
+      float tK = max(smoothstep(tAralik.w * .6, tAralik.w, tR), smoothstep(tU - .6, tU - .3, tB)) * smoothstep(.5, 1.1, length(tP));
+      tK = max(tK, 1. - smoothstep(-.05, .2, dot(tP - tAralik.xyz, tUst)));
       if (tK < .98 && tK <= fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))) discard;
     }`;
   let seyrek = false;
@@ -93,22 +95,35 @@
     if (seyrek) return;
     seyrek = true;
     const mat = new Set();
-    S.scene.children.forEach((n) => {
-      if (!n.isInstancedMesh || !n.material.isMeshStandardMaterial || n.material.transparent || 'DOKU_KOSE' in (n.material.defines || {})) return; // köşe renkli malzeme bütün yapılarda ortaktır
-      if (!n.geometry.boundingBox) n.geometry.computeBoundingBox();
-      if (n.geometry.boundingBox.max.y > 0.9) mat.add(n.material);
-    });
+    const al = (n) => { if (n.isMesh) [].concat(n.material).forEach((m) => { if (m.isMeshStandardMaterial) mat.add(m); }); };
+    S.scene.children.forEach(al);
+    S.yerler.forEach((y) => { if (!y.veri.dis) y.grup.traverse(al); });
+    S.duraklar.traverse(al);
     mat.forEach((m) => {
       const once = m.onBeforeCompile, ad = m.customProgramCacheKey();
       m.onBeforeCompile = function (g, r) {
         once.call(m, g, r);
-        g.uniforms.tAralik = aralik;
-        g.fragmentShader = 'uniform vec4 tAralik;\n' + g.fragmentShader.replace('#include <clipping_planes_fragment>', SEYRELT);
+        g.uniforms.tAralik = aralik; g.uniforms.tUst = ustYon;
+        g.fragmentShader = 'uniform vec4 tAralik;\nuniform vec3 tUst;\n' + g.fragmentShader.replace('#include <clipping_planes_fragment>', SEYRELT);
       };
       m.customProgramCacheKey = () => ad + '-seyrek';
       m.needsUpdate = true;
     });
   }
+
+  // Müşterilerin görünüşü (bkz. IZ.parca.yolcu); listede olmayan sade giyimlidir
+  const GORUNUM = {
+    gevrekci: { sapka: 'kasket', biyik: true, onluk: true, sac: '#3a2f28' }, boyozcu: { kadin: true, topuz: true, sac: '#5a3a24', canta: '#7a4a33', pantolon: '#3b4456' },
+    sahil: { kadin: true, etek: true, sac: '#77563a', sapka: 'hasir', canta: '#d9c48f', ayakkabi: '#e8e4da' }, karsiyakali: { sac: '#231b16', atki: '#c8362c', pantolon: '#33373c', ayakkabi: '#e8e4da' },
+    teyze: { kadin: true, yasli: true, etek: true, etekRenk: '#4b3f55', sapka: 'yazma', canta: '#5b7a4a' }, elektrikci: { sapka: 'baret', biyik: true, pantolon: '#2f4f7a', kisa: false },
+    klorakci: { kadin: true, topuz: true, onluk: true, sac: '#32251e' }, marti: { sac: '#5a3a24', sakal: true, canta: '#2a2522', pantolon: '#7d7466' },
+    damat: { sac: '#231b16', biyik: true, onluk: true, kisa: false, pantolon: '#2a2c33' }, kedici: { kadin: true, yasli: true, topuz: true, gozluk: true, etek: true, etekRenk: '#5b4a3a' },
+    kumrucu: { sapka: 'kasket', sapkaRenk: '#f3efe6', onluk: true, biyik: true, sac: '#9b958d' }, turist: { sac: '#77563a', gozluk: true, sapka: 'hasir', canta: '#c26a2e', pantolon: '#a08f6c' },
+    balikci: { yasli: true, sakal: true, sapka: 'kaptan', kisa: false, pantolon: '#27303f' }, homeros: { yasli: true, sakal: true, kaftan: true, sapka: 'bant', atki: '#efe8d8' },
+    amazon: { kadin: true, etek: true, sac: '#40291c', sapka: 'bant', etekRenk: '#8a5a34', ayakkabi: '#8a5a34' }, ruyaci: { kaftan: true, sac: '#40291c', sakal: true },
+    mektup: { kadin: true, yasli: true, topuz: true, gozluk: true, etek: true, canta: '#3b2f2a', kisa: false }, tarif: { yasli: true, biyik: true, onluk: true, sapka: 'kasket', sapkaRenk: '#f3efe6' },
+    'marti-pasa': { kadin: true, sac: '#40291c', etek: true, etekRenk: '#f0ebe0' }, plak: { sac: '#231b16', sakal: true, gozluk: true, kisa: false, canta: '#7a4a33' }
+  };
 
   // Araçların altındaki yumuşak gölge, tek ağda
   const tasiyici = new THREE.Object3D(), GIZLI = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -478,15 +493,8 @@
       m.tip = hk ? hk.tip : tipSira.pop(); m.yer = y; m.hedef = hedef; m.sinif = sinif;
       m.halka.material = hk ? hikayeMat : G.isaretMat[sinif];
       m.kisi.children.slice().forEach((n) => { m.kisi.remove(n); n.traverse((q) => { if (q.geometry) q.geometry.dispose(); }); });
-      const kisi = new THREE.Group();
-      IZ.parca.kisi(kisi, 0, 0, 0, m.tip.renk);
-      kisi.children[0].rotation.y = 0;
-      IZ.birlestir(kisi);
-      const kol = IZ.silindir(0.013, 0.018, 0.2, 5, m.tip.renk, { doku: 'duz' });
-      kol.geometry = kol.geometry.clone();
-      kol.position.set(0.065, 0.37, 0);
-      m.kisi.add(kisi, kol);
-      m.kol = kol;
+      m.canli = kisiKur(m.tip);
+      m.kisi.add(m.canli);
       const d = D[y.i], q = D[d.k[0][0]], L = Math.hypot(q.x - d.x, q.z - d.z) || 1, yan = ((y.px - d.x) * -(q.z - d.z) + (y.pz - d.z) * (q.x - d.x)) > 0 ? 1 : -1;
       m.kisi.position.set(-(q.z - d.z) / L * (d.g + 0.16) * yan, 0, (q.x - d.x) / L * (d.g + 0.16) * yan);
       m.kisi.scale.setScalar(1.35);
@@ -681,20 +689,21 @@
     }
     // Yolcu kaldırımdan arabaya yürür, varınca iner ve uzaklaşır
     let yaya = null;
-    function kisiKur(renk) { const g = new THREE.Group(), k = new THREE.Group(); IZ.parca.kisi(k, 0, 0, 0, renk); k.children[0].rotation.y = 0; IZ.birlestir(k); k.scale.setScalar(1.35); g.add(k); return g; }
+    function kisiKur(tip) { return IZ.parca.yolcu(Object.assign({ renk: tip.renk }, GORUNUM[tip.id])); }
     function inen(y) {
       if (yaya) yayaSil();
       const s = Math.sin(o.a), c = Math.cos(o.a);
-      yaya = { g: ekle(kisiKur(y.tip.renk)), x: o.x + s * 0.34, z: o.z + c * 0.34, a: o.a - Math.PI / 2 + 0.5, t: 0 };
+      yaya = { g: ekle(kisiKur(y.tip)), x: o.x + s * 0.34, z: o.z + c * 0.34, a: o.a - Math.PI / 2 + 0.5, t: 0 };
+      yaya.g.scale.setScalar(1.35);
     }
     function yayaSil() { eklenen.splice(eklenen.indexOf(yaya.g), 1); sahne.remove(yaya.g); yaya.g.traverse((n) => { if (n.geometry) n.geometry.dispose(); }); yaya = null; }
     function yayaGuncelle(dt) {
       if (o.binen) {
         const { m } = o.binen; o.binen.t += dt / 0.95;
         const t = Math.min(1, o.binen.t), s = Math.sin(o.a), c = Math.cos(o.a), b = o.binen, k = m.kisi.position, yan = (b.x + m.g.position.x - o.x) * s + (b.z + m.g.position.z - o.z) * c > 0 ? 0.3 : -0.3;
-        k.set(b.x + (o.x + s * yan - m.g.position.x - b.x) * t, Math.abs(Math.sin(t * 16)) * 0.03, b.z + (o.z + c * yan - m.g.position.z - b.z) * t);
+        k.set(b.x + (o.x + s * yan - m.g.position.x - b.x) * t, 0, b.z + (o.z + c * yan - m.g.position.z - b.z) * t);
         m.kisi.rotation.y = Math.atan2(o.x - m.g.position.x - b.x, o.z - m.g.position.z - b.z);
-        m.kol.rotation.z = 0.2;
+        m.canli.userData.oynat(t * 11, null);
         if (t > 0.55 && !b.kapi) { b.kapi = true; ses.kapi(); }
         if (b.t >= 1.15) { o.binen = null; bindir(m); }
       }
@@ -702,7 +711,8 @@
         yaya.t += dt;
         const nx = yaya.x + Math.cos(yaya.a) * dt * 0.55, nz = yaya.z - Math.sin(yaya.a) * dt * 0.55;
         if (!A.engel(nx, nz)) { yaya.x = nx; yaya.z = nz; }
-        yaya.g.position.set(yaya.x, Math.max(YER, A.kot(yaya.x, yaya.z)) + Math.abs(Math.sin(yaya.t * 9)) * 0.025, yaya.z);
+        yaya.g.position.set(yaya.x, Math.max(YER, A.kot(yaya.x, yaya.z)), yaya.z);
+        yaya.g.userData.oynat(yaya.t * 7.5, null);
         yaya.g.rotation.y = yaya.a + Math.PI / 2;
         if (yaya.t > 5) yayaSil();
       }
@@ -994,9 +1004,10 @@
           o.vy = 0;
         }
       } else {
-        const tirman = (zemin - o.y) / dt;
-        if (zemin < o.y - 0.03 && il > 2.6 && o.egim > 0.15) { o.havada = true; o.havaSure = 0; o.vy = Math.min(4.2, 1.1 + il * 0.27); ses.ziplama(); } else o.y += kis(zemin - o.y, -4 * dt, 8 * dt);
-        o.egim = tirman > 0.4 ? 0.3 : Math.max(0, (o.egim || 0) - dt * 1.4);
+        const tirman = (zemin - o.y) / dt, rampa = rampaKot(o.x, o.z);
+        o.rampada = rampa > 0.02 ? 0.12 : Math.max(0, (o.rampada || 0) - dt); // yalnız rampadan uçulur, kaldırım ve bordür zıplatmaz
+        if (zemin < o.y - 0.03 && il > 2.6 && o.egim > 0.15 && o.rampada > 0) { o.havada = true; o.havaSure = 0; o.vy = Math.min(4.2, 1.1 + il * 0.27); ses.ziplama(); } else o.y += kis(zemin - o.y, -4 * dt, 8 * dt);
+        o.egim = tirman > 0.4 && rampa > 0.02 ? 0.3 : Math.max(0, (o.egim || 0) - dt * 1.4);
       }
 
       // Drift ödülü ve izler
@@ -1096,37 +1107,14 @@
     }
 
     // ---------- Kamera ----------
-    let yatis = 0, burun = 0;
+    let yatis = 0, burun = 0, gozEgim = 0, aracY = o.y;
     const asili = { y: 0, v: 0, b: 0, bv: 0, yt: 0, yv: 0 }; // süspansiyon: yaylı gövde
-    const kam = { a: o.a, yuk: 1.35, uzak: 2.7, y: 0, yer: 0, egim: 0, egimV: 0, boy: 3, boyV: 0, sec: 0 }, bak = new V();
-    const GOZ = 0.45, EGIM = [0, 0.14, 0.3, 0.48, 0.68, 0.9, 1.1]; // bakış ışınının taksideki yüksekliği; denenen kalkış açıları
-    const ONGORU = [[0, 0], [0.22, 0.7], [0.5, 1]]; // kaç saniye sonrası, dönüşün ne kadarı tamamlanmış
+    const kam = { a: o.a, yuk: 1.95, uzak: 3.2, y: 0, yV: 0, yer: 0, yerV: 0 }, bak = new V();
     // Yaylı yaklaşma: hızı da sürekli olduğundan hedef sıçrasa bile kamera sıçramaz. sn: yaklaşık varış süresi
     function yayla(ad, hedef, sn, dt) {
       const w = 2 / sn, x = w * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), f = kam[ad] - hedef, g = (kam[ad + 'V'] + w * f) * dt;
       kam[ad + 'V'] = (kam[ad + 'V'] - w * g) * e;
       kam[ad] = hedef + (f + g) * e;
-    }
-    // Taksiden kameraya doğru yapılara değmeden gidilebilen uzaklık (en çok L)
-    function serbest(x, y, z, a, egim, L) {
-      const c = Math.cos(a), s = Math.sin(a), ce = Math.cos(egim), se = Math.sin(egim), n = Math.ceil((L - 0.45) / 0.2);
-      for (let i = 0; i <= n; i++) {
-        const u = 0.45 + (L - 0.45) * i / n, px = x - c * ce * u, py = y + se * u, pz = z + s * ce * u;
-        if (A.dolu(px, py, pz, 0.12) || u > 0.8 && (A.dolu(px + s * 0.2, py, pz + c * 0.2, 0.05) || A.dolu(px - s * 0.2, py, pz - c * 0.2, 0.05))) return Math.max(0.45, u - 0.2);
-      }
-      return L;
-    }
-    // Yakın kesme düzlemi, araya giren küçük eşyayı eler; ama hiçbir yapıyı kesip içini göstermeyecek kadar geride durur
-    const ileri = new V(), sagY = new V(), ustY = new V();
-    function yakinKes(istek) {
-      const t = Math.tan(THREE.MathUtils.degToRad(kamera.fov) / 2) * 1.06, p = kamera.position;
-      kamera.updateMatrixWorld();
-      kamera.matrixWorld.extractBasis(sagY, ustY, ileri);
-      for (let d = 0.2; d < istek + 0.2; d += 0.2) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
-        const e = i * t * d * kamera.aspect, h = j * t * d;
-        if (A.dolu(p.x - ileri.x * d + sagY.x * e + ustY.x * h, p.y - ileri.y * d + sagY.y * e + ustY.y * h, p.z - ileri.z * d + sagY.z * e + ustY.z * h, 0.06)) return Math.max(0.08, d - 0.26);
-      }
-      return istek;
     }
     let kameraKip = Math.min(2, rekor.oku('taksi-kamera'));
     const KIP = ['Uzak kamera', 'Yakın kamera', 'Sürücü gözü'];
@@ -1134,13 +1122,15 @@
     function kameraGuncelle(dt, ilk) {
       const kaput = kameraKip === 2 && o.dusus <= 0;
       if (kaput) { // camın ardından: gövdeyle birlikte yatar, virajda dönülen yere bakar
-        kam.a = o.a; kam.y = o.y; kam.yuk = 1.2; kam.uzak = 2; kam.egim = 0.4; kam.boy = 2; aralik.value.w = 0;
-        const c = Math.cos(o.a), s = Math.sin(o.a), y = Math.max(o.y, A.kot(o.x, o.z)) + 0.47 + asili.y, d = o.dumen * 0.22, sr = sarsinti * sarsinti * 0.05 + (o.yolda === false ? 0.006 : 0.0015) * kis((o.il || 0) / HIZ, 0, 1);
-        sarsinti = Math.max(0, sarsinti - dt * 1.9);
+        kam.a = o.a; kam.yV = kam.yer = kam.yerV = 0; kam.yuk = 1.2; kam.uzak = 2; aralik.value.w = 0;
+        // Göz, gövdenin titreşimini değil yalnız yolun iniş çıkışını izler: ufuk sabit kalır, baş dönmez
+        const yer = Math.max(o.y, A.kot(o.x, o.z)); kam.y += (yer - kam.y) * (ilk || Math.abs(yer - kam.y) > 0.5 ? 1 : yumusa(9, dt)); gozEgim += (burun - gozEgim) * yumusa(4, dt);
+        const c = Math.cos(o.a), s = Math.sin(o.a), y = kam.y + 0.47, d = o.dumen * 0.12, sr = sarsinti * sarsinti * 0.02;
+        sarsinti = Math.max(0, sarsinti - dt * 2.4);
         kamera.position.set(o.x + c * 0.16, y + (rast() - 0.5) * sr, o.z - s * 0.16);
-        bak.set(o.x + Math.cos(o.a + d) * 6, y - 0.55 + burun * 4, o.z - Math.sin(o.a + d) * 6);
-        kamera.lookAt(bak); kamera.rotateZ(-yatis * 0.6);
-        const fov = (kamera.aspect < 0.8 ? 78 : 64) + kis((o.il || 0) / HIZ, 0, 1.4) * 6;
+        bak.set(o.x + Math.cos(o.a + d) * 6, y - 0.55 + gozEgim * 2.4, o.z - Math.sin(o.a + d) * 6);
+        kamera.lookAt(bak); kamera.rotateZ(-yatis * 0.15);
+        const fov = (kamera.aspect < 0.8 ? 78 : 64) + kis((o.il || 0) / HIZ, 0, 1.2) * 4;
         if (Math.abs(fov - kamera.fov) > 0.05 || kamera.near !== 0.06) { kamera.near = 0.06; kamera.fov += (fov - kamera.fov) * (ilk ? 1 : yumusa(5, dt)); kamera.updateProjectionMatrix(); }
         S.controls.target.set(o.x + c * 6, 0, o.z - s * 6);
         P.nesne.material.uniforms.olcek.value = window.innerHeight * 0.9 * kamera.projectionMatrix.elements[5] / 2 * S.renderer.getPixelRatio();
@@ -1149,47 +1139,27 @@
       const geri = (o.il || 0) < -0.6 && basili.fren;
       const donus = aciFark(o.a - kam.a);
       kam.a += ilk ? donus : kis(donus * yumusa(geri ? 2 : 5.2, dt), -3.2 * dt, 3.2 * dt); // savrulmada başı döndürmesin
-      const dik = kamera.aspect < 0.8, ykn = kameraKip === 1, taban = ykn ? (dik ? 1.25 : 0.98) : dik ? 2.05 : 1.72, uz = (ykn ? (dik ? 2.6 : 2.15) : dik ? 3.5 : 3.1) + kis((o.il || 0) / NITRO_HIZ, 0, 1) * 0.45;
-      kam.y += (o.y - kam.y) * (ilk ? 1 : yumusa(9, dt));
-      // Yol ağzındaki yapılara karşı: şimdiki ve birazdan varılacak yerlerden bakılır, en açık ve en az kalkan açı seçilir
-      const egim0 = Math.atan2(taban - GOZ, uz), boy0 = Math.hypot(taban - GOZ, uz), y0 = kam.y + GOZ, da = aciFark(o.a - kam.a);
-      let boy = 0.45, enIyi = -9, sira = 0;
-      for (let i = 0; i < EGIM.length; i++) {
-        const e = egim0 + EGIM[i], l = Math.min(boy0, 3.1);
-        let u = boy0;
-        for (const [sn, d] of ONGORU) u = Math.min(u, serbest(o.x + o.vx * sn, y0, o.z + o.vz * sn, kam.a + da * d, e, u));
-        const puan = Math.min(u, l) / l - Math.max(0, 1.5 - u) * 0.7 - EGIM[i] * 0.42 + (i === kam.sec ? 0.07 : 0);
-        if (puan > enIyi) { enIyi = puan; boy = u; sira = i; }
-        if (!i && u === boy0) break; // yol açık
-      }
-      kam.sec = sira;
-      const egim = egim0 + EGIM[sira];
-      if (ilk) { kam.egim = egim; kam.boy = boy; kam.egimV = kam.boyV = 0; } else {
-        yayla('egim', egim, egim > kam.egim ? 0.27 : 0.85, dt);
-        yayla('boy', boy, boy < kam.boy ? 0.27 : 0.9, dt);
-      }
-      // Yay yetişemediyse son denetim: kamera asla yapının içinde kalmaz
-      const icerde = (a, e) => A.dolu(o.x - Math.cos(a) * Math.cos(e) * kam.boy, y0 + Math.sin(e) * kam.boy, o.z + Math.sin(a) * Math.cos(e) * kam.boy, 0.05);
-      if (icerde(kam.a, kam.egim)) { // köşeyi sıyırırken yana ya da yukarı kayar; yer yoksa yaklaşır
-        let kay = 0, kalk = 0;
-        for (let i = 0.04; i < 0.4 && !kay && !kalk; i += 0.04) if (!icerde(kam.a + i, kam.egim)) kay = i; else if (!icerde(kam.a - i, kam.egim)) kay = -i; else if (!icerde(kam.a, kam.egim + i)) kalk = i;
-        if (kay || kalk) { kam.a += kay; kam.egim += kalk; } else { kam.boy = serbest(o.x, y0, o.z, kam.a, kam.egim, kam.boy); kam.boyV = 0; }
-      }
-      const c = Math.cos(kam.a), s = Math.sin(kam.a);
-      kam.uzak = Math.cos(kam.egim) * kam.boy; kam.yuk = GOZ + Math.sin(kam.egim) * kam.boy;
-      const x = o.x - c * kam.uzak, z = o.z + s * kam.uzak;
-      kam.yer += (Math.max(0, A.kot(x, z) - kam.y) - kam.yer) * (ilk ? 1 : yumusa(9, dt));
+      // Açı ve yükseklik sabittir; araya giren yapı saydamlaşır (SEYRELT). Kasis ve zıplamada kamera taksiyle birlikte hoplamaz
+      const dik = kamera.aspect < 0.8, ykn = kameraKip === 1, k1 = ilk ? 1 : yumusa(1.6, dt);
+      kam.yuk += ((ykn ? (dik ? 1.5 : 1.3) : dik ? 2.35 : 2.05) - kam.yuk) * k1;
+      kam.uzak += ((ykn ? (dik ? 2.7 : 2.35) : dik ? 3.6 : 3.25) + kis((o.il || 0) / NITRO_HIZ, 0, 1) * 0.35 - kam.uzak) * k1;
+      const c = Math.cos(kam.a), s = Math.sin(kam.a), x = o.x - c * kam.uzak, z = o.z + s * kam.uzak, tepe = Math.max(0, S.tepeKotu(o.x, -o.z));
+      const yHedef = o.havada || o.dusus > 0 ? tepe + kis(o.y - tepe, 0, 2) * 0.3 : o.y;
+      if (ilk || Math.abs(yHedef - kam.y) > 2.5) { kam.y = yHedef; kam.yV = 0; } else yayla('y', yHedef, 0.7, dt);
+      const yer = Math.max(0, S.tepeKotu(x, -z) - kam.y);
+      if (ilk) { kam.yer = yer; kam.yerV = 0; } else yayla('yer', yer, 0.8, dt);
       const y = kam.y + kam.yer + kam.yuk;
-      sarsinti = Math.max(0, sarsinti - dt * 1.9);
-      const sr = sarsinti * sarsinti * 0.22;
+      sarsinti = Math.max(0, sarsinti - dt * 2.4);
+      const sr = sarsinti * sarsinti * 0.07;
       kamera.position.set(x + (rast() - 0.5) * sr, y + (rast() - 0.5) * sr, z + (rast() - 0.5) * sr);
-      const on = 1.5 * kis(kam.uzak / uz, 0.1, 1); // kamera yaklaştıkça taksiye bakar ki araç kadrajda kalsın
-      bak.set(o.x + c * on, kam.y + 0.5, o.z - s * on);
+      const on = dik ? 1.5 : ykn ? 2 : 2.4; // taksinin önüne bakar: yol ekranın ortasında, taksi altta kalır
+      bak.set(o.x + c * on, kam.y + 0.35, o.z - s * on);
       kamera.lookAt(bak);
-      const kes = yakinKes(Math.max(0.1, Math.min(kam.yuk * 0.98, kam.uzak - 0.75)));
-      aralik.value.set(o.x, kam.y + 0.25, o.z, 1).applyMatrix4(kamera.matrixWorldInverse).setW(0.9);
-      const fov = (dik ? 66 : 54) + kis((o.il || 0) / HIZ, 0, 1) * 5 + (o.nitroda && !azHareket ? 9 : 0);
-      if (Math.abs(fov - kamera.fov) > 0.05 || Math.abs(kes - kamera.near) > 0.02 || ilk) { kamera.near = kes; kamera.fov += (fov - kamera.fov) * (ilk ? 1 : yumusa(5, dt)); kamera.updateProjectionMatrix(); }
+      kamera.updateMatrixWorld();
+      aralik.value.set(o.x, kam.y + 0.25, o.z, 1).applyMatrix4(kamera.matrixWorldInverse).setW(1.35);
+      ustYon.value.set(0, 1, 0).transformDirection(kamera.matrixWorldInverse);
+      const fov = (dik ? 66 : 54) + kis((o.il || 0) / HIZ, 0, 1) * 3 + (o.nitroda && !azHareket ? 4 : 0);
+      if (Math.abs(fov - kamera.fov) > 0.05 || kamera.near !== 0.4 || ilk) { kamera.near = 0.4; kamera.fov += (fov - kamera.fov) * (ilk ? 1 : yumusa(2.5, dt)); kamera.updateProjectionMatrix(); }
       S.controls.target.set(o.x + c * 6, 0, o.z - s * 6);
       P.nesne.material.uniforms.olcek.value = window.innerHeight * 0.9 * kamera.projectionMatrix.elements[5] / 2 * S.renderer.getPixelRatio();
     }
@@ -1242,9 +1212,9 @@
         const u = Math.hypot(m.yer.x - o.x, m.yer.z - o.z);
         if (u > 62) { m.yer = null; m.g.visible = false; return; }
         const t = gt * 5 + m.faz;
-        m.kisi.position.y = u < 14 ? Math.abs(Math.sin(t)) * 0.02 : 0;
+        m.kisi.position.y = 0;
         m.kisi.rotation.y = Math.atan2(kamera.position.x - m.g.position.x, kamera.position.z - m.g.position.z);
-        m.kol.rotation.z = -0.35 + Math.sin(t * 1.8) * 0.45;
+        if (u < 25) m.canli.userData.oynat(null, t * 1.5);
         if (o.bitti || o.yolcu) return;
         if (u < 1.2 && !basili.gaz && !basili.nitro) o.durakta = true;
         if (u < 1.2 && hiz < 1.7 && !o.havada && !o.binen) o.binen = { m, t: 0, x: m.kisi.position.x, z: m.kisi.position.z };
@@ -1256,7 +1226,7 @@
       // Süspansiyon: gaz verince arka çöker, frende burun dalar, virajda gövde dışa yatar; hepsi yay gibi salınıp durulur
       const adim = Math.min(dt, 0.05), donusHizi = dt > 0 ? kis(aciFark(o.a - (o.eskiA === undefined ? o.a : o.eskiA)) / dt, -3, 3) : 0;
       o.eskiA = o.a;
-      const puruz = o.yolda === false && !o.havada ? (rast() - 0.5) * hiz * 0.5 : (rast() - 0.5) * hiz * 0.06;
+      const puruz = o.yolda === false && !o.havada ? (rast() - 0.5) * hiz * 0.22 : (rast() - 0.5) * hiz * 0.03;
       for (let i = 0; i < 2; i++) {
         const h = adim / 2;
         asili.bv += ((kis(o.uzunIvme * 0.0052, -0.075, 0.05) - asili.b * 1) * 130 - asili.bv * 13) * h; asili.b += asili.bv * h;
@@ -1266,7 +1236,8 @@
       asili.b = kis(asili.b, -0.12, 0.12);
       burun += (egim - burun) * yumusa(10, dt);
       yatis = asili.yt;
-      arac.position.set(o.x, o.y, o.z);
+      aracY = o.havada || Math.abs(o.y - aracY) > 0.4 ? o.y : aracY + (o.y - aracY) * yumusa(16, dt); // bordür basamağı yumuşar
+      arac.position.set(o.x, aracY, o.z);
       arac.rotation.set(0, o.a, 0);
       govde.rotation.set(yatis, 0, burun + asili.b);
       govde.position.y = asili.y;

@@ -201,32 +201,150 @@
     }
   }
 
-  const PANTOLON = ['#2f3a4c', '#463d36', '#33373c', '#6e6152', '#56627a'];
-  const SAC = ['#231b16', '#40291c', '#32251e', '#77563a', '#9b958d'];
-  const TEN = ['#d8b08c', '#c99c76', '#e2bf9e'];
-  // Yürüyen insan: 0,5 birim boy, baş boyun yaklaşık yedide biri
+  // ---------- İnsan ----------
+  // Boy 0,5 birim, yüzü +z'ye bakar. Gövde, uzuv ve baş; üst üste elips halkalardan ([x, y, z, rx, rz]) örülür.
+  // Biçimler bir kez hesaplanıp paylaşılır, kişiler yalnız renk ve duruşla ayrılır.
+  const PANTOLON = ['#2f3a4c', '#463d36', '#33373c', '#6e6152', '#56627a', '#7d7466', '#27303f'];
+  const SAC = ['#231b16', '#40291c', '#32251e', '#77563a', '#9b958d', '#5a3a24'];
+  const TEN = ['#d8b08c', '#c99c76', '#e2bf9e', '#b98a64'];
+  const AYAKKABI = ['#2a2522', '#e8e4da', '#5b3f2b', '#3b4048'];
+  function orgu(parcalar, kenar) {
+    const p = [], d = [];
+    parcalar.forEach((h) => {
+      const bas = p.length / 3;
+      h.forEach(([x, y, z, rx, rz]) => { for (let i = 0; i < kenar; i++) { const a = (i / kenar) * Math.PI * 2; p.push(x + Math.sin(a) * rx, y, z + Math.cos(a) * rz); } });
+      for (let j = 0; j < h.length - 1; j++) for (let i = 0; i < kenar; i++) {
+        const a = bas + j * kenar + i, b = bas + j * kenar + (i + 1) % kenar;
+        if (h[j][1] < h[j + 1][1]) d.push(a, b, b + kenar, a, b + kenar, a + kenar); else d.push(a, b + kenar, b, a, a + kenar, b + kenar);
+      }
+      // Dar uçlar kapanır; geniş uçlar (etek ucu, paça) açık kalır, kenar gölgesi bozulmaz
+      [[0, h[0][1] > h[1][1]], [h.length - 1, h[0][1] < h[1][1]]].forEach(([j, ust]) => { if (h[j][3] > 0.0115 || h[j][3] < 0.004) return; for (let i = 1; i < kenar - 1; i++) { const o = bas + j * kenar; if (ust) d.push(o, o + i, o + i + 1); else d.push(o, o + i + 1, o + i); } });
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    g.setIndex(d);
+    g.computeVertexNormals();
+    return g;
+  }
+  const GOVDE = {
+    e: [[0, 0.24, 0, 0.0465, 0.035], [0, 0.285, 0, 0.0425, 0.03], [0, 0.34, 0, 0.049, 0.031], [0, 0.385, 0, 0.056, 0.032], [0, 0.407, -0.001, 0.047, 0.025], [0, 0.42, -0.002, 0.019, 0.017]],
+    k: [[0, 0.243, 0, 0.0465, 0.0355], [0, 0.285, 0, 0.0345, 0.026], [0, 0.345, 0.003, 0.042, 0.032], [0, 0.383, 0, 0.047, 0.028], [0, 0.404, -0.001, 0.039, 0.022], [0, 0.417, -0.002, 0.016, 0.015]]
+  };
+  const KALCA = [[0, 0.215, 0, 0.034, 0.024], [0, 0.23, 0, 0.0435, 0.0315], [0, 0.25, 0, 0.0445, 0.0325]];
+  const BAS = [[0, 0.428, 0.007, 0.01, 0.012], [0, 0.438, 0.004, 0.0185, 0.021], [0, 0.453, 0.002, 0.0245, 0.027], [0, 0.47, 0, 0.026, 0.0295], [0, 0.487, -0.001, 0.023, 0.027], [0, 0.499, -0.002, 0.012, 0.015]];
+  const BOYUN = [[0, 0.405, -0.003, 0.0125, 0.0125], [0, 0.442, -0.002, 0.0115, 0.0125]];
+  const SAC_KISA = [[0, 0.448, -0.013, 0.02, 0.015], [0, 0.463, -0.009, 0.0275, 0.0235], [0, 0.482, -0.004, 0.028, 0.0305], [0, 0.498, -0.003, 0.021, 0.025], [0, 0.507, -0.003, 0.008, 0.01]];
+  const SAC_UZUN = [[0, 0.392, -0.022, 0.02, 0.008], [0, 0.42, -0.018, 0.028, 0.014], [0, 0.45, -0.011, 0.0295, 0.021]].concat(SAC_KISA.slice(1).map((h) => [h[0], h[1], h[2], h[3] + 0.002, h[4] + 0.001]));
+  const ETEK = [[0, 0.135, 0, 0.056, 0.046], [0, 0.21, 0, 0.0515, 0.0415], [0, 0.248, 0, 0.0465, 0.0345], [0, 0.266, 0, 0.039, 0.0285]];
+  // Bacak ve kol: kökten uca. a: öne açılma, b: diz/dirsek bükümü, y: yana açılma
+  function bacakHalka(s, a, b) {
+    const k = [s * 0.022, 0.245 - 0.108 * Math.cos(a), 0.108 * Math.sin(a)], t = [s * 0.023, k[1] - 0.108 * Math.cos(a - b), k[2] + 0.108 * Math.sin(a - b)];
+    return { bilek: t, bacak: [[s * 0.0215, 0.245 - 0.016 * Math.cos(a), 0.016 * Math.sin(a), 0.0225, 0.0265], [k[0], k[1], k[2], 0.0165, 0.0185], [t[0], (k[1] + t[1]) / 2, (k[2] + t[2]) / 2 - 0.002, 0.0155, 0.0175], [t[0], t[1], t[2], 0.0125, 0.0135]],
+      ayak: (y) => [[t[0], y, t[2] + 0.012, 0.0125, 0.028], [t[0], y + 0.01, t[2] + 0.011, 0.0135, 0.0285], [t[0], y + 0.02, t[2] + 0.003, 0.0115, 0.0165], [t[0], y + 0.034, t[2], 0.0115, 0.0125]] };
+  }
+  function kolHalka(s, a, b, y, kisa) {
+    const o = [s * 0.047, 0.4, 0], d = [o[0] + s * (0.012 + 0.08 * Math.sin(y)), o[1] - 0.082 * Math.cos(a) * Math.cos(y), 0.082 * Math.sin(a)], e = [d[0] - s * 0.004 * b, d[1] - 0.076 * Math.cos(a + b), d[2] + 0.076 * Math.sin(a + b)];
+    const ara = (p, q, t, r) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t, r, r], r = 0.0145;
+    const ust = [[o[0] - s * 0.004, 0.408, 0, 0.012, 0.013], ara(o, d, 0.12, r + 0.001), ara(o, d, 0.6, r - 0.001)];
+    const el = [ara(d, e, 1, 0.0075), ara(d, e, 1.12, 0.0105), ara(d, e, 1.3, 0.005)];
+    if (b > 1.2) { el[1][1] = e[1] + 0.012; el[2][1] = e[1] + 0.024; } // yukarı kalkan el
+    return kisa ? { yen: ust, ten: [ara(o, d, 0.55, 0.0115), ara(o, d, 1, 0.011), ...(b > 1.2 ? [] : [ara(d, e, 0.4, 0.0105)]), ...el] } : { yen: ust.concat([ara(o, d, 1, 0.0125), ara(d, e, 0.5, 0.0115), ara(d, e, 0.95, 0.0105)]), ten: el };
+  }
+  // Duruşlar: [sol bacak a, b, sağ bacak a, b, sol kol a, b, sağ kol a, b]
+  const DURUS = [
+    [0.03, 0.04, -0.05, 0.02, 0.02, 0.2, -0.04, 0.22], [0.36, 0.08, -0.3, 0.32, -0.4, 0.25, 0.4, 0.5], [-0.3, 0.32, 0.36, 0.08, 0.4, 0.5, -0.4, 0.25],
+    [0.05, 0.05, -0.02, 0.02, 0.0, 0.2, 0.35, 1.75], [0.22, 0.06, -0.2, 0.22, -0.25, 0.25, 0.25, 0.4], [0.04, 0.04, -0.06, 0.03, 0.12, 0.45, 0.2, 0.7]
+  ];
+  const bicimler = new Map();
+  function bicim(durus, kadin, kisa, etek) {
+    const ad = [durus, kadin, kisa, etek].join();
+    if (bicimler.has(ad)) return bicimler.get(ad);
+    const q = etek ? DURUS[durus].map((v, i) => (i < 4 ? v * 0.45 : v)) : DURUS[durus], b = [bacakHalka(-1, q[0], q[1]), bacakHalka(1, q[2], q[3])], alt = Math.min(b[0].bilek[1], b[1].bilek[1]) - 0.024, k = [kolHalka(-1, q[4], q[5], 0.1, kisa), kolHalka(1, q[6], q[7], 0.1, kisa)];
+    const g = {
+      ust: orgu([GOVDE[kadin ? 'k' : 'e'], k[0].yen, k[1].yen], 6), bacak: orgu(b.map((v) => v.bacak).concat(etek ? [] : [KALCA]), 5), ayak: orgu(b.map((v) => v.ayak(v.bilek[1] - 0.024)), 5),
+      ten: orgu([BAS, BOYUN, k[0].ten, k[1].ten], 5), sac: orgu([kadin ? SAC_UZUN : SAC_KISA], 7), etek: etek ? orgu([ETEK], 8) : null, alt
+    };
+    bicimler.set(ad, g);
+    return g;
+  }
+  let hasir = null;
   function kisi(g, x, y, z, renk) {
-    const t = (k) => tohum(x, z, k), o = { doku: 'duz' }, k = new THREE.Group();
-    const alt = PANTOLON[Math.floor(t(1) * 5)], ten = TEN[Math.floor(t(2) * 3)], adim = 0.12 + t(3) * 0.22;
-    for (const s of [-1, 1]) {
-      const bacak = ag(new THREE.CylinderGeometry(0.028, 0.018, 0.25, 4, 1, true), alt, o);
-      bacak.rotation.x = s * adim;
-      k.add(koy(bacak, s * 0.026, 0.125, -s * adim * 0.12));
-      const kol = ag(new THREE.CylinderGeometry(0.017, 0.012, 0.19, 4, 1, true), renk, o);
-      kol.rotation.set(-s * adim * 1.1, 0, s * 0.12);
-      k.add(koy(kol, s * 0.07, 0.325, s * adim * 0.1));
+    const t = (k) => tohum(x, z, k), al = (l, k) => l[Math.floor(t(k) * l.length)], o = { doku: 'duz' }, k = new THREE.Group();
+    const kadin = t(7) < 0.48, etek = kadin && t(8) < 0.4, b = bicim(Math.floor(t(3) * DURUS.length), kadin, t(9) < 0.6, etek), ten = al(TEN, 2);
+    [[b.ust, renk], [b.bacak, etek ? ten : al(PANTOLON, 1)], [b.ayak, al(AYAKKABI, 10)], [b.ten, ten], [b.sac, al(SAC, 4)]].forEach(([geo, c]) => k.add(koy(ag(geo, c, o), 0, -b.alt, 0)));
+    if (etek) k.add(koy(ag(b.etek, t(11) < 0.5 ? renk : al(PANTOLON, 1), o), 0, -b.alt, 0));
+    if (t(12) < 0.14) { // hasır şapka
+      hasir = hasir || orgu([[[0, 0.483, -0.002, 0.052, 0.054], [0, 0.488, -0.002, 0.03, 0.033], [0, 0.507, -0.002, 0.027, 0.03], [0, 0.514, -0.002, 0.015, 0.017]]], 9);
+      k.add(koy(ag(hasir, '#d9c48f', o), 0, -b.alt, 0));
     }
-    const govde = govdeAgi([[0.042, 0.23], [0.046, 0.3], [0.058, 0.395], [0.016, 0.43]], 6, renk, o);
-    govde.scale.z = 0.68;
-    k.add(govde);
-    const bas = ag(new THREE.SphereGeometry(0.031, 5, 4), ten, o);
-    bas.scale.y = 1.2;
-    k.add(koy(bas, 0, 0.458, 0));
-    const sac = ag(new THREE.SphereGeometry(0.035, 6, 2, 0, Math.PI * 2, 0, Math.PI * 0.5), SAC[Math.floor(t(4) * 5)], o);
-    sac.rotation.x = -0.35;
-    k.add(koy(sac, 0, 0.464, -0.004));
-    k.scale.setScalar(0.98 + t(5) * 0.12);
+    k.scale.setScalar((kadin ? 0.95 : 1) + t(5) * 0.1);
     g.add(koy(k, x, y, z, t(6) * Math.PI * 2));
+  }
+
+  // Yakından görülen, eklemleri oynayan kişi (taksi müşterisi). Döner: grup; userData.oynat(yürüyüş evresi ya da null, el sallama evresi ya da null)
+  // b: { renk, kadin, etek, sac, ten, pantolon, yasli, sapka: 'kasket'|'hasir'|'kaptan'|'baret'|'bant'|'yazma', biyik, sakal, gozluk, onluk, canta, kaftan, kisa, atki }
+  function yolcu(b) {
+    const o = { doku: 'duz' }, g = new THREE.Group(), govde = new THREE.Group(), N = 14, ten = b.ten || TEN[0], sac = b.sac || (b.yasli ? '#d5d2cc' : SAC[0]), pant = b.pantolon || PANTOLON[0], ayk = b.ayakkabi || AYAKKABI[0];
+    const ek = (h, renk, p) => { const m = ag(orgu([h], N), renk, o); (p || govde).add(m); return m; };
+    const nokta = (x, y, z, r, renk, sx, sy, sz) => { const m = ag(new THREE.SphereGeometry(r, 10, 8), renk, o); m.scale.set(sx || 1, sy || 1, sz || 1); govde.add(koy(m, x, y, z)); return m; };
+    ek(GOVDE[b.kadin ? 'k' : 'e'], b.renk);
+    ek(BOYUN, ten); ek(BAS, ten);
+    if (!b.etek && !b.kaftan) ek(KALCA, pant);
+    // Yaka ve kemer
+    ek([[0, 0.409, 0.001, 0.025, 0.021], [0, 0.423, 0, 0.0165, 0.0165]], b.yaka || ton(b.renk, 0.12));
+    if (!b.etek && !b.kaftan) ek([[0, 0.233, 0, 0.0452, 0.0332], [0, 0.243, 0, 0.0458, 0.0338]], '#3a2b20');
+    if (!b.kadin && !b.kaftan && !b.onluk) for (let i = 0; i < 4; i++) nokta(0, 0.27 + i * 0.033, 0.0285 + (i > 1 ? 0.0035 : i * 0.0015), 0.0026, '#f0ebe0', 1, 1, 0.5);
+    // Yüz
+    for (const s of [-1, 1]) {
+      nokta(s * 0.0095, 0.467, 0.0262, 0.0042, '#f7f4ee', 1.15, 0.8, 0.5);
+      nokta(s * 0.0093, 0.467, 0.0282, 0.0023, '#33241a', 1, 1, 0.5);
+      nokta(s * 0.0097, 0.4745, 0.0268, 0.005, b.yasli ? '#b5b0a8' : sac === '#d5d2cc' ? '#b5b0a8' : sac, 1.25, 0.28, 0.4);
+      nokta(s * 0.026, 0.464, -0.001, 0.0058, ten, 0.5, 1.2, 0.8);
+    }
+    nokta(0, 0.4595, 0.0292, 0.0046, ton(ten, -0.03), 0.75, 1.25, 0.95);
+    nokta(0, 0.4475, 0.0262, 0.0056, b.kadin ? '#b0453f' : '#a8665a', 1.15, 0.3, 0.4);
+    if (b.biyik) nokta(0, 0.4522, 0.0282, 0.0075, sac, 1.25, 0.36, 0.45);
+    if (b.sakal) ek([[0, 0.41, 0.018, 0.006, 0.006], [0, 0.427, 0.012, 0.016, 0.016], [0, 0.441, 0.007, 0.0215, 0.0215], [0, 0.45, 0.002, 0.0245, 0.0245]], sac);
+    if (b.gozluk) { for (const s of [-1, 1]) { const h = ag(new THREE.TorusGeometry(0.0066, 0.001, 5, 12), '#22201e', o); govde.add(koy(h, s * 0.0098, 0.467, 0.0295)); } govde.add(koy(IZ.kutu(0.007, 0.0013, 0.0013, '#22201e', o), 0, 0.467, 0.03)); }
+    // Saç ve başlık
+    if (b.sapka === 'yazma') { ek([[0, 0.398, -0.012, 0.03, 0.022], [0, 0.43, -0.009, 0.0275, 0.0235], [0, 0.455, -0.006, 0.0305, 0.0265], [0, 0.482, -0.004, 0.0305, 0.0315], [0, 0.501, -0.004, 0.02, 0.023], [0, 0.509, -0.004, 0.006, 0.008]], b.sapkaRenk || '#e9e1cf'); } else {
+      ek(b.kadin && !b.topuz ? SAC_UZUN : SAC_KISA, sac);
+      if (b.topuz) nokta(0, 0.497, -0.03, 0.0135, sac);
+    }
+    const sr = b.sapkaRenk;
+    if (b.sapka === 'kasket') { ek([[0, 0.483, -0.002, 0.0295, 0.032], [0, 0.492, -0.002, 0.034, 0.037], [0, 0.504, -0.004, 0.024, 0.028], [0, 0.509, -0.005, 0.006, 0.008]], sr || '#5a5247'); nokta(0, 0.485, 0.034, 0.02, sr ? ton(sr, -0.08) : '#4a443b', 1.1, 0.14, 0.75); }
+    if (b.sapka === 'hasir') { ek([[0, 0.484, -0.002, 0.056, 0.059], [0, 0.488, -0.002, 0.054, 0.057]], '#d9c48f'); ek([[0, 0.486, -0.002, 0.0305, 0.034], [0, 0.509, -0.002, 0.026, 0.029], [0, 0.515, -0.002, 0.012, 0.014]], '#d9c48f'); ek([[0, 0.488, -0.002, 0.0312, 0.0346], [0, 0.495, -0.002, 0.0298, 0.0332]], b.renk); }
+    if (b.sapka === 'kaptan') { ek([[0, 0.482, -0.002, 0.0298, 0.0325], [0, 0.492, -0.002, 0.0298, 0.0325]], '#1f2a3a'); ek([[0, 0.492, -0.002, 0.036, 0.038], [0, 0.504, -0.004, 0.035, 0.037], [0, 0.51, -0.004, 0.02, 0.022]], '#f2efe6'); nokta(0, 0.483, 0.032, 0.019, '#15191f', 1.05, 0.14, 0.7); nokta(0, 0.489, 0.031, 0.004, '#d9a93b', 1, 1, 0.4); }
+    if (b.sapka === 'baret') { ek([[0, 0.482, 0, 0.034, 0.041], [0, 0.487, -0.002, 0.0315, 0.0345], [0, 0.503, -0.003, 0.026, 0.029], [0, 0.515, -0.003, 0.01, 0.012]], sr || '#f2b11d'); }
+    if (b.sapka === 'bant') ek([[0, 0.479, -0.003, 0.0292, 0.0318], [0, 0.485, -0.003, 0.0288, 0.0314]], sr || '#d9a93b');
+    if (b.etek) ek(ETEK, b.etekRenk || ton(b.renk, -0.12));
+    if (b.kaftan) ek([[0, 0.03, 0, 0.058, 0.05], [0, 0.15, 0, 0.053, 0.044], [0, 0.23, 0, 0.0485, 0.037], [0, 0.275, 0, 0.0435, 0.031]], b.renk);
+    if (b.onluk) { ek([[0, 0.14, 0.018, 0.043, 0.032], [0, 0.24, 0.012, 0.042, 0.029], [0, 0.285, 0.0095, 0.035, 0.0255], [0, 0.355, 0.0125, 0.031, 0.026]], '#f3efe6'); }
+    if (b.atki) { ek([[0, 0.408, 0, 0.026, 0.024], [0, 0.418, 0, 0.0275, 0.0255], [0, 0.428, 0, 0.02, 0.02]], b.atki); }
+    if (b.canta) { const c = IZ.kutu(0.05, 0.042, 0.018, b.canta, o); govde.add(koy(c, -0.066, 0.2, 0.004, Math.PI / 2)); govde.add(uzuv([-0.064, 0.24, 0.004], [0.028, 0.413, 0.012], 0.0022, 0.0022, b.canta, o)); }
+    IZ.birlestir(govde);
+    g.add(govde);
+    // Uzuvlar: kök ve eklem ayrı döner
+    const bogum = (kok, x, y, parcalar) => { const p = new THREE.Group(); parcalar.forEach(([h, renk]) => ek(h, renk, p)); IZ.birlestir(p); kok.add(koy(p, x, y, 0)); return p; };
+    const kollar = [], bacaklar = [], kisa = b.kisa !== false && !b.kaftan;
+    for (const s of [-1, 1]) {
+      const ust = bogum(g, s * 0.048, 0.398, [[[[0, -0.09, 0, 0.0115, 0.0115], [0, -0.05, 0, 0.0125, 0.013], [0, -0.03, 0, 0.0128, 0.0135]], kisa ? ten : b.renk], [[[0, -0.052, 0, 0.0155, 0.0165], [0, -0.015, 0, 0.016, 0.0175], [-s * 0.002, 0.008, 0, 0.0135, 0.0155], [-s * 0.005, 0.0155, 0, 0.007, 0.009]], b.renk]]);
+      const on = bogum(ust, 0, -0.086, [[[[0, -0.078, 0, 0.0075, 0.0085], [0, -0.03, 0, 0.0108, 0.0112], [0, 0.002, 0, 0.0112, 0.0114], [0, 0.009, 0, 0.007, 0.007]], kisa ? ten : b.renk], [[[0, -0.107, 0.002, 0.0035, 0.007], [0, -0.095, 0.002, 0.0055, 0.0105], [0, -0.082, 0.001, 0.006, 0.0105], [0, -0.073, 0, 0.0065, 0.008]], ten], [[[0, -0.093, 0.013, 0.003, 0.003], [0, -0.08, 0.009, 0.0036, 0.004]], ten]]);
+      ust.rotation.z = s * 0.1;
+      kollar.push({ s, ust, on });
+      const but = bogum(g, s * 0.022, 0.245, [[[[0, -0.112, 0, 0.0165, 0.018], [0, -0.05, 0, 0.0212, 0.0235], [0, -0.012, 0, 0.0225, 0.0265]], b.etek || b.kaftan ? ten : pant]]);
+      const baldir = bogum(but, 0, -0.108, [[[[0, -0.112, 0, b.etek ? 0.0095 : 0.0135, b.etek ? 0.0105 : 0.0155], [0, -0.045, -0.003, 0.0155, 0.0175], [0, 0.004, 0, 0.0162, 0.0178]], b.etek || b.kaftan ? ten : pant], [[[0, -0.137, 0.013, 0.0125, 0.0295], [0, -0.132, 0.013, 0.0132, 0.03]], '#1c1a18'], [[[0, -0.132, 0.012, 0.0125, 0.0288], [0, -0.123, 0.01, 0.0128, 0.0265], [0, -0.113, 0.002, 0.0112, 0.015], [0, -0.105, 0, 0.0105, 0.0115]], ayk]]);
+      bacaklar.push({ s, but, baldir });
+    }
+    g.userData.oynat = (yuru, salla) => {
+      const a = yuru === null ? 0 : Math.sin(yuru);
+      bacaklar.forEach((v) => { const f = v.s * a; v.but.rotation.x = -f * (b.kaftan ? 0.16 : b.etek ? 0.26 : 0.55); v.baldir.rotation.x = yuru === null ? 0 : Math.max(0, Math.cos(yuru) * v.s) * (b.kaftan ? 0.2 : b.etek ? 0.6 : 0.85); });
+      kollar.forEach((v) => { v.ust.rotation.x = v.s * a * 0.5; v.ust.rotation.z = v.s * 0.1; v.on.rotation.set(-0.22, 0, 0); });
+      if (salla !== null) { const v = kollar[1]; v.ust.rotation.set(0, 0, 2.35); v.on.rotation.set(0, 0, 0.35 + Math.sin(salla) * 0.42); }
+      govde.position.y = yuru === null ? 0 : Math.abs(Math.cos(yuru)) * 0.006;
+    };
+    g.userData.oynat(null, null);
+    return g;
   }
 
   function cicekTarhi(g, x, y, z, w, d, renkler) {
@@ -528,5 +646,5 @@
     return u;
   }
 
-  IZ.parca = { sutunHalkasi, evcik, uzuv, lamba, guvercin, selvi, semsiye, kisi, palmiye, cicekTarhi, bank, kemer, alinlik, agac, cam, bayrak, yarimHalka, golgesiz, tonoz, flamingo, araba, zurafa, fil, ucakModeli };
+  IZ.parca = { sutunHalkasi, evcik, uzuv, lamba, guvercin, selvi, semsiye, kisi, yolcu, palmiye, cicekTarhi, bank, kemer, alinlik, agac, cam, bayrak, yarimHalka, golgesiz, tonoz, flamingo, araba, zurafa, fil, ucakModeli };
 })();
