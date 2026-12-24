@@ -1,5 +1,5 @@
 // Atatürk Anıtı'nın yoğrulan yüzeylerini js/anit-ag.js dosyasına yazar; sayfa her açılışta yeniden hesaplamaz.
-// Anıtın biçimi (js/yapilar-merkez.js, ataturkAniti) değişince yeniden çalıştırın:
+// Anıtın biçimi (js/yapilar-merkez.js, ataturkAniti) ya da Zübeyde Hanım heykeli (js/yapilar-alsancak.js) değişince yeniden çalıştırın:
 //   node araclar/anit_pisir.js <puppeteer-core klasörü> [adres]
 const fs = require('fs'), yol = require('path');
 const pup = require(process.argv[2] || 'puppeteer-core'), adres = process.argv[3] || 'http://localhost:8765/index.html';
@@ -12,14 +12,14 @@ const pup = require(process.argv[2] || 'puppeteer-core'), adres = process.argv[3
     await s.evaluateOnNewDocument(() => { window.IZ = { anitKaydi: [] }; });
     await s.goto(adres, { waitUntil: 'domcontentloaded' });
     await s.waitForFunction("document.body.classList.contains('hazir')", { timeout: 40000 });
-    const l = await s.evaluate(() => IZ.anitKaydi.map((g) => ({ k: Array.from(g.attributes.position.array), n: Array.from(g.attributes.normal.array), c: Array.from(g.attributes.color.array), d: Array.from(g.index.array) })));
+    const l = await s.evaluate(() => IZ.anitKaydi.map((g) => ({ yuva: g.userData.yuva, k: Array.from(g.attributes.position.array), n: Array.from(g.attributes.normal.array), c: Array.from(g.attributes.color.array), d: Array.from(g.index.array) })));
     if (!l.length) throw new Error('anıt ağı yakalanamadı');
     // Hepsi tek ikili öbek: konum Int16 (ağ başına ölçekli), normal Int8, renk Uint8, dizin Uint16
     const parca = [], bas = []; let boy = 0;
     const ekle = (a) => { const t = Buffer.from(a.buffer, a.byteOffset, a.byteLength), dolgu = (4 - (t.length % 4)) % 4; parca.push(t, Buffer.alloc(dolgu)); const o = boy; boy += t.length + dolgu; return o; };
     for (const q of l) {
       const en = q.k.reduce((x, v) => Math.max(x, Math.abs(v)), 1e-6);
-      bas.push([q.k.length, q.d.length, +en.toFixed(6), ekle(Int16Array.from(q.k, (v) => Math.round((v / en) * 32767))), ekle(Int8Array.from(q.n, (v) => Math.round(v * 127))), ekle(Uint8Array.from(q.c, (v) => Math.round(Math.sqrt(Math.min(1, Math.max(0, v))) * 255))), ekle(Uint16Array.from(q.d))]);
+      bas[q.yuva] = [q.k.length, q.d.length, +en.toFixed(6), ekle(Int16Array.from(q.k, (v) => Math.round((v / en) * 32767))), ekle(Int8Array.from(q.n, (v) => Math.round(v * 127))), ekle(Uint8Array.from(q.c, (v) => Math.round(Math.sqrt(Math.min(1, Math.max(0, v))) * 255))), ekle(Uint16Array.from(q.d))];
     }
     fs.writeFileSync(yol.join(__dirname, '..', 'js', 'anit-ag.js'), `// Atatürk Anıtı'nın hazır yüzeyleri. araclar/anit_pisir.js üretir; elle düzenlemeyin.
 window.IZ = window.IZ || {};

@@ -1617,7 +1617,7 @@
       // Yüzeyi örer. h: ızgara aralığı, kutu: [x0, y0, z0, x1, y1, z1]; kutu dışında kalan yüzey açık bırakılır; adet: hedef üçgen sayısı
       ag(h, kutu, ton, adet) {
         // Yoğrulmuş hâli js/anit-ag.js'te hazırsa oradan alınır (araclar/anit_pisir.js üretir); yoksa burada hesaplanır
-        const hazirAg = IZ.ANIT_AG && IZ.ANIT_AG.al(agSira++);
+        const yuva = T.yuva !== undefined ? T.yuva++ : agSira++, hazirAg = IZ.ANIT_AG && IZ.ANIT_AG.al(yuva);
         if (hazirAg) return tuncAg(hazirAg.konum, hazirAg.normal, hazirAg.renk, hazirAg.dizin);
         const nx = Math.ceil((kutu[3] - kutu[0]) / h) + 1, ny = Math.ceil((kutu[4] - kutu[1]) / h) + 1, nz = Math.ceil((kutu[5] - kutu[2]) / h) + 1, nn = nx * ny;
         const F = new Float32Array(nn * nz).fill(9);
@@ -1686,12 +1686,31 @@
           }
         }
         const m = tuncAg(K, N, R, seyrelt(K, N, D, adet));
-        if (IZ.anitKaydi) IZ.anitKaydi.push(m.geometry);
+        if (IZ.anitKaydi) { m.geometry.userData.yuva = yuva; IZ.anitKaydi.push(m.geometry); }
         return m;
       }
     };
     return T;
   }
+
+  // Başka dosyalardaki heykeller de aynı yolla yoğrulur; yuva: hazır ağdaki sabit sıra (Atatürk Anıtı 0'dan başlar)
+  IZ.heykel = (yuva) => { const H = heykel(); H.yuva = yuva; return H; };
+  IZ.heykelTunc = (m, renk) => tunc(m, renk);
+  // Grubun bütün tunç parçalarını tek ağda toplar (tek çizim)
+  IZ.birlestirTunc = (g) => {
+    const K = [], N = [], R = [], D = [], v = new THREE.Vector3(), don = new THREE.Matrix3(), ters = new THREE.Matrix4();
+    g.updateMatrixWorld(true);
+    ters.copy(g.matrixWorld).invert();
+    g.traverse((m) => {
+      if (!m.isMesh) return;
+      const { position: p, normal: n, color: c } = m.geometry.attributes, y = new THREE.Matrix4().multiplyMatrices(ters, m.matrixWorld), bas = K.length / 3;
+      don.getNormalMatrix(y);
+      for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(y); K.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(don).normalize(); N.push(v.x, v.y, v.z); R.push(c.getX(i), c.getY(i), c.getZ(i)); }
+      for (let i = 0; i < m.geometry.index.count; i++) D.push(bas + m.geometry.index.getX(i));
+    });
+    g.clear();
+    g.add(tuncAg(K, N, R, D));
+  };
 
   // Düz bölgelerdeki köşeleri komşusuna çekerek üçgen sayısını hedefe indirir; kıvrımlı yerler sık kalır.
   // Köşeler yer değiştirmez, bu yüzden normal ve renk bozulmaz.

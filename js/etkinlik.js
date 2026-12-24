@@ -997,6 +997,18 @@
     const b = $('bultenDugme');
     if (b) { b.parentElement.hidden = false; b.addEventListener('click', () => ac('bulten')); }
   }
+  // İzmirlilik: haritaya serpiştirilmiş şehir alışkanlıkları (js/izmirli.js) tek listede
+  function izmirlilik(kap) {
+    kap.append(el('p', '', 'Gevrek, çiğdem, imbat ve iki lakap: bir İzmirliyi İzmirli yapan şeyler. Hepsi haritada da var.'));
+    const l = kap.appendChild(el('ul', 'izmirlilik'));
+    S.izmirli.ogeler.forEach((o) => {
+      const li = l.appendChild(el('li')), gece = !S.izmirli.gorunur(o);
+      li.append(el('h3', '', o.ad), el('p', 'izmirliSoz', o.soz[0]), el('p', '', o.bilgi));
+      if (o.ek) li.append(el('p', 'izmirliEk', o.ek));
+      if (gece) li.append(el('p', 'izmirliEk', 'Haritada yalnız gece görünür.')); else li.append(dugme('Haritada göster', 'genis', () => { kapa(); S.izmirli.goster(o); }));
+    });
+  }
+  if (S.izmirli) bolumEkle({ id: 'izmirlilik', ad: 'İzmirlilik', ciz: izmirlilik }, 'bu-hafta');
   bolumEkle({ id: 'takvim', ad: 'Takvim', ciz: takvim });
   bolumEkle({ id: 'kartpostal', ad: 'Kartpostal', ciz: kartpostal });
   IZ.kesfet = { ac, kapa, bolumEkle, el, dugme, duyur, olay, oku, yaz, haritadaGoster, yerKaresi, martiCiz, gemiCiz, siluetCiz, kuleCiz, yaziKutusu, kopyala, indir, resimPaylas, dosyaPaylasilir, tuvalBlob, BASLIK_YAZI, GOVDE_YAZI, SITE };

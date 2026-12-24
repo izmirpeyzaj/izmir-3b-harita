@@ -9,6 +9,14 @@ body:is(.oyun, .ucus, .taksi, .gunluk, .yurek) :is(#kesfet, .kesfetDonus) { disp
 .sekmeler button:hover { color: var(--yazi); }
 .sekmeler [aria-selected="true"] { font-weight: 600; color: var(--yazi); border-bottom-color: var(--kiremit); }
 .sekmeler button:focus-visible { outline-offset: -4px; }
+.izmirlilik { margin: 6px 0 0; padding: 0; list-style: none; }
+.izmirlilik li { padding: 16px 0 18px; border-top: 1px solid var(--kenar); }
+.izmirlilik h3 { margin: 0; font: 700 18px/1.25 var(--baslik); }
+.izmirlilik p { margin: 7px 0 0; }
+.izmirlilik .izmirliEk { font-size: 13.5px; color: var(--soluk); }
+.izmirlilik button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 12px; padding: 0 16px; border: 1px solid var(--kenar); border-radius: 4px; }
+.izmirlilik button:hover { background: var(--panel2); }
+body:has(.izmirliBalon:not([hidden])) .yDavet { display: none; }
 .yurekDugme { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 12px; width: 100%; min-height: 56px; margin-bottom: 8px; padding: 9px 14px; text-align: left; color: #f8f3e8; background: #a8412a; border-radius: 4px; }
 .yurekDugme[hidden] { display: none; }
 .yurekDugme:hover { background: #8f3521; }

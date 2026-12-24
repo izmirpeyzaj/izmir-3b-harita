@@ -207,10 +207,10 @@ IZ.YERLER = [
   },
   {
     id: 'zubeyde-hanim', ad: 'Zübeyde Hanım Anıt Mezarı', kategori: 'anit', semt: 'Karşıyaka', yil: '1940',
-    aciklama: 'Atatürk\'ün annesi Zübeyde Hanım 14 Ocak 1923\'te Karşıyaka\'da öldü ve önce Ferik Osman Paşa Camii\'nin avlusuna defnedildi. 1938\'de Belediye Başkanı Behçet Uz\'un hazırlattığı gösterişli projeyi Atatürk fazla süslü bularak reddetti; yalnızca bir taş, kısa bir yazıt ve mezarın çevresinde bir çocuk parkı istedi. Doğal kaya bloklu anıt mezar, bu isteğe uygun olarak bugünkü biçimini 1940\'ta aldı. Küçük Yamanlar Dağı\'ndan getirilen yaklaşık 10 tonluk pembe kaya üzerinde Zübeyde Hanım\'ın kabartma portresi ve 1923 tarihli yazıt yer alır. Her yıl 14 Ocak\'ta ve Anneler Günü\'nde burada anma törenleri yapılır. Anıt, Zübeyde Hanım Parkı içindedir; Karşıyaka İskelesi\'nden çarşı içinden yürüyerek ulaşılabilir.',
+    aciklama: 'Atatürk\'ün annesi Zübeyde Hanım 14 Ocak 1923\'te Karşıyaka\'da öldü ve önce Ferik Osman Paşa Camii\'nin avlusuna defnedildi. 1938\'de Belediye Başkanı Behçet Uz\'un hazırlattığı gösterişli projeyi Atatürk fazla süslü bularak reddetti; yalnızca bir taş, kısa bir yazıt ve mezarın çevresinde bir çocuk parkı istedi. Doğal kaya bloklu anıt mezar, bu isteğe uygun olarak bugünkü biçimini 1940\'ta aldı. Küçük Yamanlar Dağı\'ndan getirilen yaklaşık 10 tonluk pembe kaya üzerinde Zübeyde Hanım\'ın kabartma portresi ve 1923 tarihli yazıt yer alır. Her yıl 14 Ocak\'ta ve Anneler Günü\'nde burada anma törenleri yapılır. Haritada mezarın yanında duran oturan heykel, onu anmak için bizim eklediğimiz temsilî bir çizimdir. Anıt, Zübeyde Hanım Parkı içindedir; Karşıyaka İskelesi\'nden çarşı içinden yürüyerek ulaşılabilir.',
     web: 'https://tr.wikipedia.org/wiki/Zübeyde_Hanım_Anıt_Mezarı', webTur: 'vikipedi',
     ilgi: ['tarih'],
-    konum: [30, 115], donus: Math.PI, boy: 6, alan: 6
+    konum: [30, 115], donus: Math.PI, boy: 6, onden: [0.3, 0.6, -1], uzaklik: 20, alan: 6
   },
   {
     id: 'bostanli', ad: 'Bostanlı Gün Batımı Terası', kategori: 'modern', semt: 'Bostanlı', yil: '2016',

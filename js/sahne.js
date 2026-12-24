@@ -455,6 +455,7 @@
   function acikYon(y, hedef, yon, uzaklik) {
     if (y.veri.bakis) return new THREE.Vector3(...y.veri.bakis).normalize(); // yalnız önden görülen anıt (js/gurur.js)
     if (y.veri.id === 'folkart') yon.set(-0.35, 0.45, 0.82).normalize(); // ikiz kuleler yan yana görünsün
+    if (y.veri.onden) return new THREE.Vector3(...y.veri.onden).applyQuaternion(y.grup.quaternion).normalize(); // modelin kendi önünden
     if (yon.y < 0.45) { yon.y = 0.45; yon.normalize(); }
     const isinY = new THREE.Ray(), carpan = new THREE.Vector3();
     const olcu = yerKutulari.find((k) => k.y === y).kutu.getSize(new THREE.Vector3());
