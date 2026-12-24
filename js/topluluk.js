@@ -1,0 +1,304 @@
+// Topluluk: ana ekranın üstünde Son hatıralar, Bülten ve üyelik düğmeleri ile sohbetin son beş satırı. Sohbet aynı kutuda açılır.
+// Sunucusu hatira/ klasöründedir. Sunucusu olmayan kopyalarda (file://, GitHub Pages) hiçbiri eklenmez.
+(function () {
+  'use strict';
+  const IZ = window.IZ, S = IZ && IZ.sahne, K = IZ && IZ.kesfet;
+  if (!S || !K) return;
+  IZ.AYAR = IZ.AYAR || {};
+  const adres = IZ.AYAR.hatira !== undefined ? IZ.AYAR.hatira : location.hostname === 'izmir.cloud' ? '/hatira-api' : '';
+  if (!adres) return;
+  const { el, dugme, oku, yaz } = K, EN = document.documentElement.lang === 'en', EN_COK = 300, KUCUK = 'izmir-sohbet-kucuk';
+  const adi = {};
+  S.yerler.forEach((y) => { adi[y.veri.id] = y.veri.ad; });
+
+  async function iste(yol, veri) {
+    let y, n;
+    try {
+      y = await fetch(adres + yol, veri ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(veri) } : { cache: 'no-store' });
+      n = await y.json();
+    } catch (e) { throw new Error('Şu an ulaşılamıyor. Biraz sonra yeniden deneyin.'); }
+    if (!y.ok) { if (y.status === 401 && ben) { ben = null; uyeYaz(); } throw new Error(n.hata || 'Şu an ulaşılamıyor. Biraz sonra yeniden deneyin.'); }
+    return n;
+  }
+
+  // ---------- Üyelik ----------
+  let ben = null, hatiralar = [], sonraki = null;
+  const pencere = el('dialog'), uyeDugme = dugme('Üye ol', '', () => uyelikAc());
+  pencere.id = 'uyelik';
+  pencere.setAttribute('aria-labelledby', 'uyelikBaslik');
+  pencere.addEventListener('keydown', (e) => e.stopPropagation());
+  pencere.addEventListener('click', (e) => { if (e.target === pencere) pencere.close(); });
+  pencere.addEventListener('close', () => { sonraki = null; });
+  document.body.append(pencere);
+  function uyeYaz() {
+    uyeDugme.querySelector('span').textContent = ben ? ben.ad : 'Üye ol';
+    uyeDugme.classList.toggle('ceviriYok', !!ben);
+    uyeDugme.title = ben ? 'Üyeliğiniz' : 'Üye olun ya da giriş yapın';
+    yazmaYeri();
+  }
+  async function benAl() { const n = await iste('/uye/ben'); ben = n.uye; hatiralar = n.hatiralar || []; uyeYaz(); }
+  function sayfa(baslik, ...ic) {
+    const h = el('h2', '', baslik), kapat = el('button', 'uyelikKapat', '×');
+    h.id = 'uyelikBaslik';
+    kapat.type = 'button'; kapat.setAttribute('aria-label', 'Kapat'); kapat.addEventListener('click', () => pencere.close());
+    pencere.replaceChildren(kapat, h, ...ic);
+    if (!pencere.open) pencere.showModal();
+  }
+  let no = 0;
+  function alan(yazi, ozellik) {
+    const e = el('label', 'alanAdi', yazi), a = Object.assign(el('input', 'alan'), ozellik);
+    a.id = e.htmlFor = 'uyelik' + ++no;
+    return [e, a];
+  }
+  function tik(yazi) { const l = el('label', 'riza'), k = el('input'); k.type = 'checkbox'; l.append(k, el('span', '', yazi)); return [l, k]; }
+  function form(parcalar, dugmeYazi, islem, ekDugme) {
+    const f = el('form'), hata = el('p', 'formHata'), is = el('div', 'kesfetIs'), git = el('button', 'ana', dugmeYazi);
+    f.noValidate = true; git.type = 'submit'; hata.setAttribute('role', 'alert');
+    is.append(git); if (ekDugme) is.append(ekDugme);
+    f.append(...parcalar, hata, is);
+    f.addEventListener('submit', async (e) => { e.preventDefault(); if (git.disabled) return; hata.textContent = ''; git.disabled = true; try { await islem(); } catch (h) { hata.textContent = h.message; } git.disabled = false; });
+    return f;
+  }
+  function metinBagi() { const p = el('p', 'kesfetKaynak'), a = el('a', '', 'Aydınlatma metni'); a.href = 'gizlilik.html'; a.target = '_blank'; a.rel = 'noopener'; p.append(a); return p; }
+  function uyelikAc(neden) {
+    if (ben) return hesap();
+    const [e, posta] = alan('E-posta adresiniz', { type: 'email', autocomplete: 'email', maxLength: 254 }), tuzak = el('input');
+    tuzak.name = 'website'; tuzak.tabIndex = -1; tuzak.autocomplete = 'off'; tuzak.hidden = true;
+    posta.value = uyelikAc.posta || '';
+    sayfa('Üye olun ya da giriş yapın', el('p', '', neden || 'Şifre yok. E-postanıza altı haneli bir kod göndeririz, onu yazınca içeridesiniz.'), form([e, posta, tuzak], 'Kod gönder', async () => {
+      uyelikAc.posta = posta.value.trim();
+      await iste('/uye/kod', { posta: uyelikAc.posta, tuzak: tuzak.value });
+      kodSor();
+    }), metinBagi());
+    posta.focus();
+  }
+  async function girildi(yeni) {
+    await benAl();
+    K.olay(yeni ? 'uye-oldu' : 'giris');
+    const git = sonraki;
+    pencere.close();
+    if (git) git(); else sohbetAc();
+  }
+  function kodSor() {
+    const [e, kod] = alan('Altı haneli kod', { type: 'text', inputMode: 'numeric', autocomplete: 'one-time-code', maxLength: 7 }), p = el('p', '', ''), posta = uyelikAc.posta;
+    kod.classList.add('kodAlani');
+    p.append(el('b', 'ceviriYok', posta), el('span', '', ' adresine bir kod gönderdik. Birkaç dakikada gelmezse istenmeyen klasörüne bakın.'));
+    sayfa('Kodunuz e-postanızda', p, form([e, kod], 'Devam et', async () => {
+      const n = await iste('/uye/gir', { posta, kod: kod.value });
+      if (n.yeni) adSor(posta, kod.value); else await girildi();
+    }, dugme('Başka adres ya da yeni kod', '', () => uyelikAc())));
+    kod.focus();
+  }
+  function adSor(posta, kod) {
+    const [e, ad] = alan('Görünecek adınız', { type: 'text', autocomplete: 'nickname', maxLength: 20 }), kural = el('p', 'kesfetKaynak', 'Hatıralarınızda ve sohbette bu ad görünür. Soyadınızı yazmanız gerekmez.');
+    const [r1, k1] = tik('Adımın, sohbet iletilerimin ve yayımlanan hatıralarımın bu sitede herkese açık görünmesine ve bilgilerimin aydınlatma metninde yazan sunucularda saklanmasına açık rıza veriyorum.');
+    const [r2, k2] = tik('18 yaşından büyüğüm. Küfür, hakaret, reklam ve kişisel bilgi yazmayacağım; yazarsam engellenebileceğimi biliyorum.');
+    const [r3, k3] = tik('Haftalık İzmir bültenini de istiyorum (isteğe bağlı).');
+    sayfa('Aramıza hoş geldiniz', form([e, ad, kural, r1, r2, r3], 'Üyeliğimi tamamla', async () => {
+      await iste('/uye/gir', { posta, kod, ad: ad.value, onay: k1.checked && k2.checked, bulten: k3.checked });
+      await girildi(true);
+    }), metinBagi());
+    ad.focus();
+  }
+  function hesap() {
+    const is = el('div', 'kesfetIs'), hata = el('p', 'formHata'), ic = [];
+    if (ben.engel) ic.push(el('p', 'kesfetBilgi', ben.engel));
+    ic.push(el('p', '', 'Sohbete yazabilir, haritadaki yerlere hatıra bırakabilirsiniz.'));
+    if (ben.yonetici) { const a = el('a', 'uyelikPanel', 'Yönetim panelini aç'); a.href = adres + '/yonetim'; a.target = '_blank'; a.rel = 'noopener'; ic.push(a); }
+    is.append(dugme('Çıkış yap', '', async (b) => { b.disabled = true; try { await iste('/uye/cik', { tamam: true }); ben = null; hatiralar = []; uyeYaz(); pencere.close(); } catch (h) { hata.textContent = h.message; b.disabled = false; } }),
+      dugme('Üyeliğimi sil', '', async (b) => {
+        if (!window.confirm('Üyeliğiniz, sohbet iletileriniz ve bütün hatıralarınız silinsin mi? Geri alınamaz.')) return;
+        b.disabled = true;
+        try { await iste('/uye/sil', { tamam: true }); ben = null; hatiralar = []; uyeYaz(); pencere.close(); } catch (h) { hata.textContent = h.message; b.disabled = false; }
+      }));
+    hata.setAttribute('role', 'alert');
+    sayfa(ben.ad, ...ic, hata, is);
+    pencere.querySelector('h2').classList.add('ceviriYok');
+  }
+  function gerek(islem, neden) { if (ben) return islem(); uyelikAc(neden); sonraki = islem; }
+
+  // ---------- Kutu ----------
+  const kutu = el('section', 'panel'), ust = el('div', 'tMenu'), bas = el('div', 'tBas'), onizleme = el('button', 'tOnizleme ceviriYok'), sohbet = el('div', 'tSohbet'), liste = el('ol', 'tListe ceviriYok'), alt = el('div', 'tAlt');
+  kutu.id = 'topluluk';
+  kutu.setAttribute('aria-label', 'Topluluk');
+  const hatiraDugme = dugme('Son hatıralar', 'defter', () => { kucult(); K.ac('hatiralar'); }, 'tHatira');
+  ust.append(hatiraDugme);
+  if (IZ.AYAR.bulten && IZ.AYAR.bulten.acik && IZ.AYAR.bulten.adres) ust.append(dugme('Bülten', '', () => { kucult(); K.ac('bulten'); }));
+  ust.append(uyeDugme);
+  const kisi = el('small', 'tKisi'), okunmamis = el('i', 'tYeni'), katla = dugme('Gizle', '', () => { if (kutu.classList.contains('acik')) kucult(); else katlaYaz(!kutu.classList.contains('kapali'), true); }, 'tKatla');
+  const baslik = dugme('Sohbet', '', () => sohbetAc(), 'tBaslik');
+  okunmamis.hidden = true;
+  baslik.append(okunmamis);
+  bas.append(baslik, kisi, katla);
+  onizleme.type = 'button';
+  onizleme.addEventListener('click', () => sohbetAc());
+  liste.setAttribute('role', 'log'); liste.setAttribute('aria-label', 'Sohbet'); liste.tabIndex = 0;
+  sohbet.append(liste, alt);
+  sohbet.hidden = true;
+  kutu.append(ust, bas, onizleme, sohbet);
+  kutu.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (kutu.classList.contains('acik')) { kucult(); baslik.focus({ preventScroll: true }); } } else e.stopPropagation(); }); // yazarken harita kıpırdamasın
+  document.body.append(kutu);
+
+  let iletiler = [], acik = true, hazir = false, yeniSayisi = 0;
+  function katlaYaz(kapali, kaydet) {
+    kutu.classList.toggle('kapali', kapali);
+    katla.querySelector('span').textContent = kapali ? 'Göster' : 'Gizle';
+    if (kaydet) yaz('localStorage', KUCUK, kapali ? '1' : '0');
+    if (!kapali) sayacYaz(0);
+  }
+  function sayacYaz(n) { yeniSayisi = n; okunmamis.hidden = !n; okunmamis.textContent = n > 99 ? '99+' : n; }
+  function onizlemeCiz() {
+    const son = iletiler.slice(-5);
+    onizleme.replaceChildren(...(son.length ? son.map((m) => { const s = el('span', 'tSatir'); s.append(el('b', '', m.ad), ' ' + m.metin.replace(/\n/g, ' ')); return s; })
+      : [el('span', 'tBos', !hazir ? (EN ? 'Loading the chat…' : 'Sohbet geliyor…') : EN ? 'The chat is brand new. Be the first to say hello.' : 'Sohbet yeni açıldı. İlk selamı siz verin.')]), el('span', 'tKatil', EN ? 'Join the chat' : 'Sohbete katıl'));
+  }
+  const saat = (t) => { const d = new Date(t), bugun = new Date().toDateString() === d.toDateString(); return d.toLocaleString(EN ? 'en-GB' : 'tr-TR', bugun ? { hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
+  const YAZI = EN ? { sil: 'Delete', bildir: 'Report', engelle: 'Block for a day', bildirildi: 'Reported, thank you', soru: 'Delete this message?', engelSoru: ' will not be able to write for a day. Continue?', y: 'Moderator', islem: 'Message options' }
+    : { sil: 'Sil', bildir: 'Bildir', engelle: '1 gün engelle', bildirildi: 'Bildirildi, teşekkürler', soru: 'Bu ileti silinsin mi?', engelSoru: ' bir gün yazamayacak. Engellensin mi?', y: 'Yönetici', islem: 'İleti seçenekleri' };
+  function iletiSatiri(m) {
+    const li = el('li'), u = el('div', 'tKim'), isler = el('div', 'tIs'), secenek = el('button', 'tSecenek', '⋯'), benimki = ben && ben.ad === m.ad;
+    li.dataset.id = m.id;
+    li.classList.toggle('benim', !!benimki);
+    u.append(el('b', '', m.ad));
+    if (m.y) u.append(el('em', '', YAZI.y));
+    u.append(el('small', '', saat(m.zaman)), secenek);
+    secenek.type = 'button'; secenek.setAttribute('aria-label', YAZI.islem); secenek.setAttribute('aria-expanded', 'false');
+    isler.hidden = true;
+    secenek.addEventListener('click', () => { isler.hidden = !isler.hidden; secenek.setAttribute('aria-expanded', String(!isler.hidden)); });
+    const is = (yazi, islem) => isler.append(dugme(yazi, '', async (b) => { b.disabled = true; try { await islem(b); } catch (h) { iletiYaz(h.message); b.disabled = false; } }));
+    if (benimki) is(YAZI.sil, async (b) => { if (window.confirm(YAZI.soru)) await iste('/sohbet/sil', { id: m.id }); else b.disabled = false; });
+    else {
+      is(YAZI.bildir, (b) => { b.disabled = false; return gerek(async () => { await iste('/sohbet/bildir', { id: m.id }); b.disabled = true; b.querySelector('span').textContent = YAZI.bildirildi; }); });
+      if (ben && ben.yonetici) {
+        is(YAZI.sil, () => iste('/yonetim/mesaj', { id: m.id, is: 'sil' }));
+        if (!m.y) is(YAZI.engelle, async (b) => { if (window.confirm(m.ad + YAZI.engelSoru)) { await iste('/yonetim/uye', { mesaj: m.id, is: 'engelle', sure: 'gun', neden: m.metin.slice(0, 80) }); await iste('/yonetim/mesaj', { id: m.id, is: 'sil' }); } else b.disabled = false; });
+      }
+    }
+    li.append(u, el('p', '', m.metin));
+    if (m.yer && adi[m.yer]) li.append(dugme(adi[m.yer], 'genis', () => { if (window.innerWidth <= 720) kucult(); S.sec(m.yer); }, 'tYer'));
+    li.append(isler);
+    return li;
+  }
+  const dipte = () => liste.scrollHeight - liste.scrollTop - liste.clientHeight < 60;
+  function listeCiz() { liste.replaceChildren(...iletiler.map(iletiSatiri)); if (!iletiler.length) liste.append(el('li', 'tBos', EN ? 'No messages yet. Say hello to İzmir!' : 'Henüz ileti yok. İzmir\'e bir selam verin!')); liste.scrollTop = liste.scrollHeight; }
+  function ekle(m) {
+    if (iletiler.some((x) => x.id === m.id)) return;
+    const altta = dipte(), sirali = !iletiler.length || m.id > iletiler[iletiler.length - 1].id;
+    iletiler.push(m);
+    if (!sirali) iletiler.sort((a, b) => a.id - b.id);
+    if (iletiler.length > 120) iletiler = iletiler.slice(-100);
+    if (kutu.classList.contains('acik')) {
+      if (!sirali || iletiler.length === 1 || liste.children.length > 130) listeCiz(); else liste.append(iletiSatiri(m));
+      if (altta || (ben && m.ad === ben.ad)) liste.scrollTop = liste.scrollHeight;
+    } else if (kutu.classList.contains('kapali')) sayacYaz(yeniSayisi + 1);
+    onizlemeCiz();
+    if (!kutu.classList.contains('acik') && sirali) { const s = onizleme.querySelectorAll('.tSatir'); if (s.length) s[s.length - 1].classList.add('geldi'); }
+  }
+  function sil(idler) {
+    iletiler = iletiler.filter((m) => !idler.includes(m.id));
+    idler.forEach((id) => { const li = liste.querySelector('li[data-id="' + id + '"]'); if (li) li.remove(); });
+    onizlemeCiz();
+  }
+
+  // ---------- Yazma ----------
+  const yazi = el('input', 'alan'), gonder = el('button', 'ana', 'Gönder'), yazForm = el('form', 'tYaz'), uyari = el('p', 'formHata'), yerSec = dugme('', 'genis', () => { yerli = !yerli; yerCiz(); }, 'tYerEkle');
+  let yerli = false;
+  yazi.type = 'text'; yazi.maxLength = EN_COK; yazi.placeholder = 'Bir şeyler yazın…'; yazi.autocomplete = 'off'; yazi.enterKeyHint = 'send'; yazi.setAttribute('aria-label', 'İletiniz');
+  gonder.type = 'submit'; uyari.setAttribute('role', 'alert');
+  yazForm.append(yazi, gonder);
+  const iletiYaz = (t) => { uyari.textContent = t; };
+  const seciliYer = () => { const v = S.secili(); return v && adi[v.id] ? v : null; };
+  function yerCiz() {
+    const v = seciliYer();
+    yerSec.hidden = !v || !ben;
+    if (!v) { yerli = false; return; }
+    yerSec.classList.toggle('ceviriYok', true);
+    yerSec.setAttribute('aria-pressed', String(yerli));
+    yerSec.querySelector('span').textContent = (yerli ? '✓ ' : '+ ') + v.ad;
+    yerSec.title = 'İletinize bu yeri ekler';
+  }
+  function yazmaYeri() {
+    alt.replaceChildren();
+    if (!acik) return alt.append(el('p', 'kesfetBilgi', 'Sohbet şu an kapalı. Yazılanları okuyabilirsiniz.'));
+    if (ben && ben.engel) return alt.append(el('p', 'kesfetBilgi', ben.engel));
+    if (!ben) return alt.append(el('p', '', 'Okumak herkese açık. Yazmak için üye olun, bir dakika sürer.'), dugme('Üye ol ve yaz', '', () => gerek(() => sohbetAc(true)), 'ana'));
+    alt.append(yerSec, uyari, yazForm);
+    yerCiz();
+  }
+  yazi.addEventListener('focus', yerCiz);
+  yazForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const metin = yazi.value.trim(), v = yerli && seciliYer();
+    if (!metin || gonder.disabled) return;
+    gonder.disabled = true; iletiYaz('');
+    try {
+      const n = await iste('/sohbet/yaz', { metin, yer: v ? v.id : '' });
+      yazi.value = ''; yerli = false; yerCiz();
+      if (n.m) ekle(n.m);
+      K.olay('sohbet');
+    } catch (h) { iletiYaz(h.message); if (/ara verildi|durduruldu/.test(h.message)) benAl().catch(() => {}); }
+    gonder.disabled = false;
+    yazi.focus();
+  });
+
+  function sohbetAc(yazmaya) {
+    if (S.oyunAktif) return;
+    K.kapa();
+    kutu.classList.add('acik');
+    sohbet.hidden = false; onizleme.hidden = true;
+    katla.querySelector('span').textContent = 'Küçült';
+    sayacYaz(0);
+    yazmaYeri(); listeCiz();
+    if (yazmaya || (ben && matchMedia('(pointer: fine)').matches)) yazi.focus({ preventScroll: true }); else liste.focus({ preventScroll: true });
+    K.olay('sohbet-ac');
+  }
+  function kucult() {
+    if (!kutu.classList.contains('acik')) return;
+    kutu.classList.remove('acik');
+    sohbet.hidden = true; onizleme.hidden = false;
+    katlaYaz(kutu.classList.contains('kapali'));
+    if (location.hash === '#sohbet') history.replaceState(null, '', location.pathname + location.search);
+  }
+  // Telefonda klavye açılınca kutu görünen alana sığar
+  if (window.visualViewport) {
+    const sigdir = () => kutu.style.setProperty('--klavye', Math.max(0, window.innerHeight - visualViewport.height - visualViewport.offsetTop) + 'px');
+    visualViewport.addEventListener('resize', sigdir);
+    visualViewport.addEventListener('scroll', sigdir);
+  }
+
+  // ---------- Akış ----------
+  let hat = null, bekleyen = 0;
+  async function tazele() {
+    const n = await iste('/sohbet');
+    hazir = true; acik = n.acik; iletiler = n.liste;
+    kisiYaz(n.kisi); onizlemeCiz(); yazmaYeri();
+    if (kutu.classList.contains('acik')) listeCiz();
+  }
+  const kisiYaz = (n) => { kisi.textContent = n > 1 ? n + ' kişi burada' : ''; };
+  function baglan() {
+    clearTimeout(bekleyen);
+    if (hat || document.hidden) return;
+    hat = new EventSource(adres + '/sohbet/akis');
+    hat.onopen = () => { tazele().catch(() => {}); };
+    hat.onmessage = (e) => {
+      let o; try { o = JSON.parse(e.data); } catch (h) { return; }
+      if (o.t === 'mesaj') ekle(o.m); else if (o.t === 'sil') sil(o.id); else if (o.t === 'kisi') kisiYaz(o.n); else if (o.t === 'durum') { acik = o.acik; yazmaYeri(); }
+    };
+    hat.onerror = () => { if (hat && hat.readyState === 2) { kopar(); bekleyen = setTimeout(baglan, 30000); if (!hazir) tazele().catch(() => {}); } };
+  }
+  function kopar() { clearTimeout(bekleyen); if (hat) hat.close(); hat = null; }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(bekleyen); bekleyen = setTimeout(kopar, 60000); } else baglan(); });
+  window.addEventListener('pagehide', kopar);
+  window.addEventListener('pageshow', (e) => { if (e.persisted) baglan(); });
+
+  const kartEkle = IZ.gurur.kartEkle;
+  IZ.gurur.kartEkle = (v, k) => { kartEkle(v, k); yerli = false; yerCiz(); };
+  IZ.uyelik = { gerek, benim: (id) => hatiralar.includes(id), hatiraEkle: (id) => hatiralar.push(id), kim: () => ben };
+  katlaYaz(oku('localStorage', KUCUK) === '1');
+  onizlemeCiz(); yazmaYeri();
+  benAl().catch(() => {});
+  baglan();
+  const adresten = () => { if (location.hash === '#sohbet') sohbetAc(); };
+  window.addEventListener('hashchange', adresten);
+  adresten();
+})();

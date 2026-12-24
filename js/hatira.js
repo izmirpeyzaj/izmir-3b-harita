@@ -1,4 +1,4 @@
-// İzmir Hatıra Defteri: ziyaretçi bir yere kısa anısını bırakır, onaylanınca Keşfet panelinde ve yerin kartında görünür.
+// İzmir Hatıra Defteri: üye (js/topluluk.js) bir yere kısa anısını bırakır, onaylanınca Keşfet panelinde ve yerin kartında görünür.
 // Sunucusu hatira/ klasöründedir. Sunucusu olmayan kopyalarda (file://, GitHub Pages) bölüm hiç eklenmez.
 (function () {
   'use strict';
@@ -27,7 +27,7 @@
   const AY = new Intl.DateTimeFormat(document.documentElement.lang === 'en' ? 'en' : 'tr', { month: 'long', year: 'numeric' });
 
   function satir(h, yerli) {
-    const li = el('li', 'hatira'), alt = el('div', 'hatiraAlt'), kendi = benim().find((x) => x.id === h.id);
+    const li = el('li', 'hatira'), alt = el('div', 'hatiraAlt'), kendi = benim().find((x) => x.id === h.id) || (IZ.uyelik && IZ.uyelik.benim(h.id) ? { id: h.id } : null);
     li.append(el('p', '', h.metin));
     alt.append(el('b', '', h.ad || 'İsimsiz bir İzmirli'));
     if (/^\d{4}-\d\d$/.test(h.ay || '')) alt.append(el('small', '', AY.format(new Date(h.ay + '-15'))));
@@ -55,15 +55,13 @@
     metin.maxLength = EN_COK; metin.rows = 5; metin.placeholder = 'Dedemle ilk vapura burada binmiştik…';
     metin.addEventListener('input', () => { sayac.textContent = metin.value.length + '/' + EN_COK; });
     f.append(sayac);
-    const isim = alan('Adınız (isteğe bağlı)', el('input'), 'Ad');
-    isim.maxLength = 40; isim.placeholder = 'Yalnız ilk adınız yeter';
     const tuzak = el('input', 'hatiraTuzak');
     tuzak.name = 'website'; tuzak.tabIndex = -1; tuzak.autocomplete = 'off'; tuzak.setAttribute('aria-hidden', 'true');
     const riza = el('label', 'riza'), kutu = el('input'), bilgi = el('p', 'kesfetKaynak'), metinBag = el('a', '', 'Aydınlatma metni'), is = el('div', 'kesfetIs'), gonder = el('button', 'ana', 'Deftere bırak');
     kutu.type = 'checkbox';
-    riza.append(kutu, el('span', '', 'Hatıramın ve yazdığım adın bu sitede herkese açık yayımlanmasına ve aydınlatma metninde yazan sunucuda saklanmasına açık rıza veriyorum.'));
+    riza.append(kutu, el('span', '', 'Hatıramın üye adımla bu sitede herkese açık yayımlanmasına ve aydınlatma metninde yazan sunucuda saklanmasına açık rıza veriyorum.'));
     metinBag.href = 'gizlilik.html'; metinBag.target = '_blank'; metinBag.rel = 'noopener';
-    bilgi.append(metinBag, el('span', '', '. Hatıralar okunup onaylandıktan sonra görünür. Soyadı, telefon ve başkalarının özel bilgilerini yazmayın. 18 yaşından küçükseniz bir büyüğünüz göndersin.'));
+    bilgi.append(metinBag, el('span', '', '. Hatıralar okunup onaylandıktan sonra görünür. Soyadı, telefon ve başkalarının özel bilgilerini yazmayın.'));
     hata.id = 'hatiraHata' + no; hata.setAttribute('role', 'alert');
     gonder.type = 'submit';
     is.append(gonder);
@@ -76,8 +74,8 @@
       if (yanlis) { if (yanlis !== kutu) yanlis.setAttribute('aria-invalid', 'true'); yanlis.focus(); return; }
       gonder.disabled = true;
       try {
-        const n = await iste('/gonder', { yer: yer.value, metin: metin.value, ad: isim.value, onay: true, tuzak: tuzak.value });
-        if (n.id) benimYaz(benim().concat({ id: n.id, silme: n.silme }));
+        const n = await iste('/gonder', { yer: yer.value, metin: metin.value, onay: true, tuzak: tuzak.value });
+        if (n.id && IZ.uyelik) IZ.uyelik.hatiraEkle(n.id);
         K.olay('hatira');
         const son = el('div', 'bultenTamam'), p = el('p');
         son.tabIndex = -1;
@@ -94,7 +92,8 @@
   function ciz(g) {
     const bas = el('div'), durum = el('p', 'hatiraBos', 'Hatıralar geliyor…'), liste = el('ul', 'hatiralar'), yer = seciliYer;
     bas.append(el('p', 'kesfetGiris', 'Bu şehrin asıl haritası hatıralarda. İlk vapur, ilk buluşma, dedenizin gevrekçisi: bir yere küçük bir anı bırakın.'));
-    const ac = dugme('Bir hatıra bırak', 'defter', () => { const f = form(); ac.replaceWith(f); f.querySelector(yer ? 'textarea' : 'select').focus(); }, 'zBasla');
+    const yazdir = () => { if (!ac.isConnected) { K.ac('hatiralar'); return; } const f = form(); ac.replaceWith(f); f.querySelector(yer ? 'textarea' : 'select').focus(); };
+    const ac = dugme('Bir hatıra bırak', 'defter', () => (IZ.uyelik ? IZ.uyelik.gerek(yazdir, 'Hatıra bırakmak için üye olun. Şifre yok; e-postanıza altı haneli bir kod göndeririz.') : yazdir()), 'zBasla');
     bas.append(ac);
     const baslik = el('h3', '', yer ? adi[yer] : 'Son hatıralar');
     g.append(bas, baslik);

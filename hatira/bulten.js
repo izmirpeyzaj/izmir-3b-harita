@@ -46,6 +46,9 @@ module.exports = ({ vt, Hata, ozet, sayi, say, kok, rastgele }) => {
     return { tamam: true };
   }
 
+  // Üye olurken adresini kodla doğrulamış kişi; ayrıca onay e-postası gerekmez
+  function dogrudan(posta) { S.ekle.run(posta, kisa(rastgele()), Date.now()); vt.prepare('UPDATE bulten SET onay = ? WHERE posta = ? AND onay IS NULL').run(Date.now(), posta); }
+
   const sayfa = (baslik, metin, ic = '') => `<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${baslik} · İzmir'de Bu Hafta</title><style nonce="NONCE">body{margin:0;background:#f7f2e6;color:#14263f;font:17px/1.55 Segoe UI,system-ui,sans-serif}main{max-width:520px;margin:0 auto;padding:48px 20px}h1{font:700 30px/1.2 Georgia,serif;margin:0 0 12px}button,.d{display:inline-block;min-height:48px;box-sizing:border-box;padding:12px 22px;border:0;border-radius:4px;background:#a8412a;color:#fff;font:600 17px/24px Segoe UI,system-ui,sans-serif;text-decoration:none;cursor:pointer}a:focus-visible,button:focus-visible{outline:3px solid #14263f;outline-offset:2px}</style></head><body><main><h1>${baslik}</h1><p>${metin}</p>${ic}</main></body></html>`;
   const donus = '<p><a class="d" href="https://izmir.cloud/">Haritaya dön</a></p>';
   // Posta tarayıcıları bağlantıları kendiliğinden açar; bu yüzden GET onaylamaz, düğme ister.
@@ -57,5 +60,5 @@ module.exports = ({ vt, Hata, ozet, sayi, say, kok, rastgele }) => {
     S.onayla.run(Date.now(), kisa(k));
     return [200, sayfa('Aramıza hoş geldiniz', 'Kaydınız tamam. Sıradaki bülten çıkınca e-postanızda olacak; çayınızı hazır tutun.', donus)];
   }
-  return { kaydol, onaySor, onayla, temizle, liste: () => S.liste.all(), aktarildi: (l) => l.reduce((n, p) => n + S.sil.run(String(p)).changes, 0) };
+  return { kaydol, dogrudan, onaySor, onayla, temizle, liste: () => S.liste.all(), aktarildi: (l) => l.reduce((n, p) => n + S.sil.run(String(p)).changes, 0) };
 };
