@@ -1,6 +1,6 @@
 // Şehir hikâyeleri: 1) bilgi kartındaki "Hikâyesi" bölümü ve sesli rehber, 2) taksideki bölümlü yolcu hikâyeleri.
 // Yer hikâyelerindeki tarih ve adlar js/veri.js'teki doğrulanmış açıklamalara dayanır; söylence olan, söylence diye anlatılır.
-// Taksideki kişiler ve olaylar kurgudur. Anlatımların ses dosyaları ses/rehber/ klasöründedir (yapay ses; araclar/rehber_sesi.py).
+// Taksideki kişiler ve olaylar kurgudur. Anlatımların ses dosyaları ses/rehber/ klasöründedir (yapay ses). Hikâyeler araclar/rehber_sesi.py, öteki yerlerin açıklamaları araclar/rehber_aciklama_sesi.py ile üretilir.
 (function () {
   const IZ = (window.IZ = window.IZ || {});
 
@@ -98,13 +98,11 @@
       return true;
     };
     ben = calan = { durdur() {} };
-    if (IZ.HIKAYE[v.id]) {
-      const a = new Audio(kok + v.id + '.mp3');
-      ben.durdur = () => { a.onended = a.onerror = null; a.pause(); };
-      a.onended = son;
-      a.onerror = () => { if (calan === ben && !oku()) son(); };
-      a.play().catch(() => { if (calan === ben) son(); });
-    } else if (!oku()) { calan = null; return false; }
+    const a = new Audio(kok + v.id + '.mp3');
+    ben.durdur = () => { a.onended = a.onerror = null; a.pause(); };
+    a.onended = son;
+    a.onerror = () => { if (calan === ben && !oku()) son(); };
+    a.play().catch((e) => { if (calan === ben && e.name !== 'NotSupportedError') son(); }); // dosya yoksa onerror cihaz sesine geçer
     if (IZ.ses) IZ.ses.kis(true);
     dugmeYaz();
     return true;
@@ -114,9 +112,8 @@
     kimlik = v.id;
     if (!kutu) return;
     const metin = IZ.HIKAYE[v.id];
-    kutu.hidden = !metin && !turkce();
+    kutu.hidden = false;
     kutu.innerHTML = '';
-    if (kutu.hidden) return;
     const b = document.createElement('button');
     b.type = 'button';
     b.addEventListener('click', () => (calan ? sus() : anlat(v)));
