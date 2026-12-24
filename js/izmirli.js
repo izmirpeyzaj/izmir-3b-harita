@@ -29,7 +29,7 @@
     },
     {
       id: 'sahil', ad: 'Çim Kaptıran Defne', tip: 'sakin', renk: '#6b8f4e', sabir: 1.3,
-      binis: ['Kordon\'a çek, çimde yerim soğumasın.', 'Örtü bende, çiğdem bende, sen yolu bul.'],
+      binis: ['Çabuk ol, çimde yerim soğumasın.', 'Örtü bende, çiğdem bende, sen yolu bul.'],
       yolda: ['Acele yok, gün batımı bizi bekler.', 'Arkadaş yer tutmuş ama terliğiyle.', 'İmbat çıktı mı, camı aç da gelsin.'],
       carpma: ['Aman! Çiğdemler koltuğa saçıldı.', 'Yavaş, çim kaçmıyor.'],
       drift: ['Hop! Örtü kendiliğinden serildi.', 'Bu dönüş gün batımına yakıştı.'],
@@ -92,7 +92,7 @@
     },
     {
       id: 'kedici', ad: 'Kedi Muhtarı Asuman', tip: 'sakin', renk: '#8a6a4a', sabir: 1.25,
-      binis: ['Balıkhaneye çek, müvekkillerim acıkmış.', 'Sepette kedi yok. Miyav dediyse de yok.'],
+      binis: ['Elini çabuk tut, müvekkillerim acıkmış.', 'Sepette kedi yok. Miyav dediyse de yok.'],
       yolda: ['Sarı olan başkan, siyah olan sayman.', 'Sokaktaki her kedi beni tanır, selam ver.', 'Patilere yol ver, onların önceliği var.'],
       carpma: ['Sepet miyavladı! Yani radyo...', 'Kediler toplantıya çağırıldı, suçlu sensin.'],
       drift: ['Kuyruğunu kovalayan kedi gibi döndün!', 'Dört teker üstüne düştün, aferin.'],
@@ -128,7 +128,7 @@
     },
     {
       id: 'homeros', ad: 'Homeros\'um Diyen Yolcu', tip: 'mistik', renk: '#9a86c8', sabir: 1.2,
-      binis: ['Söyle ey tanrıça, taksimetreyi...', 'Meles kıyısına sür, bir dizem yarım kaldı.'],
+      binis: ['Söyle ey tanrıça, taksimetreyi...', 'Tez sür, bir dizem yarım kaldı.'],
       yolda: ['Şarap rengi değil bu deniz, imbat rengi.', 'On yıl süren yolu bilirim, sen kısa tut.', 'Kırmızı ışık: destanların en uzunu.'],
       carpma: ['Truva\'da bile böyle tampon görmedim!', 'Bu bölümü destana koymam.'],
       drift: ['Savruldu tekerlek, dile geldi asfalt!', 'İşte bir kahraman, dört lastikli!'],

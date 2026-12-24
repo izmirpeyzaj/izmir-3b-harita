@@ -337,6 +337,9 @@
     const hedefIsaret = ekle(new THREE.Mesh(G.isaretGeo, G.isaretMat[1]));
     hedefIsaret.scale.set(1.25, 1.2, 1.25);
     hedefIsaret.visible = false;
+    // Varılacak yapının çatısında dönen ok: durak yolun kenarındadır, asıl yer budur
+    const yapiOku = ekle(new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.95, 4).rotateX(Math.PI), new THREE.MeshStandardMaterial({ color: '#e0452c', emissive: '#c8321c', emissiveIntensity: 0.55, roughness: 0.45, flatShading: true })));
+    yapiOku.visible = false;
     // Lastik izleri: halka tampon
     const IZ_N = 220, izKonum = new Float32Array(IZ_N * 12), izGeo = new THREE.BufferGeometry();
     izGeo.setAttribute('position', new THREE.BufferAttribute(izKonum, 3));
@@ -453,6 +456,16 @@
 
     // ---------- Müşteriler ----------
     const YERLER = S.yerler.filter((y) => y.veri.hazir && !y.veri.dis).map((y) => { const p = y.grup.position, i = A.enYakinDugum(p.x, p.z, (n) => D[n].ana); return { ad: y.veri.ad, id: y.veri.id, i, x: D[i].x, z: D[i].z, px: p.x, pz: p.z, uz: Math.hypot(D[i].x - p.x, D[i].z - p.z) }; }).filter((y) => y.uz < 13);
+    // Durağı kendi yapısının dibinde olmayan ya da başka bir yapıya daha yakın düşen yerlere yolcu götürülmez: yanlış yere bırakılmış gibi görünür
+    {
+      const kutular = S.yerler.filter((y) => y.veri.hazir && !y.veri.dis).map((y) => { y.grup.updateWorldMatrix(true, true); return { id: y.veri.id, b: new THREE.Box3().setFromObject(y.grup) }; });
+      const uzak = ({ b }, x, z) => Math.hypot(Math.max(b.min.x - x, 0, x - b.max.x), Math.max(b.min.z - z, 0, z - b.max.z));
+      YERLER.forEach((y) => {
+        const k = kutular.find((q) => q.id === y.id), u = uzak(k, y.x, y.z);
+        y.tepe = k.b.max.y;
+        y.belli = u < 2.5 && kutular.every((q) => q === k || uzak(q, y.x, y.z) > u - 0.8);
+      });
+    }
     const bekleyen = Array.from({ length: 7 }, () => {
       const g = new THREE.Group(), kisi = new THREE.Group(), halka = new THREE.Mesh(G.isaretGeo, G.isaretMat[0]);
       halka.renderOrder = 10;
@@ -481,7 +494,7 @@
       if (!uygun.length) return;
       const y = uygun.sort((p, q) => Math.hypot(p.x - o.x, p.z - o.z) - Math.hypot(q.x - o.x, q.z - o.z))[Math.floor(rast() * rast() * uygun.length)];
       // Kısa, orta, uzun yolculuk karışık çıkar
-      const sinif = sec([0, 0, 1, 1, 2]), [en, cok] = [[12, 24], [24, 42], [42, 68]][sinif], h = YERLER.filter((q) => { const u = Math.hypot(q.x - y.x, q.z - y.z); return u > en && u < cok; });
+      const sinif = sec([0, 0, 1, 1, 2]), [en, cok] = [[12, 24], [24, 42], [42, 68]][sinif], h = YERLER.filter((q) => { const u = Math.hypot(q.x - y.x, q.z - y.z); return q.belli && u > en && u < cok; });
       // Çok dolambaçlı hedef verilmez
       let hedef = null;
       for (let i = 0; i < 6 && h.length && !hedef; i++) { const q = sec(h), r = A.rota(y.i, q.i, Math.hypot(q.x - y.x, q.z - y.z) * 1.9 + 10); if (r) hedef = q; }
@@ -646,13 +659,15 @@
       y.sabir = (6 + y.uzunluk / surat * 1.25) * y.tip.sabir;
       sureEkle(2);
       soyle(y.tip.ad, sec(y.tip.binis), y.tip.renk, 3);
-      buyuk(m.hikaye ? m.hikaye.h.baslik + ' · ' + (m.hikaye.no + 1) + '/' + m.hikaye.h.bolum.length : m.hedef.ad, m.hikaye ? 'mistik' : 'yon', m.hikaye ? 3 : 2);
+      buyuk(m.hikaye ? m.hikaye.h.baslik + ' · ' + (m.hikaye.no + 1) + '/' + m.hikaye.h.bolum.length : 'Gidilecek yer: ' + m.hedef.ad, m.hikaye ? 'mistik' : 'yon', 3);
+      if (m.hikaye) pop('Gidilecek yer: ' + m.hedef.ad);
       ses.al();
       m.g.visible = false; m.yer = null;
       bekleyen.forEach((b) => { b.g.visible = false; });
       hedefIsaret.position.set(m.hedef.x, Math.max(YER, A.kot(m.hedef.x, m.hedef.z)), m.hedef.z);
       hedefIsaret.material = G.isaretMat[2];
       hedefIsaret.visible = true;
+      yapiOku.position.set(m.hedef.px, m.hedef.tepe + 1, m.hedef.pz); yapiOku.visible = true;
     }
     // Taksimetre: açılış ve gidilen yol; göstergede akar, varışta tahsil edilir
     const taksimetre = (y) => 50 + Math.max(y.uzunluk * 0.9, y.yol || 0) * 3.2;
@@ -667,13 +682,14 @@
       o.sureHavuz = Math.min(8, o.sureHavuz + 3);
       soyle(y.tip.ad, etkin && etkin.dizeler && etkin.dizeler.vardin ? sec(etkin.dizeler.vardin) : sec(zamaninda ? y.tip.varis : y.tip.gec), y.tip.renk, 4);
       buyuk('+' + lira(k) + '  +' + Math.round(y.odulSure * sureCarpan()) + ' sn', 'odul', 2);
+      pop('Vardık: ' + y.hedef.ad);
       ses.teslim();
       ses.kapi(); inen(y);
       o.hasar = Math.max(0, o.hasar - 0.18);
       if (y.hikaye) hikayeBitti(y.hikaye);
       gorevIlerle('teslim', y.sure);
       o.yolcu = null; o.rota = null;
-      hedefIsaret.visible = false;
+      hedefIsaret.visible = yapiOku.visible = false;
       S.tasitlar.trafikYogunluk(Math.min(2, 1.1 + seviye() * 0.09));
       bekleyen.forEach((b) => { if (b.yer && Math.hypot(b.yer.x - o.x, b.yer.z - o.z) > 42) b.yer = null; b.g.visible = !!b.yer; });
     }
@@ -1258,7 +1274,7 @@
       if (o.rota) { rotaNokta(5, kn); hx2 = [kn.x, kn.z]; if (Math.hypot(kn.x - o.x, kn.z - o.z) < 1.5) hx2 = [o.yolcu.hedef.x, o.yolcu.hedef.z]; } else { let en = Infinity; bekleyen.forEach((m) => { if (!m.yer) return; const u = Math.hypot(m.yer.x - o.x, m.yer.z - o.z); if (u < en) { en = u; hx2 = [m.yer.x, m.yer.z]; o.enYakin = m; } }); if (en === Infinity) o.enYakin = null; }
       ok.visible = false; // yön, üstteki göstergeden okunur
       if (hx2) { const a = Math.atan2(-(hx2[1] - o.z), hx2[0] - o.x); ok.position.set(o.x, o.y + 0.82 + Math.sin(gt * 5) * 0.03, o.z); ok.rotation.y += aciFark(a - ok.rotation.y) * yumusa(9, dt); }
-      if (hedefIsaret.visible) hedefIsaret.rotation.y = gt;
+      if (hedefIsaret.visible) { hedefIsaret.rotation.y = gt; yapiOku.rotation.y = gt * 1.6; yapiOku.position.y = o.yolcu ? o.yolcu.hedef.tepe + 1 + Math.sin(gt * 3) * 0.2 : yapiOku.position.y; }
 
       if (!o.bitti) kameraGuncelle(dt); else { // son ekran: yükselip çatıların üstünden taksinin çevresinde döner
         kam.a += dt * 0.25; const k = yumusa(2, dt); kam.yuk += (9.5 - kam.yuk) * k; kam.uzak += (6.5 - kam.uzak) * k;
