@@ -1,0 +1,30 @@
+// Sunucuyu geçici bir veritabanıyla açıp baştan sona dener: node hatira/sinama.js
+'use strict';
+const { spawn } = require('child_process'), assert = require('assert'), fs = require('fs'), os = require('os'), yol = require('path');
+const kl = fs.mkdtempSync(yol.join(os.tmpdir(), 'hatira-')), PORT = 18000 + process.pid % 2000, A = 'sinama-anahtari-sinama-anahtari', K = `http://127.0.0.1:${PORT}/hatira-api`;
+const s = spawn(process.execPath, [yol.join(__dirname, 'sunucu.js')], { env: { ...process.env, HATIRA_ANAHTAR: A, HATIRA_VERI: yol.join(kl, 'a.db'), HATIRA_KAYNAK: 'https://izmir.cloud', PORT }, stdio: ['ignore', 'pipe', 'inherit'] });
+const iste = async (p, veri, ek = {}) => { const y = await fetch(K + p, { method: veri ? 'POST' : 'GET', headers: { Origin: 'https://izmir.cloud', 'Content-Type': 'application/json', 'X-Forwarded-For': '1.1.1.1', ...ek }, body: veri && JSON.stringify(veri) }); return [y.status, await y.json()]; };
+const yon = { Authorization: 'Bearer ' + A }, h = (m, e) => ({ yer: 'asansor', ad: 'Ayşe', metin: m, onay: true, ...e });
+(async () => {
+  await new Promise((r) => s.stdout.once('data', r));
+  let [k, n] = await iste('/gonder', h('Dedemle ilk vapura\nburada bindik. <b>ğüşıöç</b>'));
+  assert.equal(k, 200); assert(n.id && n.silme); const ilk = n;
+  assert.equal((await iste('/ozet'))[1].son.length, 0, 'onaysız hatıra görünmemeli');
+  for (const [v, kod] of [[h('kısa'), 400], [h('a'.repeat(501)), 400], [h('Şuraya bakın www.ornek.com çok iyi'), 400], [h('Beni arayın 0532 123 45 67 lütfen'), 400], [h('Onaysız gönderilen hatıra', { onay: false }), 400], [h('Yeri olmayan bir hatıra', { yer: '../x' }), 400], [h('Dedemle ilk vapura\nburada bindik. <b>ğüşıöç</b>'), 409]]) assert.equal((await iste('/gonder', v))[0], kod, v.metin);
+  assert.equal((await iste('/gonder', h('Başka siteden gelen istek'), { Origin: 'https://kotu.example' }))[0], 403);
+  assert.deepEqual((await iste('/gonder', h('Robotun doldurduğu hatıra', { tuzak: 'x' })))[1], { tamam: true });
+  assert.equal((await iste('/yonetim/liste'))[0], 401);
+  [k, n] = await iste('/yonetim/liste', null, yon); assert.equal(n.bekleyen, 1);
+  assert.equal((await iste('/yonetim/karar', { id: ilk.id, karar: 'onayli' }, yon))[1].tamam, true);
+  [k, n] = await iste('/ozet'); assert.equal(n.sayilar.asansor, 1); assert.equal(n.son[0].metin, 'Dedemle ilk vapura\nburada bindik. <b>ğüşıöç</b>'); assert(!('silme' in n.son[0]) && !('zaman' in n.son[0]));
+  assert.equal((await iste('/yer?id=asansor'))[1].liste.length, 1); assert.equal((await iste('/yer?id=efes'))[1].liste.length, 0);
+  assert.equal((await iste('/sil', { id: ilk.id, silme: 'yanlis' }))[1].tamam, false);
+  assert.equal((await iste('/sil', { id: ilk.id, silme: ilk.silme }))[1].tamam, true);
+  assert.equal((await iste('/ozet'))[1].son.length, 0);
+  for (let i = 0; i < 4; i++) assert.equal((await iste('/gonder', h('Bugünkü hatıram, sıra ' + i)))[0], 200);
+  assert.equal((await iste('/gonder', h('Bugünkü altıncı hatıram')))[0], 429);
+  for (let i = 0; i < 10; i++) await iste('/yonetim/liste', null, { Authorization: 'Bearer yok', 'X-Forwarded-For': '9.9.9.9, 2.2.2.2' });
+  assert.equal((await iste('/yonetim/liste', null, { ...yon, 'X-Forwarded-For': '8.8.8.8, 2.2.2.2' }))[0], 429, 'uydurma IP sınırı aşmamalı');
+  const y = await fetch(K + '/yonetim'); assert.equal(y.status, 200); assert(!(await y.text()).includes('NONCE'));
+  console.log('Hatıra defteri sınaması geçti.');
+})().catch((e) => { console.error(e); process.exitCode = 1; }).finally(() => { s.once('exit', () => fs.rmSync(kl, { recursive: true, force: true })); s.kill(); });

@@ -17,3 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: node araclar/yayina_hazirla.js
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node hatira/sinama.js

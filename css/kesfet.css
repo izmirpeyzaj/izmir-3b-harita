@@ -167,3 +167,18 @@ body:is(.oyun, .ucus, .taksi, .gunluk, .yurek) :is(#kesfet, .kesfetDonus) { disp
 @media (max-width: 720px) { #anma { top: 132px; } }
 body.yas .yDavet { display: none; } /* 10 Kasım sade görünüm */
 @media (min-width: 721px) and (max-width: 1500px) { #gururNot { top: 76px; } } /* mod çubuğunun altında durur */
+
+/* Hatıra defteri (js/hatira.js) */
+.hatiraForm textarea.alan { height: auto; min-height: 120px; padding: 10px 12px; line-height: 1.45; resize: vertical; }
+.hatiraForm .riza { margin-top: 12px; }
+.hatiraSayac { display: block; margin-top: 4px; font-size: 12.5px; text-align: right; color: var(--soluk); }
+.hatiraTuzak { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.hatiralar { list-style: none; margin: 10px 0 0; padding: 0; }
+.hatira { margin: 0 0 12px; padding: 14px 16px 10px; color: #14263f; background: #fffdf7; border-left: 4px solid #a8412a; border-radius: 3px; }
+.kesfetGovde .hatira p { margin: 0; font: 16px/1.5 var(--baslik); white-space: pre-line; overflow-wrap: anywhere; }
+.hatiraAlt { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin-top: 8px; font-size: 13.5px; }
+.hatiraAlt small { font-size: 12.5px; color: #555f6c; }
+.hatiraAlt button { min-height: 40px; padding: 0; color: #a8412a; font: 600 13.5px/1.3 var(--govde); text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+.hatiraHepsi { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600; }
+#kartBaglantilar .hatiraDugme { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; font: 600 14.5px/1.2 var(--govde); border: 1px solid var(--kenar); border-radius: 4px; }
+#kartBaglantilar .hatiraDugme:hover { background: var(--panel2); }

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Hatıra defteri yönetimi</title>
+<style nonce="NONCE">
+  * { box-sizing: border-box; } [hidden] { display: none !important; }
+  body { margin: 0; color: #14263f; background: #f8f3e8; font: 16px/1.55 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 24px 16px 60px; }
+  h1 { margin: 0 0 16px; font: 700 28px/1.2 Palatino, Georgia, serif; }
+  input { width: 100%; min-height: 46px; padding: 0 12px; font: inherit; border: 1px solid #8d95a0; border-radius: 4px; background: #fff; }
+  button { min-height: 44px; padding: 0 16px; font: 600 15px/1 inherit; font-family: inherit; color: inherit; background: #fff; border: 1px solid #b9b2a2; border-radius: 4px; cursor: pointer; }
+  button:hover { background: #efe8d8; } button:focus-visible, input:focus-visible { outline: 3px solid #2f6fb0; outline-offset: 2px; }
+  .ana { color: #fff; background: #2c6e49; border-color: #2c6e49; } .ana:hover { background: #22583a; }
+  nav, .is { display: flex; flex-wrap: wrap; gap: 8px; } nav { margin-bottom: 18px; } nav [aria-pressed=true] { color: #fff; background: #14263f; }
+  article { margin: 0 0 12px; padding: 14px 16px; background: #fffdf7; border: 1px solid #ddd5c3; border-radius: 6px; }
+  article p { margin: 8px 0 14px; white-space: pre-wrap; overflow-wrap: anywhere; } small { color: #555f6c; } a { color: #a8412a; }
+  form label { display: block; margin-bottom: 6px; font-weight: 600; } form button { margin-top: 12px; } #ileti { min-height: 1.6em; color: #a8412a; font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Hatıra defteri</h1>
+  <form id="giris"><label for="anahtar">Yönetim anahtarı</label><input id="anahtar" type="password" autocomplete="current-password" required><button class="ana">Aç</button></form>
+  <nav id="sekmeler" hidden><button data-d="bekliyor">Bekleyen</button><button data-d="onayli">Yayında</button><button data-d="red">Reddedilen</button></nav>
+  <p id="ileti" role="status"></p>
+  <div id="liste"></div>
+</main>
+<script nonce="NONCE">
+  const $ = (id) => document.getElementById(id), KOK = location.pathname.replace(/\/yonetim\/?$/, '');
+  let anahtar = sessionStorage.getItem('hatira-anahtar') || '', durum = 'bekliyor';
+  async function iste(yol, veri) {
+    const y = await fetch(KOK + yol, { method: veri ? 'POST' : 'GET', headers: Object.assign({ Authorization: 'Bearer ' + anahtar }, veri && { 'Content-Type': 'application/json' }), body: veri && JSON.stringify(veri) });
+    const n = await y.json().catch(() => ({}));
+    if (!y.ok) { if (y.status === 401) { sessionStorage.removeItem('hatira-anahtar'); $('giris').hidden = false; $('sekmeler').hidden = true; $('liste').textContent = ''; } throw new Error(n.hata || 'Bağlantı kurulamadı.'); }
+    return n;
+  }
+  const el = (t, y, s) => { const e = document.createElement(t); if (y != null) e.textContent = y; if (s) e.className = s; return e; };
+  async function ciz() {
+    try {
+      const n = await iste('/yonetim/liste?durum=' + durum);
+      sessionStorage.setItem('hatira-anahtar', anahtar);
+      $('giris').hidden = true; $('sekmeler').hidden = false; $('ileti').textContent = '';
+      document.querySelectorAll('[data-d]').forEach((b) => { b.setAttribute('aria-pressed', b.dataset.d === durum); if (b.dataset.d === 'bekliyor') b.textContent = 'Bekleyen (' + n.bekleyen + ')'; });
+      $('liste').textContent = '';
+      if (!n.liste.length) $('liste').append(el('p', 'Burada hatıra yok.'));
+      n.liste.forEach((h) => {
+        const a = el('article'), ust = el('small'), yer = el('a', h.yer), is = el('div', null, 'is');
+        yer.href = '/#' + h.yer; yer.target = '_blank'; yer.rel = 'noopener';
+        ust.append(yer, ' · ' + (h.ad || 'İsimsiz') + ' · ' + new Date(h.zaman).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' }));
+        const dug = (yazi, karar, sinif) => { const b = el('button', yazi, sinif); b.addEventListener('click', async () => { if (karar === 'sil' && !confirm('Kalıcı olarak silinsin mi? Geri alınamaz.')) return; b.disabled = true; try { await iste('/yonetim/karar', { id: h.id, karar }); await ciz(); } catch (e) { $('ileti').textContent = e.message; b.disabled = false; } }); is.append(b); };
+        if (durum !== 'onayli') dug('Yayınla', 'onayli', 'ana'); else dug('Yayından kaldır', 'bekliyor');
+        if (durum === 'bekliyor') dug('Reddet', 'red');
+        if (durum !== 'bekliyor') dug('Sil', 'sil');
+        a.append(ust, el('p', h.metin), is); $('liste').append(a);
+      });
+    } catch (e) { $('ileti').textContent = e.message; }
+  }
+  $('giris').addEventListener('submit', (e) => { e.preventDefault(); anahtar = $('anahtar').value.trim(); $('anahtar').value = ''; ciz(); });
+  document.querySelectorAll('[data-d]').forEach((b) => b.addEventListener('click', () => { durum = b.dataset.d; ciz(); }));
+  if (anahtar) ciz();
+</script>
+</body>
+</html>

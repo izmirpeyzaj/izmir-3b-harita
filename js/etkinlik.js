@@ -12,7 +12,7 @@
   const $ = (id) => document.getElementById(id);
 
   // Haftalık bülten: düz HTML formu listmonk'a gider, çift onayı orası yapar. acik false iken sitede hiçbir üyelik öğesi görünmez;
-  // gizlilik.html içindeki işaretli yerler doldurulmadan açmayın.
+  // Açmadan önce: izmir.cloud Amazon SES'te doğrulanmış ve bir deneme kaydı onay e-postasını almış olmalı (araclar/BULTEN.md).
   IZ.AYAR = IZ.AYAR || {};
   IZ.AYAR.bulten = IZ.AYAR.bulten || { adres: 'https://bulten.oncu.cc/subscription/form', liste: '682fa54a-cab9-4b4c-bacf-55db4520f6ab', acik: false };
 
@@ -914,7 +914,7 @@
     kutu.type = 'checkbox';
     kutu.required = true;
     kutu.setAttribute('aria-describedby', hata.id);
-    riza.append(kutu, el('span', '', 'E-posta adresimin haftalık İzmir bültenini göndermek için işlenmesine açık rıza veriyorum.'));
+    riza.append(kutu, el('span', '', 'E-posta adresimin haftalık İzmir bültenini göndermek için işlenmesine ve aydınlatma metninde yazan sunucularda saklanmasına açık rıza veriyorum.'));
     const bilgi = el('p', 'kesfetKaynak'), gonder = el('button', 'ana', 'Beni de yazın'), is = el('div', 'kesfetIs');
     bilgi.append(disBaglanti('Aydınlatma metni', 'gizlilik.html'), '. Yeni sekmede kayıt sayfası açılır; e-postanıza gelen bağlantıyla onaylamadan listeye girmezsiniz. Her bültenden tek dokunuşla çıkabilirsiniz.');
     gonder.type = 'submit';

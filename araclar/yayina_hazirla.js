@@ -6,7 +6,7 @@
 const fs = require('fs'), yol = require('path'), { createHash } = require('crypto'), { spawnSync } = require('child_process');
 
 const KOK = yol.resolve(__dirname, '..');
-const TEK = ['index.html', 'manifest.webmanifest', 'robots.txt', 'sitemap.xml'];
+const TEK = ['index.html', 'gizlilik.html', 'manifest.webmanifest', 'robots.txt', 'sitemap.xml'];
 const KLASOR = ['css', 'js', 'gorsel', 'ses', 'vendor'];
 const DOGRULAMA = /^([a-f0-9]{32}\.txt|yandex_[a-f0-9]+\.html)$/; // arama motorlarının site doğrulama dosyaları
 const ATLA = /^vendor\/(addons\/|three\.module\.min\.js)/;         // sayfanın yüklemediği geliştirme dosyaları
