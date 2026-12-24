@@ -49,7 +49,7 @@ Kurulum ve derleme gerektirmez; `index.html` dosyasını açmak yeterlidir.
 
 ## Katkı ve yayın
 
-`main` dalına giren her değişiklik kendiliğinden [izmir.cloud](https://izmir.cloud) adresine yüklenir. Değişikliğinizi ayrı bir dalda yapın ve pull request açın; denetim geçip değişiklik onaylanınca birkaç dakika içinde yayına girer. Göndermeden önce denetlemek için: `python araclar/yayinla.py --denetle` (Python ve Node.js gerekir). Betik sunucudan dosya silmez.
+`main` dalına giren her değişiklik kendiliğinden [izmir.cloud](https://izmir.cloud) adresinde yayımlanır (Coolify, `Dockerfile` ile kurar). Değişikliğinizi ayrı bir dalda yapın ve pull request açın; denetim geçip değişiklik onaylanınca birkaç dakika içinde yayına girer. Göndermeden önce denetlemek için: `node araclar/yayina_hazirla.js`.
 
 ## Haritayı yeniden üretmek
 

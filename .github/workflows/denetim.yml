@@ -1,0 +1,19 @@
+# Önerilen ve main'e giren değişiklikleri denetler. Yayını Coolify yapar.
+name: Denetim
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  denetle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node araclar/yayina_hazirla.js
