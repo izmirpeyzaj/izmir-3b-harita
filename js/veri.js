@@ -247,7 +247,7 @@ IZ.YERLER = [
   },
   {
     id: 'teleferik', ad: 'Balçova Teleferik', kategori: 'modern', semt: 'Balçova', yil: '1974',
-    aciklama: '1974\'te açılan teleferik, 810 metrelik hatla Dede Dağı\'ndaki mesire alanına çıkar. 24 Mart 1974\'te hizmete giren hatta alt ve üst istasyon arasındaki kot farkı yaklaşık 350 metredir. 2000\'lerin sonunda güvenlik nedeniyle kapatıldı; yenilenerek 2015\'te yeniden açıldı. Kapanış 2008\'de Makine Mühendisleri Odası İzmir Şubesi\'nin raporu üzerine oldu; 2013\'te başlayan yenileme sonrasında hat 31 Temmuz 2015\'te sekizer kişilik 20 kabinle yeniden açıldı. Tesisi İzmir Büyükşehir Belediyesi\'nin şirketi İZULAŞ işletir. Üst istasyondan körfez ve kent manzarası açık havada en iyi görünür; bakım dönemlerinde kapanabildiği için gitmeden resmi siteye bakmak iyi olur.',
+    aciklama: '1974\'te açılan teleferik, 810 metrelik hatla Dede Dağı\'ndaki mesire alanına çıkar. 24 Mart 1974\'te hizmete giren hatta alt ve üst istasyon arasındaki kot farkı yaklaşık 350 metredir. 2000\'lerin sonunda güvenlik nedeniyle kapatıldı; yenilenerek 2015\'te yeniden açıldı. Kapanış 2008\'de Makine Mühendisleri Odası İzmir Şubesi\'nin raporu üzerine oldu; 2013\'te başlayan yenileme sonrasında hat 31 Temmuz 2015\'te sekizer kişilik 20 kabinle yeniden açıldı. Tesisi İzmir Büyükşehir Belediyesi\'nin şirketi İZULAŞ işletir. Üst istasyondan körfez ve kent manzarası açık havada en iyi görünür; tesis 21 Temmuz 2026\'da bakım için geçici olarak kapandı, gitmeden resmi siteye bakın.',
     web: 'https://www.izmirteleferik.com.tr/', webTur: 'resmi',
     ilgi: ['doga', 'eglence', 'cocuk'],
     konum: [-66, -45], boy: 6, alan: 8

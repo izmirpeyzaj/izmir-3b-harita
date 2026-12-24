@@ -25,11 +25,15 @@
   const gecis = (uniforms, fs, ek) => gecisler[gecisler.push(new THREE.ShaderMaterial(Object.assign({ uniforms, vertexShader: TAM_VS, fragmentShader: 'varying vec2 vUv;\n' + fs, depthTest: false, depthWrite: false }, ek))) - 1];
 
   // piksel: en çok piksel oranı. Kare hızına göre otomatik kademe inişini sahne.js yönetir (kaliteIzle).
+  // hafif: zayıf telefon. golgeAra: kaç karede bir gölge yenilenir; ayrinti: çizilen en küçük parçanın ekrandaki boyu;
+  // agac: çizilen ağaç oranı; uzakMekan: bu boydan (piksel) küçük görünen katalog modelleri çizilmez.
   const KALITE = {
     yuksek: { piksel: 1.5, golge: 4096, ssao: true, parilti: true },
     orta: { piksel: 1.25, golge: 2048, ssao: false, parilti: true },
-    dusuk: { piksel: 0.8, golge: 2048, ssao: false, parilti: false }
+    dusuk: { piksel: 0.8, golge: 2048, ssao: false, parilti: false },
+    hafif: { piksel: 1, golge: 1024, ssao: false, parilti: false, golgeAra: 18, ayrinti: 7, agac: 0.6, uzakMekan: 14 }
   };
+  if (window.matchMedia('(pointer: coarse)').matches) KALITE.dusuk.piksel = 1; // telefonda ekran küçük, 0,8 bulanık kalır
 
   IZ.kur.goruntu = function (B) {
     const { scene, camera, renderer } = B;
@@ -130,9 +134,9 @@
         gl_FragColor = vec4(c / 12.0 * guc, 1.0);
       }`, { blending: THREE.AdditiveBlending, transparent: true });
 
-    const son = gecis({ kaynak: { value: null }, parilti: { value: null }, ortme: { value: null }, ortmeGuc: { value: 0 }, pariltiGuc: { value: 0 } }, `
+    const son = gecis({ kaynak: { value: null }, parilti: { value: null }, ortme: { value: null }, ortmeGuc: { value: 0 }, pariltiGuc: { value: 0 }, bolme: { value: 0 } }, `
       uniform sampler2D kaynak, parilti, ortme;
-      uniform float ortmeGuc, pariltiGuc;
+      uniform float ortmeGuc, pariltiGuc, bolme;
       void main() {
         vec3 c = texture2D(kaynak, vUv).rgb;
         float p = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -145,6 +149,8 @@
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
+        // Bölme çizgisinin solu (geçmiş): hafif solgun ve sıcak
+        if (vUv.x < bolme) gl_FragColor.rgb = mix(gl_FragColor.rgb, dot(gl_FragColor.rgb, vec3(0.3, 0.59, 0.11)) * vec3(1.1, 1.0, 0.82), 0.4);
         // Yumuşak geçişlerde bantlaşmayı önleyen çok hafif kumlanma
         gl_FragColor.rgb += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;
       }`);
@@ -183,10 +189,13 @@
       if (k.parilti && hdrVar) hedefleriKur(Math.max(1, Math.floor(en * p)), Math.max(1, Math.floor(boy * p)), k.ssao);
     }
 
+    // Zaman yolculuğu (js/zaman.js) açıkken aynı kameradan iki dönem yan yana çizilir
+    const sahneCiz = (hedef) => (IZ.ciftCizim ? IZ.ciftCizim.ciz(hedef) : renderer.render(scene, camera));
+
     function islemliCiz(isik) {
       const w = h.renk.width, y = h.renk.height, eskiTemizle = renderer.autoClear;
       renderer.setRenderTarget(h.renk);
-      renderer.render(scene, camera);
+      sahneCiz(h.renk);
       renderer.autoClear = false;
       if (h.oA) {
         const u = ssao.uniforms, ty = Math.tan((camera.fov * Math.PI) / 360) / camera.zoom;
@@ -224,12 +233,14 @@
       s.pariltiGuc.value = 0.16 + 0.10 * isik;
       s.ortme.value = h.oA ? h.oA.texture : bos;
       s.ortmeGuc.value = h.oA ? 0.9 : 0;
+      s.bolme.value = IZ.ciftCizim ? IZ.ciftCizim.bolme : 0;
       calistir(son, null);
       renderer.autoClear = eskiTemizle;
     }
 
     return {
       get kalite() { return kalite; },
+      get ayar() { return Object.assign({ golgeAra: 6, ayrinti: 3.2, agac: 1, uzakMekan: 0 }, KALITE[kalite]); },
       kaliteSec: function (ad) {
         if (!KALITE[ad]) return;
         kalite = ad;
@@ -260,7 +271,7 @@
       },
       ciz: function (dt, t, isik) {
         renderer.info.reset();
-        if (h) islemliCiz(isik); else { renderer.setRenderTarget(null); renderer.render(scene, camera); }
+        if (h) islemliCiz(isik); else { renderer.setRenderTarget(null); sahneCiz(null); }
       }
     };
   };

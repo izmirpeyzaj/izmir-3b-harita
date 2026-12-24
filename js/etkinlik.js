@@ -604,6 +604,7 @@
   }
   // Sığana dek küçülen, gerekirse satırlara bölünen yazı; kapladığı yüksekliği döndürür
   function yaziKutusu(g, metin, x, y, en, boyut, satirSayisi, yazi, stil) {
+    if (IZ.cevir) metin = IZ.cevir(metin); // İngilizce görünüm: satırlara bölünmeden önce
     for (;;) {
       g.font = (stil || '') + ' ' + boyut + 'px ' + yazi;
       const satir = [''];
@@ -620,78 +621,230 @@
   }
 
   // ---------- Bölüm: kartpostal ----------
-  const PAY = 36;
-  function kartpostalCiz(kare, not) {
-    const dik = kare.height > kare.width, W = kare.width + 2 * PAY, alt = dik ? 300 : 210, H = kare.height + PAY + alt, c = document.createElement('canvas'), g = c.getContext('2d');
+  // Boy ne olursa olsun kare o boyda yeniden çizilir; ekran görüntüsü büyütülmez, yazı ve yapılar keskin kalır.
+  const BOYLAR = { yatay: [1800, 1200], dikey: [1080, 1920] };
+  const SELAMLAR = { selam: ["İzmir'den", 'selam'], sevgi: ["İzmir'den", 'sevgiler'], merhaba: ['Körfezden', 'merhaba'], yok: null };
+  const KAGIT = '#f8f3e8', LACIVERT = '#14263f', KIREMIT = '#a8412a', PAY = 36;
+  // Alt satır her çerçevede aynı: adres solda, veri kaynağı sağda iki satır
+  function ayakYaz(g, x, y, en, renk, soluk) {
+    g.save();
+    gevrekCiz(g, x + 20, y - 13, 15);
+    g.textAlign = 'left';
+    g.fillStyle = renk;
+    g.font = '700 34px ' + GOVDE_YAZI;
+    g.fillText('izmir.cloud', x + 50, y);
+    g.textAlign = 'right';
+    g.fillStyle = soluk;
+    g.font = '400 21px ' + GOVDE_YAZI;
+    g.fillText('Harita verisi: İzmir Büyükşehir Belediyesi Açık Veri', x + en, y - 25);
+    g.fillText('Portalı (CC BY 4.0) · © OpenStreetMap', x + en, y + 2);
+    g.restore();
+  }
+  function karart(g, x, y, w, h, ustten, koyu) {
+    const d = g.createLinearGradient(0, ustten ? y + h : y, 0, ustten ? y : y + h);
+    d.addColorStop(0, 'rgba(12,25,45,0)');
+    d.addColorStop(1, 'rgba(12,25,45,' + koyu + ')');
+    g.fillStyle = d;
+    g.fillRect(x, y, w, h);
+  }
+  // Çini bordürü: beyaz zemin üstünde kobalt sekiz yapraklı çiçek, köşelerde turkuaz
+  function ciniKaro(b) {
+    const c = document.createElement('canvas'), g = c.getContext('2d'), o = b / 2;
+    c.width = c.height = b;
+    g.fillStyle = '#f4f1e6';
+    g.fillRect(0, 0, b, b);
+    g.fillStyle = '#1f8f96';
+    [[0, 0], [b, 0], [0, b], [b, b]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, b * 0.24, 0, Math.PI * 2); g.fill(); });
+    g.fillStyle = '#1d3f8c';
+    for (let i = 0; i < 8; i++) { g.save(); g.translate(o, o); g.rotate((i * Math.PI) / 4); g.beginPath(); g.ellipse(0, -b * 0.23, b * 0.075, b * 0.17, 0, 0, Math.PI * 2); g.fill(); g.restore(); }
+    g.fillStyle = '#c0392b';
+    g.beginPath(); g.arc(o, o, b * 0.08, 0, Math.PI * 2); g.fill();
+    return c;
+  }
+  const CERCEVELER = {
+    klasik: { ad: 'Klasik', ciz(g, W, H, dik, kare, selam, not) {
+      const alt = dik ? 330 : 236, w = W - 2 * PAY, h = H - PAY - alt, dip = PAY + h, b = dik ? 176 : 156;
+      g.fillStyle = KAGIT;
+      g.fillRect(0, 0, W, H);
+      kapla(g, kare, PAY, PAY, w, h);
+      g.fillStyle = KAGIT;
+      if (selam) {
+        karart(g, PAY, dip - h * 0.45, w, h * 0.45, false, 0.75);
+        g.fillStyle = KAGIT;
+        g.font = '400 ' + b + 'px ' + BASLIK_YAZI;
+        g.fillText(selam[0], PAY + 44, dip - 50 - b * 0.96);
+        g.fillText(selam[1], PAY + 44, dip - 50);
+        martiCiz(g, [[PAY + 130, PAY + 110, 112], [PAY + 256, PAY + 72, 76], [PAY + 326, PAY + 138, 54]], KAGIT);
+      }
+      dalgaCiz(g, PAY, dip, w, KAGIT);
+      const pw = 140, ph = 174, px = W - PAY - pw - 30, py = PAY + 30;
+      g.fillRect(px, py, pw, ph);
+      g.fillStyle = KIREMIT;
+      g.fillRect(px + 10, py + 10, pw - 20, ph - 20);
+      kuleCiz(g, px + pw / 2, py + 22, 102, KAGIT, LACIVERT);
+      g.textAlign = 'center';
+      g.font = '700 19px ' + GOVDE_YAZI;
+      g.fillStyle = KAGIT;
+      g.fillText('İZMİR 35', px + pw / 2, py + ph - 20);
+      g.textAlign = 'left';
+      if (not) { g.fillStyle = LACIVERT; g.textBaseline = 'top'; yaziKutusu(g, not, PAY + 6, dip + (dik ? 44 : 30), w - 12, dik ? 58 : 50, 2, BASLIK_YAZI, 'italic 400'); g.textBaseline = 'alphabetic'; }
+      else { siluetCiz(g, PAY, H - 92, dik ? 700 : 560, '#d3c8ae'); gemiCiz(g, W - PAY - 220, H - 94, 210, LACIVERT); }
+      ayakYaz(g, PAY + 4, H - 36, w - 8, KIREMIT, '#555f6c');
+    } },
+    afis: { ad: 'Afiş', ciz(g, W, H, dik, kare, selam, not) {
+      kapla(g, kare, 0, 0, W, H);
+      karart(g, 0, 0, W, H * 0.4, true, 0.72);
+      karart(g, 0, H * 0.5, W, H * 0.5, false, 0.92);
+      g.textAlign = 'center';
+      g.fillStyle = KAGIT;
+      // Harfler aralıklı: tarayıcının harf aralığı desteğine bağlı kalmadan tek tek dizilir
+      const b = dik ? 250 : 240, ara = b * 0.1, harf = [...'İZMİR'], tepe = dik ? 380 : 290;
+      g.font = '700 ' + b + 'px ' + BASLIK_YAZI;
+      const en = harf.map((k) => g.measureText(k).width);
+      let x = (W - en.reduce((t, k) => t + k + ara, -ara)) / 2;
+      g.textAlign = 'left';
+      harf.forEach((k, i) => { g.fillText(k, x, tepe); x += en[i] + ara; });
+      g.textAlign = 'center';
+      if (selam) { g.font = '400 ' + (dik ? 98 : 104) + 'px ' + BASLIK_YAZI; g.fillText(selam.join(' '), W / 2, H - (not ? (dik ? 370 : 296) : 190)); }
+      if (not) { g.textBaseline = 'top'; yaziKutusu(g, not, W / 2, H - (dik ? 318 : 254), W - 180, dik ? 54 : 48, 2, BASLIK_YAZI, 'italic 400'); g.textBaseline = 'alphabetic'; }
+      g.fillStyle = 'rgba(248,243,232,.6)';
+      g.fillRect(60, H - 122, W - 120, 2);
+      ayakYaz(g, 60, H - 54, W - 120, KAGIT, '#e6e0d2');
+    } },
+    pul: { ad: 'Pul', ciz(g, W, H, dik, kare, selam, not) {
+      const k = dik ? 60 : 64, ust = dik ? 150 : 56, w = W - 2 * k, h = H - ust - (dik ? 500 : 290), ic = 40, serit = 128;
+      g.fillStyle = KIREMIT;
+      g.fillRect(0, 0, W, H);
+      g.fillStyle = KAGIT;
+      g.fillRect(k, ust, w, h);
+      // Tırtık: kenar boyunca zemin renginde yarım daireler; iki kenarda da tam sayıya oturur
+      g.fillStyle = KIREMIT;
+      const nx = Math.round(w / 40), ny = Math.round(h / 40), daire = (x, y) => { g.beginPath(); g.arc(x, y, 12, 0, Math.PI * 2); g.fill(); };
+      for (let i = 0; i <= nx; i++) { daire(k + (i * w) / nx, ust); daire(k + (i * w) / nx, ust + h); }
+      for (let i = 1; i < ny; i++) { daire(k, ust + (i * h) / ny); daire(k + w, ust + (i * h) / ny); }
+      kapla(g, kare, k + ic, ust + ic, w - 2 * ic, h - ic - serit);
+      const y = ust + h - 40;
+      g.fillStyle = LACIVERT;
+      g.font = '700 68px ' + BASLIK_YAZI;
+      g.fillText('İZMİR', k + ic, y);
+      kuleCiz(g, W / 2, ust + h - serit + 16, 92, KIREMIT, KAGIT);
+      g.textAlign = 'right';
+      g.fillText('35', k + w - ic, y);
+      g.fillStyle = KAGIT;
+      const alt = ust + h;
+      g.textAlign = 'center';
+      if (selam) { g.font = '400 ' + (dik ? 98 : 80) + 'px ' + BASLIK_YAZI; g.fillText(selam.join(' '), W / 2, alt + (dik ? 146 : 92)); }
+      if (not) { g.textBaseline = 'top'; yaziKutusu(g, not, W / 2, alt + (selam ? (dik ? 192 : 118) : 50), W - 2 * k, dik ? 50 : 38, dik || !selam ? 2 : 1, BASLIK_YAZI, 'italic 400'); g.textBaseline = 'alphabetic'; }
+      ayakYaz(g, k, H - 44, w, KAGIT, '#f3ddd0');
+    } },
+    cini: { ad: 'Çini', ciz(g, W, H, dik, kare, selam, not) {
+      const b = 60, alt = dik ? 420 : 262, w = W - 2 * b, h = H - 2 * b;
+      g.fillStyle = g.createPattern(ciniKaro(b), 'repeat');
+      g.fillRect(0, 0, W, H);
+      g.fillStyle = '#1d3f8c';
+      g.fillRect(b - 6, b - 6, w + 12, h + 12);
+      g.fillStyle = '#f4f1e6';
+      g.fillRect(b, b, w, h);
+      kapla(g, kare, b + 14, b + 14, w - 28, h - alt - 14);
+      const y = b + h - alt;
+      g.textAlign = 'center';
+      g.fillStyle = '#1d3f8c';
+      if (selam) { g.font = '400 ' + (dik ? 98 : 84) + 'px ' + BASLIK_YAZI; g.fillText(selam.join(' '), W / 2, y + (dik ? 128 : 92)); }
+      if (not) { g.fillStyle = LACIVERT; g.textBaseline = 'top'; yaziKutusu(g, not, W / 2, y + (selam ? (dik ? 170 : 114) : 46), w - 80, dik ? 50 : 38, dik || !selam ? 2 : 1, BASLIK_YAZI, 'italic 400'); g.textBaseline = 'alphabetic'; }
+      ayakYaz(g, b + 24, H - b - 32, w - 48, '#1d3f8c', '#4b5666');
+    } }
+  };
+  function kartpostalCiz(kare, sec, not) {
+    const [W, H] = BOYLAR[sec.boy], c = document.createElement('canvas'), g = c.getContext('2d');
     c.width = W;
     c.height = H;
-    g.fillStyle = '#f8f3e8';
-    g.fillRect(0, 0, W, H);
-    g.drawImage(kare, PAY, PAY);
-    // Selam yazısı okunur kalsın diye görüntünün altı koyulaşır
-    const dip = PAY + kare.height, gecis = g.createLinearGradient(0, dip - kare.height * 0.45, 0, dip);
-    gecis.addColorStop(0, 'rgba(12,25,45,0)');
-    gecis.addColorStop(1, 'rgba(12,25,45,.75)');
-    g.fillStyle = gecis;
-    g.fillRect(PAY, dip - kare.height * 0.45, kare.width, kare.height * 0.45);
-    g.fillStyle = '#f8f3e8';
-    g.font = '400 132px ' + BASLIK_YAZI;
-    g.fillText("İzmir'den", PAY + 40, dip - 166);
-    g.fillText('selam', PAY + 40, dip - 44);
-    martiCiz(g, [[PAY + 120, PAY + 96, 104], [PAY + 236, PAY + 62, 70], [PAY + 300, PAY + 124, 50]], '#f8f3e8');
-    dalgaCiz(g, PAY, dip, kare.width, '#f8f3e8');
-    // Pul
-    const pw = 128, ph = 160, px = W - PAY - pw - 28, py = PAY + 28;
-    g.fillStyle = '#f8f3e8';
-    g.fillRect(px, py, pw, ph);
-    g.fillStyle = '#a8412a';
-    g.fillRect(px + 9, py + 9, pw - 18, ph - 18);
-    kuleCiz(g, px + pw / 2, py + 20, 94, '#f8f3e8', '#14263f');
-    g.textAlign = 'center';
-    g.font = '700 17px ' + GOVDE_YAZI;
-    g.fillStyle = '#f8f3e8';
-    g.fillText('İZMİR 35', px + pw / 2, py + ph - 18);
-    // Not, imza ve veri kaynağı
-    g.textAlign = 'left';
-    g.fillStyle = '#14263f';
-    g.textBaseline = 'top';
-    if (not) yaziKutusu(g, not, PAY + 4, dip + 26, W - 2 * PAY - 8, dik ? 52 : 46, 2, BASLIK_YAZI, 'italic 400');
-    else {
-      siluetCiz(g, PAY, H - 74, dik ? 780 : 520, '#d3c8ae');
-      gemiCiz(g, W - PAY - 210, H - 76, 200, '#14263f');
+    g.imageSmoothingQuality = 'high';
+    CERCEVELER[sec.cerceve].ciz(g, W, H, H > W, kare, SELAMLAR[sec.selam], not);
+    return c;
+  }
+  // Ziyaretçinin o anki bakışı: kamera yerinde durur, yalnız çizim boyu ve kadraj oranı değişir
+  function bakisAl() {
+    const k = S.camera;
+    return { konum: k.position.clone(), donme: k.quaternion.clone() };
+  }
+  function kartKaresi(bakis, W, H) {
+    const kam = S.camera, konum = kam.position.clone(), donme = kam.quaternion.clone(), oran = kam.aspect, fov = kam.fov;
+    const gorunum = kam.view && kam.view.enabled ? Object.assign({}, kam.view) : null, c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    kam.clearViewOffset();
+    kam.position.copy(bakis.konum);
+    kam.quaternion.copy(bakis.donme);
+    // Oran değişince görülen alan aynı kalsın: açı oranın kareköküyle, ölçülü sınırlar içinde değişir
+    const kat = Math.min(1.3, Math.max(0.72, Math.sqrt(oran / (W / H))));
+    kam.fov = (Math.atan(Math.tan((fov * Math.PI) / 360) * kat) * 360) / Math.PI;
+    kam.aspect = W / H;
+    kam.updateProjectionMatrix();
+    kam.updateMatrixWorld();
+    try {
+      const p = S.renderer.getPixelRatio();
+      S.goruntu.boyut(W / p, H / p);
+      kapla(c.getContext('2d'), ekranKaresi(), 0, 0, W, H);
+    } finally {
+      kam.position.copy(konum);
+      kam.quaternion.copy(donme);
+      kam.fov = fov;
+      kam.aspect = oran;
+      if (gorunum) kam.setViewOffset(gorunum.fullWidth, gorunum.fullHeight, gorunum.offsetX, gorunum.offsetY, gorunum.width, gorunum.height);
+      kam.updateProjectionMatrix();
+      kam.updateMatrixWorld();
+      S.goruntu.boyut(window.innerWidth, window.innerHeight);
+      ekranKaresi();
     }
-    g.textBaseline = 'alphabetic';
-    g.fillStyle = '#a8412a';
-    g.font = '700 26px ' + GOVDE_YAZI;
-    gevrekCiz(g, PAY + 20, H - 39, 13);
-    g.fillText('izmir.cloud', PAY + 48, H - 30);
-    g.fillStyle = '#555f6c';
-    g.textAlign = 'right';
-    g.font = '400 17px ' + GOVDE_YAZI;
-    g.fillText('Harita verisi: İzmir Büyükşehir Belediyesi Açık Veri Portalı (CC BY 4.0) · © OpenStreetMap', W - PAY - 4, H - 32);
     return c;
   }
   let kartNotu = '';
-  function kartpostalKaresi() {
-    const dik = window.innerHeight > window.innerWidth, c = document.createElement('canvas');
-    c.width = dik ? 1008 : 1428;
-    c.height = dik ? 1134 : 790;
-    kapla(c.getContext('2d'), ekranKaresi(), 0, 0, c.width, c.height);
-    return c;
-  }
+  const kartSec = { boy: null, cerceve: 'klasik', selam: 'selam' };
   function kartpostal(kap) {
-    let kare = kartpostalKaresi();
+    if (!kartSec.boy) kartSec.boy = window.innerHeight > window.innerWidth ? 'dikey' : 'yatay';
+    let bakis = bakisAl(), kare = null;
     kap.append(el('p', 'kesfetGiris', 'Haritada şu an ne görüyorsanız kartpostalda o çıkar. Başka bir manzara için haritayı çevirip yeniden çekin.'));
     const tuval = el('canvas', 'kartOnizleme');
     tuval.setAttribute('role', 'img');
     tuval.setAttribute('aria-label', "İzmir'den selam yazılı kartpostal önizlemesi");
     function tazele() {
-      const c = kartpostalCiz(kare, kartNotu.trim());
+      const c = kartpostalCiz(kare, kartSec, kartNotu.trim());
       tuval.width = c.width;
       tuval.height = c.height;
+      tuval.classList.toggle('dikey', kartSec.boy === 'dikey');
       tuval.getContext('2d').drawImage(c, 0, 0);
     }
-    tazele();
+    function cek() { kare = kartKaresi(bakis, ...BOYLAR[kartSec.boy]); tazele(); }
+    cek();
+    // Seçenek satırı: [değer, yazı] düğmeleri; seçili olan basılı görünür
+    const secenek = el('div', 'kartSecim');
+    function satir(ad, liste, secili, sec) {
+      const g = el('div'), etiket = el('span', '', ad);
+      etiket.id = 'kartSecim-' + secenek.children.length;
+      g.setAttribute('role', 'group');
+      g.setAttribute('aria-labelledby', etiket.id);
+      liste.forEach(([deger, yazi]) => {
+        const b = dugme(yazi, null, () => { g.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); sec(deger); });
+        b.setAttribute('aria-pressed', String(deger === secili));
+        g.append(b);
+      });
+      secenek.append(etiket, g);
+    }
+    satir('Boy', [['yatay', 'Yatay'], ['dikey', 'Dikey (hikâye)']], kartSec.boy, (d) => { kartSec.boy = d; cek(); });
+    satir('Çerçeve', Object.keys(CERCEVELER).map((k) => [k, CERCEVELER[k].ad]), kartSec.cerceve, (d) => { kartSec.cerceve = d; tazele(); });
+    satir('Yazı', [['selam', "İzmir'den selam"], ['sevgi', "İzmir'den sevgiler"], ['merhaba', 'Körfezden merhaba'], ['yok', 'Yazısız']], kartSec.selam, (d) => { kartSec.selam = d; tazele(); });
+    // Saat modu haritanın kendi düğmesiyle değişir; ışık oturunca aynı bakıştan yeniden çekilir
+    const mod = document.querySelector('#modlar button[data-mod].secili');
+    let isik = 0;
+    satir('Işık', [['gunduz', 'Gündüz'], ['gunbatimi', 'Gün batımı'], ['gece', 'Gece']], mod && mod.dataset.mod, (d) => {
+      const m = document.querySelector('#modlar button[data-mod="' + d + '"]'), no = ++isik, son = Date.now() + 9000;
+      if (m) m.click();
+      (function bekle() {
+        if (no !== isik || !kap.contains(tuval) || panel.hidden) return;
+        if (S.gokyuzu.geciste && Date.now() < son) { setTimeout(bekle, 120); return; }
+        cek();
+      })();
+    });
     const etiket = el('label', 'alanAdi', 'Notunuz (isteğe bağlı)'), not = el('input', 'alan');
     not.type = 'text';
     not.id = etiket.htmlFor = 'kartNot';
@@ -702,16 +855,21 @@
     not.addEventListener('input', () => { kartNotu = not.value; tazele(); });
     const is = el('div', 'kesfetIs'), davetYeri = el('div');
     const ver = async (b, paylas) => {
-      const blob = await tuvalBlob(tuval);
-      if (paylas) await resimPaylas(b, blob, 'izmirden-selam.jpg', "İzmir'den selam! " + SITE);
-      else { indir(blob, 'izmirden-selam.jpg'); duyur(b, 'İndirildi'); }
-      olay('kartpostal', { notlu: !!kartNotu.trim(), paylasim: !!paylas });
+      const blob = await tuvalBlob(tuval), ad = 'izmirden-selam-' + kartSec.boy + '.jpg';
+      if (paylas) await resimPaylas(b, blob, ad, "İzmir'den selam! " + SITE);
+      else { indir(blob, ad); duyur(b, 'İndirildi'); }
+      olay('kartpostal', { notlu: !!kartNotu.trim(), paylasim: !!paylas, boy: kartSec.boy, cerceve: kartSec.cerceve });
       davet('kartpostal', davetYeri);
     };
     const paylasilir = dosyaPaylasilir();
     if (paylasilir) is.append(dugme('Paylaş', 'paylas', (b) => ver(b, true), 'ana'));
-    is.append(dugme('İndir', 'indir', (b) => ver(b, false), paylasilir ? '' : 'ana'), dugme('Yeniden çek', 'donSag', () => { kare = kartpostalKaresi(); tazele(); }));
-    kap.append(tuval, etiket, not, is, el('p', 'kesfetKaynak', 'Notunuz yalnız bu cihazda karta yazılır; bir yere gönderilmez.'), davetYeri);
+    is.append(dugme('İndir', 'indir', (b) => ver(b, false), paylasilir ? '' : 'ana'), dugme('Yeniden çek', 'donSag', () => { bakis = bakisAl(); cek(); }));
+    kap.append(tuval, is, secenek, etiket, not, el('p', 'kesfetKaynak', 'Notunuz yalnız bu cihazda karta yazılır; bir yere gönderilmez.'), davetYeri);
+  }
+  const kartDugme = $('kartpostalDugme');
+  if (kartDugme) {
+    kartDugme.hidden = false;
+    kartDugme.addEventListener('click', () => ac('kartpostal'));
   }
 
   // ---------- Bülten ----------

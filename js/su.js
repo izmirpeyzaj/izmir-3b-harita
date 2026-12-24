@@ -247,6 +247,7 @@
   su.position.set(haritaX, -0.55, haritaZ);
   su.receiveShadow = true;
   su.renderOrder = 10; // karanın altında kalan pikseller boşuna boyanmasın
+  su.userData.her = true; // userData.her: 1905 görünümünde de çizilir (js/zaman.js)
   scene.add(su);
 
   // ---------- Çevre: haritanın kenarından ufka uzanan kıyılar ve dağlar ----------
@@ -312,6 +313,7 @@
     geo.computeVertexNormals();
     const cevre = new THREE.Mesh(geo, cevreMat);
     cevre.receiveShadow = true;
+    cevre.userData.her = true;
     scene.add(cevre);
   })();
 

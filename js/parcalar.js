@@ -55,7 +55,8 @@
       const a = v.toArray().map((q) => Math.round(q * 1000)).join();
       if (!no.has(a)) {
         no.set(a, konum.length / 3);
-        const s = 0.8 + 0.38 * tohum(v.x * 3 + b, v.z * 3 - v.y * 5, b);
+        // Yumuşak dalgalar: komşu köşeler birlikte kabarır, siluet köşelenmez; yaprak saçağını doku verir
+        const s = 0.98 + 0.1 * Math.sin(v.x * 2.7 + b * 1.9) * Math.cos(v.z * 2.3 - b) + 0.05 * Math.sin(v.y * 4.1 + b * 2.3);
         konum.push(v.x * s, v.y * s, v.z * s);
         normal.push(v.x, v.y, v.z);
       }
@@ -333,17 +334,23 @@
     const t = (k) => tohum(x, z, k), ana = ton(renk || '#47603c', (t(1) - 0.5) * 0.05 - (renk ? 0.06 : 0)), a = new THREE.Group();
     a.add(IZ.silindir(0.035 * s, 0.075 * s, 1.6 * s, 5, '#75553f', KABUK));
     const N = 9, konum = [], normal = [], dizin = [];
-    // Her kat: dışı girintili eğik koni eteği
-    [[0.55, 0.52, 0.62], [0.95, 0.43, 0.58], [1.35, 0.32, 0.55], [1.72, 0.2, 0.62]].forEach(([y, r, h], kat) => {
+    // Her kat: iki halkalı, dolgun kubbe (dış kenar, omuz, tepe)
+    [[0.62, 0.52, 0.66], [1.12, 0.41, 0.62], [1.58, 0.26, 0.76]].forEach(([y, r, h], kat) => {
       const bas = konum.length / 3;
-      for (let i = 0; i < N; i++) {
-        const q = (i / N) * Math.PI * 2 + kat * 0.35, e = (0.78 + 0.42 * t(10 + kat * 10 + i)) * r;
-        konum.push(Math.sin(q) * e * s, (y - e * 0.12) * s, Math.cos(q) * e * s);
-        normal.push(Math.sin(q) * 0.8, 0.6, Math.cos(q) * 0.8);
-      }
-      konum.push(0, (y + h) * s, 0, 0, (y + 0.04) * s, 0);
+      [[1, -0.12, 0.95, 0.1], [0.72, 0.45, 0.72, 0.7]].forEach(([k, yk, ny, nyuk]) => {
+        for (let i = 0; i < N; i++) {
+          const q = (i / N) * Math.PI * 2 + kat * 0.35, e = (0.9 + 0.2 * t(10 + kat * 10 + i)) * r * k;
+          konum.push(Math.sin(q) * e * s, (y + h * yk) * s, Math.cos(q) * e * s);
+          normal.push(Math.sin(q) * ny, nyuk, Math.cos(q) * ny);
+        }
+      });
+      konum.push(0, (y + h) * s, 0, 0, (y + 0.02) * s, 0);
       normal.push(0, 1, 0, 0, -1, 0);
-      for (let i = 0; i < N; i++) dizin.push(bas + i, bas + (i + 1) % N, bas + N, bas + (i + 1) % N, bas + i, bas + N + 1);
+      const T = bas + 2 * N;
+      for (let i = 0; i < N; i++) {
+        const j = (i + 1) % N, a = bas + i, b = bas + j, c = a + N, d = b + N;
+        dizin.push(a, b, d, a, d, c, c, d, T, b, a, T + 1);
+      }
     });
     a.add(yuzey(konum, normal, dizin, ana, { doku: 'yaprak' }));
     g.add(koy(a, x, 0.1, z, t(2) * 6));

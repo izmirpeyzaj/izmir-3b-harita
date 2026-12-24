@@ -132,7 +132,7 @@
   const sekizde = (aci) => Math.round(aci / 45) % 8;
   const YON = ['kuzeyde', 'kuzeydoğuda', 'doğuda', 'güneydoğuda', 'güneyde', 'güneybatıda', 'batıda', 'kuzeybatıda'];
   const YON_OK = ['⬆️', '↗️', '➡️', '↘️', '⬇️', '↙️', '⬅️', '↖️'];
-  const mesafe = (m) => (m < 1000 ? Math.max(50, Math.round(m / 50) * 50) + ' m' : (m / 1000).toFixed(m < 9950 ? 1 : 0).replace('.', ',') + ' km');
+  const mesafe = (m) => (m < 975 ? Math.max(50, Math.round(m / 50) * 50) + ' m' : (m / 1000).toFixed(m < 9950 ? 1 : 0).replace('.', ',') + ' km');
   const kademe = (m) => (m <= 1000 ? 'yakin' : m <= 4000 ? 'orta' : 'uzak');
 
   // ---------- İpuçları ----------
@@ -156,8 +156,48 @@
   }
 
   // ---------- Rotalar ----------
-  // Notlar yerlerin haritadaki kaynaklı açıklamalarından kısaltıldı.
+  // Notlar yerlerin haritadaki kaynaklı açıklamalarından kısaltıldı. Durak: [yer, neden, önerilen süre, sonrakine nasıl gidilir]; son ikisi isteğe bağlı.
+  // Restorasyondaki ya da halka kapalı yerler rotaya konmaz: Latife Hanım Köşkü,
+  // Smyrna Antik Tiyatrosu ve Temmuz 2026'da bakıma alınan teleferik. Açıldıkları doğrulanınca eklenebilir.
   const ROTALAR = [
+    {
+      id: 'bir-gun', ad: 'Bir günde İzmir', cizim: 'rehber', gezi: true, anlat: 'Meydandan çarşıya, Kordon\'dan vapurla karşı kıyıya: tek günde en çok İzmir.',
+      son: 'Meydan, çarşı, antik kent, Kordon, vapur ve gün batımı. Bir güne ancak bu kadar İzmir sığar.',
+      duraklar: [
+        ['saat-kulesi', 'Güne kentin buluşma noktasında başlayın. Metro, tramvay ve vapur buraya çıkar.', '20-30 dk', 'Yürüyerek. Çarşının girişi meydanın kara tarafında.'],
+        ['kemeralti', 'Dükkânlar yeni açılırken çarşı daha sakindir. Anafartalar Caddesi eski limanın kıyısını izler.', '1-1,5 saat', 'Çarşının içinden yürüyerek, birkaç dakika.'],
+        ['kizlaragasi', '1744\'ten kalma hanın avlusu kahve molası için birebir. Hisar Camii hemen yanında.', '45 dk', 'Çarşının içinden Namazgâh yönüne yürüyerek.'],
+        ['agora', 'Çarşıdan çıkıp Roma dönemi Smyrna\'sına girersiniz. Bazilikanın bodrum kemerlerini atlamayın.', '1-1,5 saat', 'Basmane üzerinden yürüyerek, yaklaşık yirmi dakika.'],
+        ['kulturpark', 'Kentin ortasında gölgeli bir ara. Ağaçların altında oturup ayaklarınızı dinlendirin.', '45 dk', 'Alsancak yönüne yürüyerek ya da Kültürpark durağından Konak tramvayıyla Hocazade Camii durağına.'],
+        ['birinci-kordon', 'Çimler, bisiklet yolu ve körfez. Karşıda bir sonraki durağınız görünür.', '1 saat', 'Alsancak İskelesi\'nden Karşıyaka vapuruyla.'],
+        ['karsiyaka-iskele', 'Vapurdan inince çarşı tam karşınızda başlar. Bir şeyler atıştırmanın yeri burası.', '1 saat', 'Karşıyaka tramvayıyla Çarşı durağına; hava güzelse sahilden yürüyerek.'],
+        ['bostanli', 'Günü ahşap basamaklarda, güneşi körfeze indirerek bitirin.', 'Gün batımına kadar']
+      ]
+    },
+    {
+      id: 'cocukla', ad: 'Çocukla İzmir', cizim: 'marti', gezi: true, anlat: 'Dinozor, deney, kumru, tramvay ve vapur; yürüyüşü az bir gün.',
+      son: 'Bir günde iki müze, bir tramvay, bir vapur ve bir asansör. Uyku garantili.',
+      duraklar: [
+        ['karsiyaka-bilim-muzesi', 'Dokunması serbest 60\'tan fazla deney düzeneği. Okul gruplarına rastlamamak için hafta sonu daha uygun.', '1-1,5 saat', 'Aynı bulvar üzerinde, birkaç dakika yürüyerek.'],
+        ['evrensel-cocuk-muzesi', 'Bahçede dinozorlar ve fosil kazı alanı, içeride gökevi var.', '1,5-2 saat', 'Bilim Müzesi durağından Karşıyaka tramvayıyla Yunuslar durağına.'],
+        ['kumrucu-omur', '1962\'den beri kömür ızgarasında kumru. Acıkan çocuğun en hızlı çözümü.', '45 dk', 'Yunuslar durağından tramvayla Karşıyaka İskele durağına.'],
+        ['karsiyaka-sahili', 'Çimler, oyun alanları ve deniz. Vapurdan önce enerji atma yeri.', '45 dk', 'Karşıyaka İskelesi\'nden Konak vapuruyla. Martılar yol boyunca eşlik eder.'],
+        ['saat-kulesi', 'İskelenin yanı başında güvercinli meydan ve 1901\'den beri ayakta duran kule.', '30 dk', 'Konak İskele durağından tramvayla Karataş durağına.'],
+        ['asansor', 'Sokaktan bir kabine binip tepeden körfeze bakmak günün finali.', '45 dk']
+      ]
+    },
+    {
+      id: 'yagmurlu', ad: 'Yağmurlu gün', cizim: 'kapi', gezi: true, anlat: 'Damı olan yerler: müzeler, eski gümrük binası ve han.',
+      son: 'Yağmur dinmediyse bir çay daha söyleyin.',
+      duraklar: [
+        ['izmir-kultur-sanat-fabrikasi', '1884\'ten kalma tütün fabrikasında arkeoloji, etnografya ve resim koleksiyonları. Yarım gün bile dolar.', '2 saat', 'Atatürk Kapalı Spor Salonu durağından Konak tramvayıyla Gazi Bulvarı durağına.'],
+        ['apikam', 'Eski itfaiye binasında kentin belleği: fotoğraflar, kartpostallar, gazeteler.', '45 dk', 'Gazi Bulvarı durağından tramvayla Konak İskele durağına, oradan Bahribaba Parkı\'na yürüyerek.'],
+        ['izmir-arkeoloji-muzesi', 'Bronz atlet, Klazomenai lahitleri ve Belevi kabartmaları.', '1 saat', 'Yolun karşısı.'],
+        ['izmir-etnografya-muzesi', 'Eski eczane, gelin odası, nazar boncuğu ocağı: 19. yüzyıl İzmir\'i oda oda.', '45 dk', 'Meydandan geçip kıyıdan yürüyerek, yaklaşık on beş dakika.'],
+        ['konak-pier', 'Eski gümrük binasında sinema, mağaza ve körfeze bakan pencereler.', '1 saat', 'Yürüyerek. Hanın girişi çarşının deniz tarafında.'],
+        ['kizlaragasi', 'Kemerli koridorlarda el işi dükkânları. Yağmurun sesini kahveyle dinleyin.', '45 dk']
+      ]
+    },
     {
       id: 'ilk-kez', ad: 'İlk kez İzmir', cizim: 'palmiye', anlat: 'Şehre yeni gelenin de, misafir gezdirenin de ilk günü.',
       son: 'Şehrin ana hatlarını artık biliyorsunuz. Gerisi yürürken gelir.',
@@ -172,17 +212,17 @@
       ]
     },
     {
-      id: 'lezzet', ad: 'Boyozdan şambaliye', cizim: 'gevrek', anlat: 'Sabah fırından başlayıp şerbetle biten bir yürüyüş.',
+      id: 'lezzet', ad: 'Lezzet turu', cizim: 'gevrek', gezi: true, anlat: 'Boyozdan şambaliye: sabah fırından başlayıp şerbetle biten bir yürüyüş.',
       son: 'Kahvaltı, börek, kahve ve tatlı tamam. Şimdi biraz yürümek iyi gelir.',
       duraklar: [
-        ['zeynel-ergin-gevrek-firini', 'Kentin en eski gevrek fırını olarak anılır. Halkalar kara fırından iri ve bol susamlı çıkar; adı simit değil, gevrek.'],
-        ['alsancak-dostlar-firini', 'Sefarad kökenli boyozun bilinen adreslerinden, 1983\'ten beri. Yanına haşlanmış yumurta ve sübye.'],
-        ['celebi-bomba', 'Akışkan çikolatalı bombanın ortaya çıktığı yer olarak bilinir. Anlatılana göre bir dostun ziyareti için doğaçlama yapılmış.'],
-        ['sevinc-pastanesi', '1957\'den beri torpil, pavlova ve sakızlı paskalya çöreği.'],
-        ['havra-sokagi', 'Balık, peynir, turşu, sebze. Geçmişte İzmir Yahudi cemaatinin koşer gıda merkeziydi.'],
-        ['aysa-bosnak-borekcisi', 'Abacıoğlu Hanı\'nın avlusunda Boşnak böreği ve mantısı. Öğlen erken davranın.'],
-        ['kizlaragasi', 'Tatlıdan önce avluda bir Türk kahvesi.'],
-        ['hisaronu-sambalicisi', 'İrmik, yoğurt ve şeker; üstünde badem. 1942\'den beri, tercihen kaymaklı.']
+        ['zeynel-ergin-gevrek-firini', 'Kentin en eski gevrek fırını olarak anılır. Halkalar kara fırından iri ve bol susamlı çıkar; adı simit değil, gevrek.', '20 dk', 'Kıbrıs Şehitleri Caddesi\'ne doğru birkaç dakika yürüyerek.'],
+        ['alsancak-dostlar-firini', 'Sefarad kökenli boyozun bilinen adreslerinden, 1983\'ten beri. Yanına haşlanmış yumurta ve sübye.', '30 dk', 'Cadde boyunca liman yönüne yürüyerek.'],
+        ['celebi-bomba', 'Akışkan çikolatalı bombanın ortaya çıktığı yer olarak bilinir. Anlatılana göre bir dostun ziyareti için doğaçlama yapılmış.', '15 dk', 'Kıbrıs Şehitleri Caddesi boyunca geri yürüyerek, yaklaşık on dakika.'],
+        ['sevinc-pastanesi', '1957\'den beri torpil, pavlova ve sakızlı paskalya çöreği.', '30 dk', 'Hocazade Camii durağından Konak tramvayıyla Gazi Bulvarı durağına, oradan çarşıya yürüyerek.'],
+        ['havra-sokagi', 'Balık, peynir, turşu, sebze. Geçmişte İzmir Yahudi cemaatinin koşer gıda merkeziydi.', '30 dk', 'Çarşının içinden yürüyerek, birkaç dakika.'],
+        ['aysa-bosnak-borekcisi', 'Abacıoğlu Hanı\'nın avlusunda Boşnak böreği ve mantısı. Öğlen erken davranın.', '45 dk', 'Çarşının içinden yürüyerek, birkaç dakika.'],
+        ['kizlaragasi', 'Tatlıdan önce avluda bir Türk kahvesi.', '30 dk', 'Hisar Camii\'nin arkasına, bir iki dakika yürüyerek.'],
+        ['hisaronu-sambalicisi', 'İrmik, yoğurt ve şeker; üstünde badem. 1942\'den beri, tercihen kaymaklı.', '15 dk']
       ]
     },
     {
@@ -213,14 +253,13 @@
     },
     {
       id: 'cumhuriyet', ad: 'Cumhuriyet\'in izinde', cizim: 'bayrak', anlat: 'Kordon\'daki meydanlardan Karşıyaka\'ya.',
-      son: 'Meydan, müze, park ve bir annenin mezarı: yeni bir şehrin hikâyesi bu duraklardan geçiyor.',
+      son: 'Meydan, park, sahne ve bir annenin mezarı: yeni bir şehrin hikâyesi bu duraklardan geçiyor.',
       duraklar: [
         ['ataturk-aniti', 'Pietro Canonica\'nın bronz heykeli 1932\'de açıldı. Atatürk\'ün eli denizi, "ilk hedef"i gösterir.'],
         ['ataturk-muzesi', 'Belediye 1926\'da satın alıp Atatürk\'e armağan etti. 1941\'de, İzmir\'e gelişinin yıl dönümünde müze oldu.'],
         ['cumhuriyet-agaci', 'Cumhuriyet\'in 80. yılı için dikildi. 9 Eylül ve 29 Ekim\'de meydan dolup taşar.'],
         ['kulturpark', '1922 yangınında yanan alan 1 Eylül 1936\'da fuarla birlikte park olarak açıldı.'],
         ['elhamra', '1926\'da tamamlandı. İzmir suikast davasının ilk duruşmaları ve kentin ilk sesli film gösterimi bu salonda yapıldı.'],
-        ['latife-kosku', 'Uşakizade ailesinin köşkü. Zübeyde Hanım 14 Ocak 1923\'te burada öldü.'],
         ['zubeyde-hanim', 'Atatürk gösterişli projeyi istemedi. Anıt, yaklaşık 10 tonluk bir kaya ve kısa bir yazıttan oluşur.']
       ]
     },
@@ -239,13 +278,12 @@
       ]
     },
     {
-      id: 'antik', ad: '8.500 yıl yürüyüşü', cizim: 'sutun', anlat: 'Neolitik köyden Roma tiyatrosuna, zaman sırasıyla.',
+      id: 'antik', ad: '8.500 yıl yürüyüşü', cizim: 'sutun', anlat: 'Neolitik köyden Roma su kemerlerine, zaman sırasıyla.',
       son: 'Aynı şehir birkaç kez yer değiştirdi, adını hep yanında taşıdı.',
       duraklar: [
         ['yesilova', 'İzmir\'in bilinen en eski yerleşimi. Yaklaşık 8.500 yıl önce kuruldu, ancak 2003\'te bulundu.'],
         ['eski-smyrna-tepekule', 'İlk kent. En parlak dönemi MÖ 7. yüzyıldı; MÖ 545\'te Persler yıktı.'],
         ['kadifekale', 'Şehir bu tepeye ve eteğine taşındı. İlk surlar Antigonos ve Lysimakhos döneminden.'],
-        ['smyrna-antik-tiyatrosu', 'Yaklaşık 20 bin kişilik. Kazılar sürüyor, henüz ziyarete açık değil.'],
         ['agora', '165 metrelik bazilikası, bilinen en büyük Roma bazilikaları arasında.'],
         ['su-kemerleri', 'Vadinin iki yanını birleştirip Smyrna\'ya su taşıdı. Roma ya da Bizans dönemine tarihlenir.'],
         ['izmir-arkeoloji-muzesi', 'Kazılardan çıkanlar burada: bronz atlet, Klazomenai lahitleri, Tunç Çağı\'ndan Bizans\'a.']
@@ -253,14 +291,13 @@
     },
     {
       id: 'gunbatimi', ad: 'Gün batımının peşinde', cizim: 'gunbatimi', anlat: 'Körfezin çevresinde, güneşe karşı oturulacak yerler.',
-      son: 'Aynı güneş, yedi ayrı manzara. Gün modunu "Gün batımı" yapıp yeniden dolaşmayı deneyin.',
+      son: 'Aynı güneş, altı ayrı manzara. Gün modunu "Gün batımı" yapıp yeniden dolaşmayı deneyin.',
       duraklar: [
         ['kus-cenneti', 'Gediz Deltası\'nda flamingolar. En zengin gözlem mevsimleri ilkbahar ve sonbahar.'],
         ['bostanli', 'Basamaklı ahşap teras 2016\'da açıldı. En kalabalık saatini adı söylüyor.'],
         ['birinci-kordon', 'Çimler, bisiklet yolu ve körfez. Akşamüstü en canlı zamanı.'],
         ['asansor', 'Dario Moreno Sokağı\'ndan girip terasa çıkın; burada en çok tercih edilen saat gün batımı.'],
         ['goztepe-sahili', '1980\'lerin dolgusuyla oluşan kıyıda ahşap iskeleler ve oturma alanları.'],
-        ['teleferik', '810 metrelik hatla Dede Dağı\'na. Açık havada körfezin tamamı ayaklarınızın altında.'],
         ['sahilevleri', 'Körfezin batı ucu. Olta, bisiklet ve uzun bir gün sonu.']
       ]
     }
@@ -269,6 +306,14 @@
     r.duraklar = r.duraklar.filter(([id]) => yer[id]);
     r.yol = r.duraklar.reduce((t, [id], i) => t + (i ? uzaklik(r.duraklar[i - 1][0], id) : 0), 0);
   });
+  // Google Haritalar yön bağlantısı (anahtarsız): yer adı + ilçe + İzmir. Ara durak verilince bütün rota tek bağlantı olur.
+  const HARITA_ADI = { 'karsiyaka-iskele': 'Karşıyaka Vapur İskelesi', kulturpark: 'Kültürpark', 'birinci-kordon': 'Birinci Kordon' };
+  const haritaAdi = (id) => (HARITA_ADI[id] || yer[id].ad.replace(/\s*\([^)]*\)/g, '')) + ', ' + yer[id].ilce + ', İzmir';
+  function yolTarifi(idler) {
+    const p = { api: 1, destination: haritaAdi(idler[idler.length - 1]) };
+    if (idler.length > 1) { p.origin = haritaAdi(idler[0]); if (idler.length > 2) p.waypoints = idler.slice(1, -1).map(haritaAdi).join('|'); }
+    return 'https://www.google.com/maps/dir/?' + Object.keys(p).map((k) => k + '=' + encodeURIComponent(p[k])).join('&');
+  }
   // Rota kaydı: { kimlik: { d: kaldığı durak, b: bitirme zamanı } }
   const RK = depo.oku('izmir-rotalar') || {};
 
@@ -299,6 +344,15 @@
     if (simge) b.prepend(IZ.ikon(simge));
     b.addEventListener('click', is);
     return b;
+  }
+  function yolDugmesi(yazi, idler, sinif) {
+    const a = el('a', sinif, yazi);
+    a.href = yolTarifi(idler);
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.prepend(IZ.ikon('dis'));
+    a.append(el('span', 'gizliYazi', ' (Google Haritalar, yeni sekmede açılır)'));
+    return a;
   }
   let gorunum = null, acan = null;
   const kucuk = document.getElementById('kucukHaritaCizim');
@@ -475,8 +529,9 @@
     g.addEventListener('input', () => {
       const a = sade(g.value.trim());
       if (!a) { oneriKapat(); return; }
+      const adi = (v) => sade(v.ad + ' ' + (v.arama || ''));
       const puan = (v) => { const s = sade(v.ad); return s.startsWith(a) ? 0 : s.includes(' ' + a) ? 1 : 2; };
-      const l = Object.values(yer).filter((v) => sade(v.ad).includes(a) && !D.tahmin.includes(v.id)).sort((x, y) => puan(x) - puan(y) || !!x.kucuk - !!y.kucuk).slice(0, 6);
+      const l = Object.values(yer).filter((v) => adi(v).includes(a) && !D.tahmin.includes(v.id)).sort((x, y) => puan(x) - puan(y) || !!x.kucuk - !!y.kucuk).slice(0, 6);
       oneri.innerHTML = '';
       sira = -1;
       g.removeAttribute('aria-activedescendant');
@@ -627,7 +682,7 @@
     durakGoster(Math.min((RK[r.id] || {}).d || 0, r.duraklar.length - 1));
   }
   function durakGoster(i) {
-    const r = rota, [id, not] = r.duraklar[i], v = yer[id], son = i === r.duraklar.length - 1;
+    const r = rota, [id, not, sure, gidis] = r.duraklar[i], v = yer[id], son = i === r.duraklar.length - 1;
     RK[r.id] = Object.assign({}, RK[r.id], { d: i });
     depo.yaz('izmir-rotalar', RK);
     govde.classList.remove('gKart');
@@ -641,7 +696,15 @@
     });
     panel.appendChild(el('h3', 'gDurak', v.ad));
     panel.appendChild(el('p', 'gNot', not));
-    if (!son) panel.appendChild(el('p', 'defterNot', 'Sıradaki: ' + yer[r.duraklar[i + 1][0]].ad + ', kuş uçuşu ' + mesafe(uzaklik(id, r.duraklar[i + 1][0]))));
+    if (sure) panel.appendChild(el('p', 'gSure')).append(el('b', '', 'Önerilen süre'), ' ', el('span', '', sure));
+    if (!son) {
+      const s = panel.appendChild(el('div', 'gSirada'));
+      s.append(el('b', '', 'Sıradaki: ' + yer[r.duraklar[i + 1][0]].ad), el('small', '', 'Kuş uçuşu ' + mesafe(uzaklik(id, r.duraklar[i + 1][0]))));
+      if (gidis) s.append(el('p', '', gidis));
+    }
+    const yol = panel.appendChild(el('div', 'gYol'));
+    yol.append(yolDugmesi('Yol tarifi', [id]));
+    if (r.gezi && !i) yol.append(yolDugmesi('Bütün rota', r.duraklar.map((d) => d[0])), el('p', 'defterNot', 'Açılış saatleri, müzelerin kapalı günleri ve vapur seferleri değişir; yola çıkmadan bakın.'));
     const alt = panel.appendChild(el('div', 'oyunAlt'));
     if (i) alt.appendChild(dugme('Önceki', () => durakGoster(i - 1)));
     alt.appendChild(dugme('Bilgi kartı', () => govde.classList.add('gKart'), 'gKartDugme'));
@@ -691,10 +754,47 @@
     git(sonSasirt);
   }
 
-  IZ.gunluk = { bilmece: bilmeceAc, rotalar: rotalarAc, sasirt, kapat };
+  IZ.gunluk = { gunBatimi, bilmece: bilmeceAc, rotalar: rotalarAc, sasirt, kapat };
+
+  // ---------- Gün batımı: burada hesaplanır, dış servis yok ----------
+  // NOAA güneş denklemleri; İzmir 38,42 K 27,14 D, ufuk -0,833 derece. Gün ve saat her zaman Türkiye saatidir (UTC+3).
+  function gunBatimi(an) {
+    const EN = 38.42 * RAD, BOY = 27.14, gun = Math.floor((an + 108e5) / 864e5); // 1970'ten bu yana Türkiye günü
+    let dk = 1080, dek = 0; // UTC+3 dakikası; ikinci geçiş güneşin batış anındaki konumunu kullanır
+    for (let i = 0; i < 3; i++) {
+      const T = (gun + (dk - 180) / 1440 - 10957.5) / 36525; // J2000'den bu yana yüzyıl
+      const L = (280.46646 + 36000.76983 * T) % 360, M = (357.52911 + 35999.05029 * T) * RAD, e = 0.016708634 - 0.000042037 * T;
+      const C = (1.914602 - 0.004817 * T) * Math.sin(M) + 0.019993 * Math.sin(2 * M) + 0.000289 * Math.sin(3 * M);
+      const lam = (L + C - 0.00569) * RAD, eps = 23.43929 * RAD, y = Math.tan(eps / 2) ** 2, L2 = 2 * L * RAD;
+      dek = Math.asin(Math.sin(eps) * Math.sin(lam));
+      const zaman = 4 / RAD * (y * Math.sin(L2) - 2 * e * Math.sin(M) + 4 * e * y * Math.sin(M) * Math.cos(L2) - 0.5 * y * y * Math.sin(2 * L2) - 1.25 * e * e * Math.sin(2 * M));
+      const saat = Math.acos((Math.cos(90.833 * RAD) - Math.sin(EN) * Math.sin(dek)) / (Math.cos(EN) * Math.cos(dek))) / RAD;
+      dk = 720 - 4 * BOY - zaman + 180 + 4 * saat;
+    }
+    const h = Math.round(dk), aci = 360 - Math.acos((Math.sin(dek) - Math.sin(EN) * Math.cos(90.833 * RAD)) / (Math.cos(EN) * Math.sin(90.833 * RAD))) / RAD;
+    return { dakika: h, saat: Math.floor(h / 60) + '.' + String(h % 60).padStart(2, '0'), aci, gecti: Math.floor((an + 108e5) / 6e4) % 1440 >= h };
+  }
+  // Güneşin battığı yönde önü en açık yer: kıyı verisinden, her aday için o yöndeki su uzaklığına bakılarak seçildi
+  function batimYeri(aci) {
+    if (aci < 262) return ['bostanli', 'Bu mevsim güneş güneybatıya kayar; terasın önünde o yön açık denizdir.'];
+    if (aci < 288) return ['birinci-kordon', 'Bu mevsim güneş neredeyse tam batıda; Kordon\'un karşısında körfez uzanır.'];
+    return ['asansor', 'Yazın güneş kuzeybatıda batar; üst terastan körfezin üstüne inişi görünür.'];
+  }
+  function gunBatimiCiz(kap) {
+    const g = gunBatimi(Date.now()), [id, neden] = batimYeri(g.aci), k = kap.appendChild(el('section', 'gBatim'));
+    k.append(IZ.ikon('gunbatimi'));
+    const y = k.appendChild(el('div'));
+    y.append(el('b', '', 'Bugün gün batımı ' + g.saat), el('p', '', g.gecti ? 'Güneş battı; yarın için aynı yer hâlâ iyi bir seçim.' : 'İzleme yeri önerimiz: ' + yer[id].ad + '. ' + neden));
+    y.append(dugme(yer[id].ad, () => {
+      const m = document.querySelector('#modlar button[data-mod="gunbatimi"]');
+      if (m) m.click();
+      IZ.kesfet.haritadaGoster(id, 'Bugüne dön');
+    }, '', 'kesfet'));
+  }
 
   // ---------- Girişler: Keşfet panelinin "Bugün" sekmesi (js/etkinlik.js) ----------
   function bugunCiz(kap) {
+    gunBatimiCiz(kap);
     gunuAc();
     const [hedef, soru] = bilmece(D.gun), n = D.tahmin.length;
     kap.append(el('h3', 'gBugun', 'Günün bilmecesi'), el('p', 'gSoru', soru));

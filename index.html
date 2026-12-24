@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>İzmir 3B Şehir Haritası</title>
   <meta name="description" content="İzmir'in otuz ilçesinin üç boyutlu, etkileşimli haritası: simge yapılar, müzeler, restoranlar, meyhaneler, konser mekânları, AVM'ler ve parklar. Gerçek kıyı, yol, metro, İZBAN, tramvay ve vapur verisiyle; tarayıcıda oynanan beş oyunla.">
   <meta property="og:title" content="İzmir 3B Şehir Haritası">
@@ -30,8 +30,8 @@
     // Telefona eklenebilirlik; file:// ile açılınca tarayıcı manifest'i reddettiği için yalnız sunucuda bağlanır
     if (location.protocol !== 'file:') document.head.insertAdjacentHTML('beforeend', '<link rel="manifest" href="manifest.webmanifest">');
   </script>
-  <link rel="stylesheet" href="css/stil.css?s=64">
-  <link rel="stylesheet" href="css/kesfet.css?s=64">
+  <link rel="stylesheet" href="css/stil.css?s=65">
+  <link rel="stylesheet" href="css/kesfet.css?s=65">
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://izmir.cloud/#site","url":"https://izmir.cloud/","name":"İzmir 3B Şehir Haritası","inLanguage":"tr","publisher":{"@id":"https://izmirpeyzaj.com.tr/#kurulus"}},{"@type":"WebApplication","@id":"https://izmir.cloud/#uygulama","url":"https://izmir.cloud/","name":"İzmir 3B Şehir Haritası","description":"İzmir'in otuz ilçesinin üç boyutlu, etkileşimli haritası; haftalık etkinlikler, yıllık takvim, test ve oyunlarla.","applicationCategory":"TravelApplication","operatingSystem":"Web","browserRequirements":"JavaScript ve WebGL gerekir","inLanguage":"tr","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"},"image":"https://izmir.cloud/gorsel/paylasim.jpg","isPartOf":{"@id":"https://izmir.cloud/#site"},"creator":{"@id":"https://izmirpeyzaj.com.tr/#kurulus"},"about":{"@type":"City","name":"İzmir","sameAs":"https://tr.wikipedia.org/wiki/%C4%B0zmir"}},{"@type":"Organization","@id":"https://izmirpeyzaj.com.tr/#kurulus","name":"İzmir Peyzaj ve Sulama Sistemleri","url":"https://izmirpeyzaj.com.tr"}]}</script>
   <!-- Umami ziyaret takibi (analiz.oncu.cc). Yalnızca izmir.cloud'da çalışır: yerelde ve github.io'da veri göndermez. -->
   <script defer src="https://analiz.oncu.cc/script.js" data-website-id="a20539ab-d864-488f-87e1-fde8fe6a7c7e" data-domains="izmir.cloud"></script>
@@ -426,6 +426,7 @@
     <symbol id="i-kesfet" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m15.8 8.2-2.3 5.3-5.3 2.3 2.3-5.3z"/></symbol>
     <symbol id="i-takvim" viewBox="0 0 24 24"><path d="M4.5 6h15v14h-15zM4.5 10.5h15M8.5 3.5V8M15.5 3.5V8M12 13v4.5M9.8 15.2h4.4"/></symbol>
     <symbol id="i-paylas" viewBox="0 0 24 24"><path d="M12 15V3.5M8 7l4-4 4 4M7.5 11H5v9.5h14V11h-2.5"/></symbol>
+    <symbol id="i-kamera" viewBox="0 0 24 24"><path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4z"/><circle cx="12" cy="13.2" r="3.4"/></symbol>
     <symbol id="i-indir" viewBox="0 0 24 24"><path d="M12 3.5V15M8 11.5l4 4 4-4M5 20h14"/></symbol>
     <symbol id="i-kule" viewBox="0 0 24 24"><path d="M7 20.5h10M8.5 20.5V13h7v7.5M9.5 13V7.5h5V13M8.5 13h7M9 7.5h6M10 7.5a2 2.5 0 0 1 4 0M12 5V2.5M11 20.5V17.5a1 1 0 0 1 2 0v3M12 9.5v1.3"/></symbol>
     <symbol id="i-ses" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15 9a4 4 0 0 1 0 6M17.5 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
@@ -505,7 +506,9 @@
       <button type="button" data-kalite="yuksek">Yüksek</button>
       <button type="button" data-kalite="orta">Orta</button>
       <button type="button" data-kalite="dusuk">Düşük</button>
+      <button type="button" data-kalite="hafif">En hafif<small>eski telefonlar</small></button>
     </div>
+    <button type="button" id="dilDugme" lang="en" title="English" aria-label="English">EN</button>
   </nav>
 
   <section id="kart" class="panel" hidden aria-labelledby="kartAd">
@@ -538,6 +541,7 @@
     <button type="button" data-g="donSol" aria-label="Sola döndür" title="Sola döndür (Q)"><svg class="ikon" aria-hidden="true"><use href="#i-donSol"/></svg></button>
     <button type="button" data-g="donSag" aria-label="Sağa döndür" title="Sağa döndür (E)"><svg class="ikon" aria-hidden="true"><use href="#i-donSag"/></svg></button>
     <button type="button" id="kuzey" aria-label="Kuzey yukarı" title="Kuzey yukarı"><svg class="ikon" aria-hidden="true"><use href="#i-kuzey"/></svg></button>
+    <button type="button" id="kartpostalDugme" hidden aria-label="Bu manzaradan kartpostal yap" title="Bu manzaradan kartpostal yap"><svg class="ikon" aria-hidden="true"><use href="#i-kamera"/></svg></button>
   </nav>
   <div id="kucukHarita" class="panel" title="Gitmek istediğiniz yere tıklayın">
     <svg id="kucukHaritaCizim" role="img" aria-label="Küçük harita"></svg>
@@ -547,6 +551,14 @@
   <section id="defter" class="panel" hidden aria-label="Keşif defteri"></section>
   <section id="gunluk" class="panel" hidden></section>
   <div id="bildirim" class="panel" hidden role="status"></div>
+  <section id="baglam" hidden role="alertdialog" aria-labelledby="baglamBaslik" aria-describedby="baglamYazi">
+    <div class="panel">
+      <b id="baglamBaslik">Harita durdu</b>
+      <p id="baglamYazi">Cihazın ekran belleği doldu. Sayfayı yenileyince harita daha hafif görüntüyle açılır; defteriniz ve puanlarınız silinmez.</p>
+      <button id="baglamYenile" type="button">Sayfayı yenile</button>
+    </div>
+  </section>
+  <div id="dilOneri" class="panel" hidden role="region" lang="en" aria-label="Language"><p>This map is also available in English.</p><button type="button" data-dil="en">View in English</button><button type="button" data-dil="tr" aria-label="Stay in Turkish">×</button></div>
   <section id="kesfet" class="panel" hidden aria-label="Keşfet"></section>
   <section id="hakkinda" class="panel" hidden aria-labelledby="hakkindaBaslik">
     <div class="oyunUst"><b id="hakkindaBaslik">Bu harita hakkında</b><span></span><button id="hakkindaKapat" type="button" aria-label="Kapat">×</button></div>
@@ -579,12 +591,30 @@
     })();
     // Dosyalar değişince tarayıcı önbelleğini atlatmak için bu sayıyı artırın (stil.css bağlantısındakiyle birlikte).
     // Hepsi klasik betiktir: sayfa çift tıklanarak (file://) açıldığında da çalışır.
-    var SURUM = 64;
+    var SURUM = 65;
+    // Görünüm dili: ?dil=en ya da ?dil=tr, yoksa son seçim, yoksa Türkçe. Çeviri dosyaları yalnız İngilizcede yüklenir.
+    var DIL = (function () {
+      var adreste = /[?&]dil=(en|tr)\b/.exec(location.search), secim = adreste && adreste[1];
+      try { if (secim) localStorage.setItem('izmir-dil', secim); else secim = localStorage.getItem('izmir-dil'); } catch (e) { /* saklama kapalı */ }
+      var dugme = document.getElementById('dilDugme'), oneri = document.getElementById('dilOneri');
+      function sec(dil) {
+        oneri.hidden = true;
+        try { localStorage.setItem('izmir-dil', dil); } catch (e) { /* saklama kapalı */ }
+        if (dil !== (secim === 'en' ? 'en' : 'tr')) location.href = location.pathname + '?dil=' + dil + location.hash;
+      }
+      if (secim === 'en') { dugme.textContent = 'TR'; dugme.lang = 'tr'; dugme.title = 'Türkçe'; dugme.setAttribute('aria-label', 'Türkçe'); }
+      dugme.addEventListener('click', function () { sec(secim === 'en' ? 'tr' : 'en'); });
+      oneri.addEventListener('click', function (e) { var d = e.target.closest('[data-dil]'); if (d) sec(d.dataset.dil); });
+      // Tarayıcısı Türkçe olmayana bir kez, kendiliğinden dil değiştirmeden önerilir
+      if (!secim && !/^tr/i.test(navigator.language || 'tr')) oneri.hidden = false;
+      return secim === 'en' ? 'en' : 'tr';
+    })();
     (function () {
       var dosyalar = ['vendor/three.klasik.js', 'vendor/OrbitControls.klasik.js', 'js/mekanlar.js', 'js/veri.js', 'js/ilceler.js', 'js/cografya.js', 'js/hatlar.js', 'js/cografya-dis.js', 'js/oteller.js', 'js/yardimci.js', 'js/parcalar.js', 'js/anit-ag.js', 'js/yapilar-merkez.js', 'js/yapilar-alsancak.js', 'js/yapilar-cevre.js', 'js/yapilar-ilceler.js', 'js/mekanmodelleri.js', 'js/goruntu.js', 'js/gokyuzu.js', 'js/su.js', 'js/zemin.js', 'js/sehir.js', 'js/dis.js', 'js/tasitlar.js', 'js/izmirli.js', 'js/ataturk-bust.js', 'js/gurur.js', 'js/sahne.js'];
       // Harita göründükten sonra sırayla yüklenir: oyunlar, defter, Keşfet
-      var sonra = ['js/sesler.js', 'js/hikaye.js', 'js/oyun.js', 'js/taksiyol.js', 'js/taksises.js', 'js/taksi.js', 'js/defter.js', 'js/etkinlik.js', 'js/test.js', 'js/gunluk.js', 'js/yurek.js'];
+      var sonra = ['js/sesler.js', 'js/hikaye.js', 'js/oyun.js', 'js/taksiyol.js', 'js/taksises.js', 'js/taksi.js', 'js/defter.js', 'js/etkinlik.js', 'js/test.js', 'js/gunluk.js', 'js/yurek.js', 'js/zaman.js'];
       window.IZ = window.IZ || {}; IZ.SURUM = SURUM;
+      if (DIL === 'en') { dosyalar.unshift('js/ingilizce.js'); dosyalar.splice(-1, 0, 'js/ingilizce-yerler.js'); }
       function hata(e) {
         console.error(e);
         document.getElementById('yuklemeYazi').textContent = 'Harita yüklenemedi. Bağlantınızı denetleyip sayfayı yenileyin.';

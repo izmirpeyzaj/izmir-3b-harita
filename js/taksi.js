@@ -81,11 +81,40 @@
     };
   }
 
+  // Kamera ile taksinin arasına giren ağaç, lamba ve direkler noktacıklı saydamlaşır. xyz: taksinin göz uzayındaki yeri, w: açılan yolun yarıçapı (0 kapalı)
+  const aralik = { value: new THREE.Vector4() }, SEYRELT = `#include <clipping_planes_fragment>
+    if (tAralik.w > 0.) {
+      vec3 tP = -vViewPosition; float tU = length(tAralik.xyz), tB = dot(tP, tAralik.xyz) / tU, tR = length(tP - tAralik.xyz * tB / tU);
+      float tK = max(smoothstep(tAralik.w * .5, tAralik.w, tR), smoothstep(tU + .1, tU + .5, tB)) * smoothstep(.4, 1.1, length(tP));
+      if (tK < .98 && tK <= fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))) discard;
+    }`;
+  let seyrek = false;
+  function seyreltmeKur() { // bir kez: harita malzemeleri yerinde değişir, oyun dışında etkisizdir
+    if (seyrek) return;
+    seyrek = true;
+    const mat = new Set();
+    S.scene.children.forEach((n) => {
+      if (!n.isInstancedMesh || !n.material.isMeshStandardMaterial || n.material.transparent || 'DOKU_KOSE' in (n.material.defines || {})) return; // köşe renkli malzeme bütün yapılarda ortaktır
+      if (!n.geometry.boundingBox) n.geometry.computeBoundingBox();
+      if (n.geometry.boundingBox.max.y > 0.9) mat.add(n.material);
+    });
+    mat.forEach((m) => {
+      const once = m.onBeforeCompile, ad = m.customProgramCacheKey();
+      m.onBeforeCompile = function (g, r) {
+        once.call(m, g, r);
+        g.uniforms.tAralik = aralik;
+        g.fragmentShader = 'uniform vec4 tAralik;\n' + g.fragmentShader.replace('#include <clipping_planes_fragment>', SEYRELT);
+      };
+      m.customProgramCacheKey = () => ad + '-seyrek';
+      m.needsUpdate = true;
+    });
+  }
+
   // Araçların altındaki yumuşak gölge, tek ağda
   const tasiyici = new THREE.Object3D(), GIZLI = new THREE.Matrix4().makeScale(0, 0, 0);
   const ornekli = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; for (let i = 0; i < n; i++) m.setMatrixAt(i, GIZLI); return m; };
 
-  const HUD = '<div class="tUst"><div class="tPara"><b>0 ₺</b><small>0 yolcu</small></div><div class="tSure"><b>60</b><small>saniye</small></div>' +
+  const HUD = '<div class="tUst"><div class="tPara"><b>0 ₺</b><small>0 yolcu</small><small class="tFark" hidden></small></div><div class="tSure"><b>60</b><small>saniye</small></div>' +
     '<div class="tDugme"><button type="button" data-d="kamera" aria-label="Kamerayı değiştir (C)" title="Kamera (C)"></button><button type="button" data-d="ses" aria-label="Sesi kapat ya da aç"></button><button type="button" data-d="dur" aria-label="Duraklat"></button><button type="button" data-d="cik" aria-label="Oyundan çık"></button></div></div>' +
     '<div class="tHedef"><i></i><span><b></b><small></small></span></div>' +
     '<div class="tBalon" role="status" hidden><b></b><span></span></div><div class="tGorev" hidden><b></b><span></span><i><u></u></i></div>' +
@@ -93,6 +122,93 @@
     '<canvas class="tHarita" width="300" height="300" aria-label="Küçük harita"></canvas>' +
     '<div class="tHiz"><span class="tKombo"><b>×1</b><i><u></u></i></span><b class="tKm">0</b><small>km/sa</small><span class="tVites" aria-hidden="true"><b>1</b><i><u></u></i></span><i class="tNitro"><u></u></i></div>' +
     '<div class="tTul" hidden></div><div class="tDurak" hidden><b>Duraklatıldı</b><span>Taksimetre bekliyor, çay soğuyor.</span><button type="button">Devam et</button></div>';
+
+  // ---------- Skor yarışı ----------
+  // Sunucu yok: skorlar bu tarayıcıda durur, arkadaşa giden bağlantı yalnız tutarı taşır (#taksi=12450)
+  const lira = (n) => Math.round(n).toLocaleString('tr') + '\u00a0₺'; // tutar satır sonunda bölünmez
+  const DEPO = { skor: 'izmir-taksi-skorlar', ilce: 'izmir-taksi-ilce' };
+  let meydan = 0; // arkadaşın skoru; geçilene kadar oturum boyunca durur
+  const depoOku = (ad) => { try { return localStorage.getItem(ad); } catch (e) { return null; } };
+  const depoYaz = (ad, deger) => { try { localStorage.setItem(ad, deger); } catch (e) { /* saklama kapalı */ } };
+  const ilceOku = () => { const i = depoOku(DEPO.ilce); return IZ.ILCELER.includes(i) ? i : ''; };
+  const haftaBasi = (d) => { const g = new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7); return g.getTime(); };
+  function skorlar() { // { enler: [{ p, t }], hafta: { b: haftanın başı, p } }
+    let k = null;
+    try { k = JSON.parse(depoOku(DEPO.skor)); } catch (e) { /* bozuk kayıt */ }
+    const sayi = (n) => Number.isFinite(n) && n > 0, h = k && k.hafta;
+    const enler = (k && Array.isArray(k.enler) ? k.enler : []).filter((s) => s && sayi(s.p) && sayi(s.t)).slice(0, 5);
+    // Bu liste yokken yapılmış eski rekor da sıraya girer
+    if (!enler.length && rekor.oku('taksi') > 0) enler.push({ p: rekor.oku('taksi'), t: 0 });
+    return { enler, hafta: h && h.b === haftaBasi(new Date()) && sayi(h.p) ? h : { b: haftaBasi(new Date()), p: 0 } };
+  }
+  function skorEkle(para) {
+    const k = skorlar(), yeni = { p: para, t: Date.now() };
+    if (para > 0) {
+      k.enler = k.enler.concat(yeni).sort((a, b) => b.p - a.p).slice(0, 5);
+      k.hafta.p = Math.max(k.hafta.p, para);
+      depoYaz(DEPO.skor, JSON.stringify(k));
+    }
+    return { enler: k.enler, hafta: k.hafta.p, yeni };
+  }
+  const ekleOge = (kap, ad, sinif, metin) => { const e = document.createElement(ad); if (sinif) e.className = sinif; if (metin !== undefined) e.textContent = metin; kap.appendChild(e); return e; };
+  async function meydanOku(b, para) {
+    const ilce = ilceOku(), metin = ('İzmir Taksi\'de ' + lira(para) + ' yaptım' + (ilce ? ' (' + ilce + ')' : '') + '. Geçebilir misin?').replace(/\u00a0/g, ' '), adres = IZ.kesfet.SITE + '#taksi=' + para;
+    if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
+      try { await navigator.share({ title: 'İzmir Taksi', text: metin, url: adres }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    if (await IZ.kesfet.kopyala(metin + ' ' + adres)) { IZ.kesfet.duyur(b, 'Bağlantı kopyalandı'); return; }
+    // Pano kapalıysa bağlantı elle kopyalanır
+    if (kutu.querySelector('.tBaglanti')) return;
+    const g = document.createElement('input');
+    g.className = 'tBaglanti'; g.readOnly = true; g.value = adres; g.setAttribute('aria-label', 'Meydan okuma bağlantısı');
+    b.parentNode.after(g);
+    g.select();
+  }
+  // Son ekrana eklenenler: sıralama, ilçe seçimi, meydan okuma
+  function skorCiz(para, { enler, hafta, yeni }) {
+    const alt = kutu.querySelector('.oyunAlt'), kap = document.createElement('div');
+    kap.className = 'tSkor';
+    alt.before(kap);
+    if (enler.length) {
+      const bas = ekleOge(kap, 'div', 'tSkorBas');
+      ekleOge(bas, 'b', '', 'En iyi 5');
+      if (hafta) ekleOge(bas, 'span', '', 'Bu haftanın en iyisi: ' + lira(hafta));
+      const l = ekleOge(kap, 'ol');
+      enler.forEach((s) => {
+        const li = ekleOge(l, 'li', s === yeni ? 'yeni' : '');
+        ekleOge(li, 'b', '', lira(s.p));
+        ekleOge(li, 'span', '', s === yeni ? 'Bu tur' : s.t ? new Date(s.t).toLocaleDateString(document.documentElement.lang || 'tr', { day: 'numeric', month: 'long' }) : 'Önceki rekor');
+      });
+    }
+    const e = ekleOge(kap, 'label', 'tIlce');
+    ekleOge(e, 'span', '', 'İlçen');
+    const s = ekleOge(e, 'select');
+    ekleOge(s, 'option', '', 'Seçilmedi').value = '';
+    IZ.ILCELER.forEach((i) => { ekleOge(s, 'option', '', i).value = i; });
+    s.value = ilceOku();
+    s.addEventListener('change', () => depoYaz(DEPO.ilce, s.value));
+    if (para > 0) {
+      const m = document.createElement('button');
+      m.type = 'button'; m.className = 'tMeydan';
+      ekleOge(m, 'span', '', 'Arkadaşına meydan oku');
+      m.addEventListener('click', () => meydanOku(m, para));
+      alt.prepend(m);
+    }
+  }
+  // Bağlantıyla gelen davet. Adres güvenilmezdir: yalnız 1-999999 arası tam sayı kabul edilir
+  function davetBak() {
+    const e = /^#taksi=(\d{1,6})$/.exec(location.hash), n = e ? Number(e[1]) : 0;
+    if (!n || S.oyunAktif) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    IZ.oyun.bitir();
+    S.kartiKapat();
+    kutu.hidden = false;
+    kutu.innerHTML = '<div class="oyunUst"><b>İzmir Taksi</b><span></span><button id="oyunCik" aria-label="Kapat">×</button></div><p class="tDavet"></p><p>Müşteriyi al, süre bitmeden yetiştir. Tek tur yeter.</p><div class="oyunAlt"><button id="oyunTekrar">Direksiyona geç</button></div>';
+    kutu.querySelector('.tDavet').textContent = 'Arkadaşın ' + lira(n) + ' yaptı, geçebilir misin?';
+    kutu.querySelector('#oyunCik').addEventListener('click', bitir);
+    kutu.querySelector('#oyunTekrar').addEventListener('click', () => { meydan = n; taksi(); });
+    kutu.querySelector('#oyunTekrar').focus({ preventScroll: true });
+  }
 
   let kusak = 0; // yarım kalan açılışları ayırt eder
   async function taksi() {
@@ -104,6 +220,7 @@
     kutu.innerHTML = '<div class="oyunUst"><b>İzmir Taksi</b><span></span><button id="oyunCik" aria-label="Kapat">×</button></div><p>Taksi ısınıyor, ara sokaklar açılıyor…</p><div class="tYukle"><i></i></div>';
     kutu.querySelector('button').addEventListener('click', bitir);
     const cubuk = kutu.querySelector('.tYukle i');
+    seyreltmeKur();
     const A = await IZ.taksiYol.kur((oran) => { cubuk.style.width = oran * 100 + '%'; });
     if (no !== kusak) return;
     basla(A, ses, dinle, dinleyiciler);
@@ -383,9 +500,8 @@
     el.id = 'taksi';
     el.innerHTML = HUD;
     document.body.appendChild(el);
-    const q = (s) => el.querySelector(s), oge = { para: q('.tPara b'), yolcu: q('.tPara small'), sure: q('.tSure'), sureB: q('.tSure b'), hedef: q('.tHedef'), hedefOk: q('.tHedef i'), hedefAd: q('.tHedef b'), hedefAlt: q('.tHedef small'), balon: q('.tBalon'), gorev: q('.tGorev'), buyuk: q('.tBuyuk'), pop: q('.tPop'), km: q('.tKm'), nitro: q('.tNitro u'), komboK: q('.tKombo'), kombo: q('.tKombo b'), komboC: q('.tKombo u'), tul: q('.tTul'), durak: q('.tDurak') };
+    const q = (s) => el.querySelector(s), oge = { para: q('.tPara b'), yolcu: q('.tPara small'), fark: q('.tFark'), sure: q('.tSure'), sureB: q('.tSure b'), hedef: q('.tHedef'), hedefOk: q('.tHedef i'), hedefAd: q('.tHedef b'), hedefAlt: q('.tHedef small'), balon: q('.tBalon'), gorev: q('.tGorev'), buyuk: q('.tBuyuk'), pop: q('.tPop'), km: q('.tKm'), nitro: q('.tNitro u'), komboK: q('.tKombo'), kombo: q('.tKombo b'), komboC: q('.tKombo u'), tul: q('.tTul'), durak: q('.tDurak') };
     const yaz = (e, m) => { if (e.sonYazi !== m) { e.sonYazi = m; e.textContent = m; } };
-    const lira = (n) => Math.round(n).toLocaleString('tr') + ' ₺';
     let sozSure = 0, sozOncelik = 0;
     function soyle(ad, metin, renk, oncelik) {
       if (!metin || (sozSure > 0.6 && (oncelik || 0) < sozOncelik)) return;
@@ -982,14 +1098,43 @@
     // ---------- Kamera ----------
     let yatis = 0, burun = 0;
     const asili = { y: 0, v: 0, b: 0, bv: 0, yt: 0, yv: 0 }; // süspansiyon: yaylı gövde
-    const kam = { a: o.a, yuk: 1.35, uzak: 2.7, x: 0, y: 0, z: 0 }, bak = new V();
+    const kam = { a: o.a, yuk: 1.35, uzak: 2.7, y: 0, yer: 0, egim: 0, egimV: 0, boy: 3, boyV: 0, sec: 0 }, bak = new V();
+    const GOZ = 0.45, EGIM = [0, 0.14, 0.3, 0.48, 0.68, 0.9, 1.1]; // bakış ışınının taksideki yüksekliği; denenen kalkış açıları
+    const ONGORU = [[0, 0], [0.22, 0.7], [0.5, 1]]; // kaç saniye sonrası, dönüşün ne kadarı tamamlanmış
+    // Yaylı yaklaşma: hızı da sürekli olduğundan hedef sıçrasa bile kamera sıçramaz. sn: yaklaşık varış süresi
+    function yayla(ad, hedef, sn, dt) {
+      const w = 2 / sn, x = w * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), f = kam[ad] - hedef, g = (kam[ad + 'V'] + w * f) * dt;
+      kam[ad + 'V'] = (kam[ad + 'V'] - w * g) * e;
+      kam[ad] = hedef + (f + g) * e;
+    }
+    // Taksiden kameraya doğru yapılara değmeden gidilebilen uzaklık (en çok L)
+    function serbest(x, y, z, a, egim, L) {
+      const c = Math.cos(a), s = Math.sin(a), ce = Math.cos(egim), se = Math.sin(egim), n = Math.ceil((L - 0.45) / 0.2);
+      for (let i = 0; i <= n; i++) {
+        const u = 0.45 + (L - 0.45) * i / n, px = x - c * ce * u, py = y + se * u, pz = z + s * ce * u;
+        if (A.dolu(px, py, pz, 0.12) || u > 0.8 && (A.dolu(px + s * 0.2, py, pz + c * 0.2, 0.05) || A.dolu(px - s * 0.2, py, pz - c * 0.2, 0.05))) return Math.max(0.45, u - 0.2);
+      }
+      return L;
+    }
+    // Yakın kesme düzlemi, araya giren küçük eşyayı eler; ama hiçbir yapıyı kesip içini göstermeyecek kadar geride durur
+    const ileri = new V(), sagY = new V(), ustY = new V();
+    function yakinKes(istek) {
+      const t = Math.tan(THREE.MathUtils.degToRad(kamera.fov) / 2) * 1.06, p = kamera.position;
+      kamera.updateMatrixWorld();
+      kamera.matrixWorld.extractBasis(sagY, ustY, ileri);
+      for (let d = 0.2; d < istek + 0.2; d += 0.2) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+        const e = i * t * d * kamera.aspect, h = j * t * d;
+        if (A.dolu(p.x - ileri.x * d + sagY.x * e + ustY.x * h, p.y - ileri.y * d + sagY.y * e + ustY.y * h, p.z - ileri.z * d + sagY.z * e + ustY.z * h, 0.06)) return Math.max(0.08, d - 0.26);
+      }
+      return istek;
+    }
     let kameraKip = Math.min(2, rekor.oku('taksi-kamera'));
     const KIP = ['Uzak kamera', 'Yakın kamera', 'Sürücü gözü'];
     function kameraDegis() { kameraKip = (kameraKip + 1) % 3; rekor.yaz('taksi-kamera', kameraKip); pop(KIP[kameraKip]); }
     function kameraGuncelle(dt, ilk) {
       const kaput = kameraKip === 2 && o.dusus <= 0;
       if (kaput) { // camın ardından: gövdeyle birlikte yatar, virajda dönülen yere bakar
-        kam.a = o.a; kam.y = o.y; kam.yuk = 1.2; kam.uzak = 2;
+        kam.a = o.a; kam.y = o.y; kam.yuk = 1.2; kam.uzak = 2; kam.egim = 0.4; kam.boy = 2; aralik.value.w = 0;
         const c = Math.cos(o.a), s = Math.sin(o.a), y = Math.max(o.y, A.kot(o.x, o.z)) + 0.47 + asili.y, d = o.dumen * 0.22, sr = sarsinti * sarsinti * 0.05 + (o.yolda === false ? 0.006 : 0.0015) * kis((o.il || 0) / HIZ, 0, 1);
         sarsinti = Math.max(0, sarsinti - dt * 1.9);
         kamera.position.set(o.x + c * 0.16, y + (rast() - 0.5) * sr, o.z - s * 0.16);
@@ -1002,26 +1147,47 @@
         return;
       }
       const geri = (o.il || 0) < -0.6 && basili.fren;
-      kam.a += aciFark(o.a - kam.a) * (ilk ? 1 : yumusa(geri ? 2 : 5.2, dt));
-      const dik = kamera.aspect < 0.8, ykn = kameraKip === 1, taban = ykn ? (dik ? 1.25 : 0.98) : dik ? 2.05 : 1.72, uz = (ykn ? (dik ? 2.6 : 2.15) : dik ? 3.5 : 3.1) + kis((o.il || 0) / NITRO_HIZ, 0, 1) * 0.45, c = Math.cos(kam.a), s = Math.sin(kam.a);
-      // Arkadaki yapı görüşü kapatıyorsa kamera yaklaşıp yükselir
-      let yuk = 4.6, uzak = 1.7;
-      for (const [h, u] of [[taban, uz], [taban + 0.5, uz - 0.5], [taban + 1.1, uz - 0.9], [taban + 1.9, uz - 1.1]]) {
-        let acik = true;
-        for (let k = 1; k <= 7 && acik; k++) { const t = k / 7; for (const y of [-0.16, 0.16]) if (A.engel(o.x - c * u * t + s * y, o.z + s * u * t + c * y) > 0.35 + h * t) { acik = false; break; } }
-        if (acik) { yuk = h; uzak = u; break; }
-      }
-      const k = ilk ? 1 : yumusa(yuk > kam.yuk ? 9 : 2.4, dt);
-      kam.yuk += (yuk - kam.yuk) * k; kam.uzak += (uzak - kam.uzak) * k;
+      const donus = aciFark(o.a - kam.a);
+      kam.a += ilk ? donus : kis(donus * yumusa(geri ? 2 : 5.2, dt), -3.2 * dt, 3.2 * dt); // savrulmada başı döndürmesin
+      const dik = kamera.aspect < 0.8, ykn = kameraKip === 1, taban = ykn ? (dik ? 1.25 : 0.98) : dik ? 2.05 : 1.72, uz = (ykn ? (dik ? 2.6 : 2.15) : dik ? 3.5 : 3.1) + kis((o.il || 0) / NITRO_HIZ, 0, 1) * 0.45;
       kam.y += (o.y - kam.y) * (ilk ? 1 : yumusa(9, dt));
-      const x = o.x - c * kam.uzak, z = o.z + s * kam.uzak, y = Math.max(kam.y, A.kot(x, z)) + kam.yuk;
+      // Yol ağzındaki yapılara karşı: şimdiki ve birazdan varılacak yerlerden bakılır, en açık ve en az kalkan açı seçilir
+      const egim0 = Math.atan2(taban - GOZ, uz), boy0 = Math.hypot(taban - GOZ, uz), y0 = kam.y + GOZ, da = aciFark(o.a - kam.a);
+      let boy = 0.45, enIyi = -9, sira = 0;
+      for (let i = 0; i < EGIM.length; i++) {
+        const e = egim0 + EGIM[i], l = Math.min(boy0, 3.1);
+        let u = boy0;
+        for (const [sn, d] of ONGORU) u = Math.min(u, serbest(o.x + o.vx * sn, y0, o.z + o.vz * sn, kam.a + da * d, e, u));
+        const puan = Math.min(u, l) / l - Math.max(0, 1.5 - u) * 0.7 - EGIM[i] * 0.42 + (i === kam.sec ? 0.07 : 0);
+        if (puan > enIyi) { enIyi = puan; boy = u; sira = i; }
+        if (!i && u === boy0) break; // yol açık
+      }
+      kam.sec = sira;
+      const egim = egim0 + EGIM[sira];
+      if (ilk) { kam.egim = egim; kam.boy = boy; kam.egimV = kam.boyV = 0; } else {
+        yayla('egim', egim, egim > kam.egim ? 0.27 : 0.85, dt);
+        yayla('boy', boy, boy < kam.boy ? 0.27 : 0.9, dt);
+      }
+      // Yay yetişemediyse son denetim: kamera asla yapının içinde kalmaz
+      const icerde = (a, e) => A.dolu(o.x - Math.cos(a) * Math.cos(e) * kam.boy, y0 + Math.sin(e) * kam.boy, o.z + Math.sin(a) * Math.cos(e) * kam.boy, 0.05);
+      if (icerde(kam.a, kam.egim)) { // köşeyi sıyırırken yana ya da yukarı kayar; yer yoksa yaklaşır
+        let kay = 0, kalk = 0;
+        for (let i = 0.04; i < 0.4 && !kay && !kalk; i += 0.04) if (!icerde(kam.a + i, kam.egim)) kay = i; else if (!icerde(kam.a - i, kam.egim)) kay = -i; else if (!icerde(kam.a, kam.egim + i)) kalk = i;
+        if (kay || kalk) { kam.a += kay; kam.egim += kalk; } else { kam.boy = serbest(o.x, y0, o.z, kam.a, kam.egim, kam.boy); kam.boyV = 0; }
+      }
+      const c = Math.cos(kam.a), s = Math.sin(kam.a);
+      kam.uzak = Math.cos(kam.egim) * kam.boy; kam.yuk = GOZ + Math.sin(kam.egim) * kam.boy;
+      const x = o.x - c * kam.uzak, z = o.z + s * kam.uzak;
+      kam.yer += (Math.max(0, A.kot(x, z) - kam.y) - kam.yer) * (ilk ? 1 : yumusa(9, dt));
+      const y = kam.y + kam.yer + kam.yuk;
       sarsinti = Math.max(0, sarsinti - dt * 1.9);
       const sr = sarsinti * sarsinti * 0.22;
       kamera.position.set(x + (rast() - 0.5) * sr, y + (rast() - 0.5) * sr, z + (rast() - 0.5) * sr);
-      bak.set(o.x + c * 1.5, kam.y + 0.5, o.z - s * 1.5);
+      const on = 1.5 * kis(kam.uzak / uz, 0.1, 1); // kamera yaklaştıkça taksiye bakar ki araç kadrajda kalsın
+      bak.set(o.x + c * on, kam.y + 0.5, o.z - s * on);
       kamera.lookAt(bak);
-      // Yakın kesme düzlemi taksinin hemen gerisine kadar gelir: araya giren direk, ağaç ve saçaklar çizilmez
-      const kes = Math.max(0.1, Math.min(kam.yuk * 0.98, kam.uzak - 0.75));
+      const kes = yakinKes(Math.max(0.1, Math.min(kam.yuk * 0.98, kam.uzak - 0.75)));
+      aralik.value.set(o.x, kam.y + 0.25, o.z, 1).applyMatrix4(kamera.matrixWorldInverse).setW(0.9);
       const fov = (dik ? 66 : 54) + kis((o.il || 0) / HIZ, 0, 1) * 5 + (o.nitroda && !azHareket ? 9 : 0);
       if (Math.abs(fov - kamera.fov) > 0.05 || Math.abs(kes - kamera.near) > 0.02 || ilk) { kamera.near = kes; kamera.fov += (fov - kamera.fov) * (ilk ? 1 : yumusa(5, dt)); kamera.updateProjectionMatrix(); }
       S.controls.target.set(o.x + c * 6, 0, o.z - s * 6);
@@ -1137,7 +1303,9 @@
         bitis();
       } else bitisSay = 0;
     }
-    let haritaBekle = 0;
+    let haritaBekle = 0, gecildi = false;
+    const rakip = meydan; // meydan okuyan arkadaşın skoru, yoksa 0
+    oge.fark.hidden = !rakip;
     const vitesB = q('.tVites b'), vitesC = q('.tVites u');
     // Vardiya ilerledikçe akşam olur: üç dakikada gün batımı, altıncıda gece. Oyun bitince eski saat geri gelir
     const modDugme = (m) => document.querySelector('#modlar [data-mod=' + m + ']'), eskiMod = (document.querySelector('#modlar .secili') || { dataset: { mod: 'gunduz' } }).dataset.mod;
@@ -1157,6 +1325,11 @@
       if (sn <= 10 && sn !== sonTik && sn > 0) { sonTik = sn; ses.tik(); } else if (sn > 10) sonTik = 0;
       yaz(oge.para, lira(o.para));
       yaz(oge.yolcu, o.yolcu ? 'Taksimetre ' + lira(taksimetre(o.yolcu)) : o.teslim + ' yolcu');
+      if (rakip) {
+        const kalan = rakip - Math.round(o.para);
+        yaz(oge.fark, kalan >= 0 ? 'Geçmene ' + lira(kalan + 1) : 'Öndesin: ' + lira(-kalan));
+        if (kalan < 0 && !gecildi) { gecildi = true; oge.fark.classList.add('onde'); buyuk('Arkadaşını geçtin!', 'odul', 2.2); ses.teslim(); }
+      }
       yaz(vitesB, (o.il || 0) < -0.2 ? 'G' : String(o.vites));
       vitesC.style.transform = 'scaleX(' + kis(o.devir / 6000, 0, 1).toFixed(2) + ')';
       vitesC.style.background = o.hasar > 0.55 ? '#ff7a55' : '';
@@ -1181,20 +1354,27 @@
     }
     function bitis() {
       o.bitti = true;
+      aralik.value.w = 0;
       ses.bitti();
       if (etkin) mistikBitir();
       el.remove();
       tuslar.hidden = true;
       Object.keys(basili).forEach((k) => { basili[k] = false; });
       const para = Math.round(o.para), eski = rekor.oku('taksi'), dk = Math.floor(o.gecen / 60), sn = Math.round(o.gecen % 60);
+      const skor = skorEkle(para);
       if (para > eski) rekor.yaz('taksi', para);
       if (o.teslim > rekor.oku('taksi-teslim')) rekor.yaz('taksi-teslim', o.teslim);
       kutu.hidden = false;
-      sonEkrani('Taksimetre durdu', [
-        lira(para) + ' kazandınız. ' + (para > eski ? 'Yeni rekor!' + (eski ? ' Önceki: ' + lira(eski) + '.' : '') : 'Rekorunuz: ' + lira(eski) + '.'),
+      const satir = [
+        lira(para) + ' kazandın. ' + (para > eski ? 'Yeni rekor!' + (eski ? ' Önceki: ' + lira(eski) + '.' : '') : 'Rekorun: ' + lira(eski) + '.'),
         o.teslim + ' yolcu, en iyi kombo ×' + o.enKombo + ', çarpılan araç ' + o.carpilan + '.',
         'Direksiyonda ' + (dk ? dk + ' dakika ' : '') + sn + ' saniye. En çok yolcu: ' + rekor.oku('taksi-teslim') + '.'
-      ], taksi);
+      ];
+      if (rakip) satir.unshift(para > rakip ? 'Kazandın! Arkadaşını ' + lira(para - rakip) + ' farkla geçtin.' : para === rakip ? 'Berabere! Arkadaşın da ' + lira(rakip) + ' yapmıştı.' : 'Kaybettin. Arkadaşın ' + lira(rakip) + ' yapmıştı, ' + lira(rakip - para) + ' eksik kaldı.');
+      if (para > rakip) meydan = 0;
+      sonEkrani('Taksimetre durdu', satir, taksi);
+      if (rakip) kutu.querySelector('p').className = 'tSonuc ' + (para > rakip ? 'dogru' : para < rakip ? 'yanlis' : '');
+      skorCiz(para, skor);
       S.kareler.push(kare); // arkada taksinin çevresinde yavaşça döner
     }
 
@@ -1210,6 +1390,7 @@
       const i = S.tasitlar.engeller.indexOf(engel);
       if (i >= 0) S.tasitlar.engeller.splice(i, 1);
       S.tasitlar.trafikYogunluk(1);
+      aralik.value.w = 0;
       kamera.near = eskiKamera.near; kamera.fov = eskiKamera.fov;
       kamera.updateProjectionMatrix();
       // Paylaşılan geometriler (işaret, lezzet kopyaları, filo araçları) saklanır
@@ -1235,4 +1416,6 @@
   }
 
   IZ.oyun.taksi = taksi;
+  window.addEventListener('hashchange', davetBak);
+  (function bekle() { if (document.body.classList.contains('hazir')) davetBak(); else setTimeout(bekle, 150); })();
 })();

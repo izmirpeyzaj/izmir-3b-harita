@@ -1,5 +1,5 @@
 // İzmir'in gururu: Türk bayrakları, bayram günleri, Hükümet Konağı ile 9 Eylül anlatımı, Fuar akşamı ve Atatürk Maskı'nın yeri.
-// Sınama: ?tarih=2026-10-29 sayfayı o günmüş gibi açar.
+// Sınama: ?gun=10-29 (bu yılın o günü) ya da ?tarih=2026-10-29 sayfayı o günmüş gibi açar; ?gun=11-10&saat=09.05 anma anını gösterir.
 (function () {
   const THREE = window.THREE, IZ = window.IZ;
   const PI = Math.PI, koy = IZ.koy, V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -131,7 +131,7 @@
   function yaziMalzemesi() {
     const t = document.createElement('canvas');
     t.width = 1024; t.height = 256; // en/boy, levhanınkiyle aynı
-    const c = t.getContext('2d');
+    const c = t.getContext('2d', { willReadFrequently: true });
     c.textAlign = 'center'; c.textBaseline = 'middle';
     c.font = '700 104px "Palatino Linotype", Palatino, Georgia, serif';
     [['YURTTA BARIŞ', 68], ['DÜNYADA BARIŞ', 190]].forEach(([s, y]) => {
@@ -201,17 +201,18 @@
   if (IZ.COG.gercek) IZ.COG.gercek['ataturk-maski'] = [38.406056, 27.145806]; // kulturenvanteri.com
 
   // ---------- Takvim (Türkiye saati) ----------
-  const istenen = /[?&]tarih=(\d{4}-\d\d-\d\d)/.exec(location.search);
-  const BUGUN = istenen ? istenen[1] : new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const istenen = /[?&](?:tarih=(\d{4})-|gun=)(\d\d-\d\d)(?!\d)/.exec(location.search);
+  const BUGUN = istenen ? (istenen[1] || new Date().getFullYear()) + '-' + istenen[2] : new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   const GUNLER = {
     '04-23': ['23 Nisan Ulusal Egemenlik ve Çocuk Bayramı kutlu olsun.', 'Atatürk\'ün çocuklara armağan ettiği gün. Şehir bugün bayraklarla donandı.'],
     '05-19': ['19 Mayıs Atatürk\'ü Anma, Gençlik ve Spor Bayramı kutlu olsun.', 'Şehir bugün bayraklarla donandı.'],
     '08-30': ['30 Ağustos Zafer Bayramı kutlu olsun.', 'On gün sonra sıra İzmir\'e gelecekti. Şehir bugün bayraklarla donandı.'],
-    '09-09': ['9 Eylül kutlu olsun, İzmir.', '1922\'de bugün şehir kurtuldu, bayrak Hükümet Konağı\'na çekildi.'],
+    '09-09': ['9 Eylül kutlu olsun, İzmir.', '1922\'de bugün şehir kurtuldu, bayrak Hükümet Konağı\'na çekildi. '],
     '10-29': ['29 Ekim Cumhuriyet Bayramı kutlu olsun.', 'Şehir bugün bayraklarla donandı.'],
     '11-10': ['10 Kasım 1938', 'Mustafa Kemal Atatürk\'ü saygı, sevgi ve özlemle anıyoruz.']
   };
   const gun = GUNLER[BUGUN.slice(5)], YAS = BUGUN.slice(5) === '11-10', BAYRAM = !!gun && !YAS;
+  const KURTULUS = BUGUN.slice(5) === '09-09', DONANMA = BUGUN.slice(5) === '10-29'; // körfezde fener alayı, kıyıda bayrak donanması
   // Yalnız İZFAŞ'ın duyurduğu tarihler yazılır; yeni yılın tarihi açıklanınca buraya eklenir
   const FUAR = [['2026-09-05', '2026-09-13']], FUAR_GUNU = FUAR.some(([a, b]) => BUGUN >= a && BUGUN <= b);
 
@@ -222,7 +223,8 @@
   function bayrakDokusu() {
     const G = 640, t = document.createElement('canvas');
     t.width = Math.round((G * BEZ_BOY) / BEZ_U); t.height = G;
-    const c = t.getContext('2d'), u = G / 30, y = G / 2, daire = (x, r, renk) => { c.fillStyle = renk; c.beginPath(); c.arc(x, y, r, 0, PI * 2); c.fill(); };
+    // willReadFrequently: tuval bellekte durur; ekran kartında tutulunca doku ara sıra boş yükleniyor, bayraklar siyah çıkıyordu
+    const c = t.getContext('2d', { willReadFrequently: true }), u = G / 30, y = G / 2, daire = (x, r, renk) => { c.fillStyle = renk; c.beginPath(); c.arc(x, y, r, 0, PI * 2); c.fill(); };
     c.fillStyle = '#e30a17'; c.fillRect(0, 0, t.width, G);
     c.fillStyle = '#fff'; c.fillRect(0, 0, u, G);
     daire(u + 0.5 * G, 0.25 * G, '#fff');
@@ -347,6 +349,21 @@
     m.frustumCulled = false;
     return m;
   }
+  // Havai fişek: 6 patlama sırayla; her noktanın yolu gölgelendiricide hesaplanır
+  function havaiFisek(u) {
+    const rnd = (i, c) => karma(i, c, 3);
+    const hk = [], hr = [], hb = [], hf = [], renk = ['#ffcf6b', '#ff5a4a', '#8fd8ff', '#fff3d0', '#ff9ad0', '#9dffb0'].map((x) => new THREE.Color(x));
+    for (let p = 0; p < 6; p++) for (let i = 0; i < 130; i++) {
+      const y = 1 - (2 * (i + 0.5)) / 130, a = i * 2.39996, q = Math.sqrt(1 - y * y), hiz = 0.85 + rnd(i, p) * 0.3;
+      hk.push(Math.cos(a) * q * hiz, y * hiz, Math.sin(a) * q * hiz);
+      hr.push(renk[p].r * 1.6, renk[p].g * 1.6, renk[p].b * 1.6); hb.push(0.42); hf.push(p);
+    }
+    return nokta(hk, hr, hb, hf, `float s = t / 5.4 + faz / 6., tur = floor(s), y = fract(s) * 5.4; vec2 h = fract(sin(vec2(faz * 12.98 + tur * 7.1, faz * 39.3 + tur * 3.7)) * 43758.5) - .5;
+      float a = max(0., y - .9); vec3 m = vec3(h.x * 15., 14.5 + h.y * 5., h.y * 9. - 5.);
+      p = a > 0. ? m + position * 4.6 * (1. - exp(-a * 2.1)) - vec3(0., a * a * .55, 0.) : m * vec3(1., y / .9, 1.) + position * .05;
+      g = a > 0. ? pow(max(0., 1. - a / 2.6), 1.6) * (.75 + .25 * sin(t * 30. + position.x * 90.)) : .12;`, u);
+  }
+  const noktaOrani = (B) => B.renderer.domElement.height * 0.9 * (B.camera.projectionMatrix.elements[5] / 2);
   function fuarKur(B, merkez, sakin) {
     const g = new THREE.Group(), u = { t: { value: 0 }, oran: { value: 1000 } }, rnd = (i, c) => karma(i, c, 3);
     const AMPUL = ['#ffd27a', '#ff8b5a', '#fff0c8', '#7fd0ff', '#ffa9c4'].map((c) => new THREE.Color(c));
@@ -374,7 +391,7 @@
     for (const z of [-1.5, 1.5]) kapi.add(koy(IZ.kutu(0.24, 2.3, 0.24, '#a8412a', { doku: 'duz' }), 0, 0, z));
     const tak = document.createElement('canvas');
     tak.width = 512; tak.height = 128;
-    const c = tak.getContext('2d');
+    const c = tak.getContext('2d', { willReadFrequently: true });
     c.fillStyle = '#14263f'; c.fillRect(0, 0, 512, 128);
     c.strokeStyle = '#ffd27a'; c.lineWidth = 6; c.strokeRect(8, 8, 496, 112);
     c.fillStyle = '#ffe9b8'; c.font = '700 74px "Palatino Linotype", Palatino, Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -397,26 +414,14 @@
     for (let i = 0; i < BN; i++) balon.setColorAt(i, new THREE.Color(BR[i % 5]));
     balon.frustumCulled = false;
     g.add(balon);
-    // Havai fişek: 6 patlama sırayla; her noktanın yolu gölgelendiricide hesaplanır
-    if (!sakin && !YAS) {
-      const hk = [], hr = [], hb = [], hf = [], renk = ['#ffcf6b', '#ff5a4a', '#8fd8ff', '#fff3d0', '#ff9ad0', '#9dffb0'].map((x) => new THREE.Color(x));
-      for (let p = 0; p < 6; p++) for (let i = 0; i < 130; i++) {
-        const y = 1 - (2 * (i + 0.5)) / 130, a = i * 2.39996, q = Math.sqrt(1 - y * y), hiz = 0.85 + rnd(i, p) * 0.3;
-        hk.push(Math.cos(a) * q * hiz, y * hiz, Math.sin(a) * q * hiz);
-        hr.push(renk[p].r * 1.6, renk[p].g * 1.6, renk[p].b * 1.6); hb.push(0.42); hf.push(p);
-      }
-      g.add(nokta(hk, hr, hb, hf, `float s = t / 5.4 + faz / 6., tur = floor(s), y = fract(s) * 5.4; vec2 h = fract(sin(vec2(faz * 12.98 + tur * 7.1, faz * 39.3 + tur * 3.7)) * 43758.5) - .5;
-        float a = max(0., y - .9); vec3 m = vec3(h.x * 15., 14.5 + h.y * 5., h.y * 9. - 5.);
-        p = a > 0. ? m + position * 4.6 * (1. - exp(-a * 2.1)) - vec3(0., a * a * .55, 0.) : m * vec3(1., y / .9, 1.) + position * .05;
-        g = a > 0. ? pow(max(0., 1. - a / 2.6), 1.6) * (.75 + .25 * sin(t * 30. + position.x * 90.)) : .12;`, u));
-    }
+    if (!sakin && !YAS) g.add(havaiFisek(u));
     g.position.set(merkez.x, 0, merkez.z);
     IZ.birlestir(kapi);
     B.scene.add(g);
     return {
       guncelle(t) {
         u.t.value = sakin ? 1 : t;
-        u.oran.value = B.renderer.domElement.height * 0.9 * (B.camera.projectionMatrix.elements[5] / 2);
+        u.oran.value = noktaOrani(B);
         for (let i = 0; i < BN; i++) {
           const y = ((sakin ? 0 : t * (0.22 + rnd(i, 4) * 0.16)) + rnd(i, 5) * 10) % 10, a = rnd(i, 6) * 6.3, q = 2.2 + rnd(i, 7) * 5.6, s = Math.min(1, y * 1.5, (10 - y) * 0.8);
           balon.setMatrixAt(i, M.makeScale(s, s, s).setPosition(Math.cos(a) * q + Math.sin(y * 0.9 + i) * 0.4, 1 + y, Math.sin(a) * q));
@@ -428,6 +433,87 @@
         balon.dispose();
         doku.dispose();
         g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.isPoints || o.isLine || o === levha || o === balon) o.material.dispose(); });
+      }
+    };
+  }
+
+  // ---------- 9 Eylül ve 29 Ekim: körfezde tekne alayı ----------
+  // Yalnız o gün kurulur. Tekneler bayraklı gezer; 9 Eylül gecesi ışıkları yanar, Kordon'da fenerler yürür, havai fişek atılır.
+  function tekneAlayi(B, sakin) {
+    const N = 14, g = new THREE.Group(), u = { t: { value: 0 }, oran: { value: 1000 }, isik: { value: 0 } }, M = new THREE.Matrix4(), T = new THREE.Matrix4(), SU = -0.72;
+    const MERKEZ = [-33, 11], YARI = [11.5, 15], tekne = [], bayrakli = [];
+    for (let i = 0; i < N; i++) tekne.push({ tur: i % 3 === 1 ? 'yelkenli' : 'balikci', a: (i / N) * PI * 2, k: 1 + (karma(i, 1) - 0.5) * 0.12, s: 1.15 + karma(i, 2) * 0.35, m: new THREE.Matrix4() });
+    const filo = ['balikci', 'yelkenli'].flatMap((tur) => {
+      const model = IZ.tasit[tur](), sahip = tekne.filter((x) => x.tur === tur), l = [];
+      model.updateMatrixWorld(true);
+      model.traverse((o) => {
+        if (!o.isMesh) return;
+        const m = new THREE.InstancedMesh(o.geometry, o.material, sahip.length);
+        m.castShadow = true;
+        m.frustumCulled = false;
+        g.add(m);
+        l.push({ m, sahip, yerel: o.matrixWorld.clone() });
+      });
+      return l;
+    });
+    // Işık dizisi: başüstünden direğe, direkten kıça ve bordalar boyunca
+    const AMPUL = ['#ffd27a', '#fff0c8', '#ff8b5a'].map((c) => new THREE.Color(c)), yerel = [];
+    [[[0.95, 0.5], [0.05, 1.75], 7], [[0.05, 1.75], [-0.85, 0.5], 7]].forEach(([p, q, n]) => { for (let i = 0; i < n; i++) { const t = i / n; yerel.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t - 0.5 * t * (1 - t), 0]); } });
+    for (const z of [-1, 1]) for (let i = 0; i < 5; i++) yerel.push([-0.7 + i * 0.32, 0.42, z * 0.32]);
+    const K = N * yerel.length, konum = new Float32Array(K * 3), renk = [], boy = [], faz = [];
+    for (let i = 0; i < K; i++) { const c = AMPUL[i % 3]; renk.push(c.r * 1.7, c.g * 1.7, c.b * 1.7); boy.push(0.52); faz.push(karma(i, 3) * 6.3); }
+    const isiklar = KURTULUS ? nokta(konum, renk, boy, faz, 'g = isik * (.75 + .25 * sin(t * 2.2 + faz));', u) : null;
+    const konumDizi = isiklar && isiklar.geometry.attributes.position.array;
+    if (isiklar) g.add(isiklar);
+    // Fener alayı: Kordon kıyısı boyunca ağır ağır yürüyen ışıklar
+    let fenerler = null, fenerYuru = null;
+    if (KURTULUS) {
+      const yol = [];
+      for (let y = 8; y <= 56; y += 2) { let x = -20; while (x < 45 && !B.karada(x, y, 0.4)) x += 0.5; if (x < 45) yol.push(V(x + 1.1, 0, -y)); }
+      const F = 220, n = new THREE.CatmullRomCurve3(yol).getSpacedPoints(F), r = [], b = [], f = [];
+      for (let i = 0; i < F; i++) { const c = AMPUL[i % 4 ? 0 : 2]; r.push(c.r * 1.5, c.g * 1.5, c.b * 1.5); b.push(0.5); f.push(karma(i, 7) * 6.3); }
+      fenerler = nokta(new Float32Array(F * 3), r, b, f, 'p.y += .05 * sin(t * 5. + faz); g = isik * (.7 + .3 * sin(t * 3. + faz * 2.));', u);
+      fenerler.material.vertexShader = 'uniform float isik;\n' + fenerler.material.vertexShader;
+      const yer = fenerler.geometry.attributes.position;
+      fenerYuru = (z) => {
+        for (let i = 0; i < F; i++) {
+          const q = (i + z * 0.5) % F, j = Math.floor(q), p = n[j], w = n[j + 1], yan = (karma(i, 5) - 0.5) * 1.1, dx = w.x - p.x, dz = w.z - p.z, L = Math.hypot(dx, dz) || 1;
+          yer.setXYZ(i, p.x + dx * (q - j) - (dz / L) * yan, 0.62 + karma(i, 6) * 0.14, p.z + dz * (q - j) + (dx / L) * yan);
+        }
+        yer.needsUpdate = true;
+      };
+      g.add(fenerler);
+      isiklar.material.vertexShader = 'uniform float isik;\n' + isiklar.material.vertexShader;
+    }
+    const fisek = KURTULUS && !sakin ? havaiFisek(u) : null;
+    if (fisek) { fisek.position.set(-8, 1, -52); fisek.scale.setScalar(1.15); g.add(fisek); }
+    // Kıçta bayrak
+    tekne.forEach((q) => bayrakli.push({ x: 0, y: 0, z: 0, boy: 1.5, G: 0.55, yon: 0 }));
+    const bayrak = bayraklar(bayrakli, sakin), P = new THREE.Matrix4();
+    g.add(bayrak);
+    B.scene.add(g);
+    const v = V();
+    return {
+      guncelle(t, isik) {
+        const z = sakin ? 0 : t;
+        u.t.value = sakin ? 1 : t;
+        u.isik.value = gecis(0.35, 0.8, isik);
+        u.oran.value = noktaOrani(B);
+        tekne.forEach((q, i) => {
+          const a = q.a - z * 0.028, x = MERKEZ[0] + Math.cos(a) * YARI[0] * q.k, y = MERKEZ[1] + Math.sin(a) * YARI[1] * q.k;
+          const dx = Math.sin(a) * YARI[0], dy = -Math.cos(a) * YARI[1]; // saat yönünde ilerler
+          q.m.makeRotationY(Math.atan2(dy, dx)).multiply(M.makeRotationX(Math.sin(z * 0.9 + i) * 0.045)).scale(v.set(q.s, q.s, q.s)).setPosition(x, SU + Math.sin(z * 1.1 + i * 2) * 0.04, -y);
+          bayrak.setMatrixAt(i, P.makeRotationY(-1.05).setPosition(v.set(-0.78, 0.3, 0).applyMatrix4(q.m)));
+          if (isiklar) yerel.forEach((p, j) => v.set(p[0], p[1], p[2]).applyMatrix4(q.m).toArray(konumDizi, (i * yerel.length + j) * 3));
+        });
+        filo.forEach((f) => { f.sahip.forEach((q, i) => f.m.setMatrixAt(i, T.multiplyMatrices(q.m, f.yerel))); f.m.instanceMatrix.needsUpdate = true; });
+        bayrak.instanceMatrix.needsUpdate = true;
+        bayrak.userData.guncelle(t, isik);
+        if (isiklar) {
+          isiklar.geometry.attributes.position.needsUpdate = true;
+          fenerYuru(z);
+          [isiklar, fenerler, fisek].forEach((o) => { if (o) o.visible = u.isik.value > 0.02; });
+        }
       }
     };
   }
@@ -466,7 +552,7 @@
     kartEkle(v, kutu) {
       Object.keys(ANLATIM).forEach((k) => {
         const a = ANLATIM[k];
-        if (!a.yerler.includes(v.id) || !kurulan) return;
+        if (!a.yerler.includes(v.id) || !kurulan || (YAS && k === 'fuar')) return;
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'gururDugme';
@@ -567,12 +653,75 @@
     n.id = 'gururNot';
     n.className = 'panel' + (YAS ? ' yas' : '');
     y.append(Object.assign(document.createElement('b'), { textContent: gun[0] }), gun[1]);
+    if (KURTULUS) {
+      const k = document.createElement('button');
+      k.type = 'button';
+      k.className = 'gunGoster';
+      k.textContent = 'Körfezdeki ışıkları göster';
+      k.addEventListener('click', () => { n.remove(); alayiGoster(); });
+      y.append(k);
+    }
     b.type = 'button';
     b.setAttribute('aria-label', 'Notu kapat');
     b.append(IZ.ikon('kapat'));
     b.addEventListener('click', () => n.remove());
     n.append(y, b);
     document.body.append(n);
+  }
+
+  // Gece ışığına geçer, kamerayı körfezin üstünden Kordon'a çevirir
+  function alayiGoster() {
+    const S = IZ.sahne, m = document.querySelector('#modlar button[data-mod="gece"]');
+    if (!S || S.oyunAktif) return;
+    if (m) m.click();
+    S.turDurdur();
+    S.kartiKapat();
+    const h0 = S.controls.target.clone(), k0 = S.camera.position.clone(), h1 = V(-16, 5, -24), dar = S.camera.aspect < 1, k1 = h1.clone().add(V(-28, 9, 32).multiplyScalar(dar ? 1.35 : 1));
+    let t = 0;
+    const adim = (dt) => {
+      t = kurulan.sakin ? 1 : Math.min(1, t + dt / 2.6);
+      const k = gecis(0, 1, t);
+      if (!S.oyunAktif) { S.controls.target.lerpVectors(h0, h1, k); S.camera.position.lerpVectors(k0, k1, k); }
+      if (t >= 1 || S.oyunAktif) S.kareler = S.kareler.filter((f) => f !== adim);
+    };
+    S.kareler.push(adim);
+  }
+
+  // ---------- 10 Kasım: müzik çalmaz, ortam sesi kısılır, saat 09.05'te kısa anma ----------
+  function anmaKur() {
+    document.body.classList.add('yas');
+    // Ses modülü sonradan yüklenir. Kullanıcının kayıtlı ayarına dokunulmaz; isterse menüden yine açabilir
+    (function bekle() {
+      if (!IZ.ses) { setTimeout(bekle, 150); return; }
+      IZ.ses.ayar.muzik = 0;
+      IZ.ses.ayar.ortam *= 0.45;
+      IZ.ses.ayar.menu *= 0.5;
+      IZ.ses.yenile();
+      document.querySelectorAll('#sesMenu input[data-ses]').forEach((i) => { i.value = IZ.ses.ayar[i.dataset.ses] * 100; });
+    })();
+    const istenenSaat = /[?&]saat=(\d\d)[.:](\d\d)/.exec(location.search), an = (Date.now() + 108e5) % 864e5;
+    const kalan = (9 * 60 + 5) * 6e4 - (istenen && istenenSaat ? (+istenenSaat[1] * 60 + +istenenSaat[2]) * 6e4 : an);
+    if (kalan > -12e4) setTimeout(anma, Math.max(1600, kalan));
+  }
+  function anma() {
+    const n = document.createElement('aside'), k = document.createElement('button'), eski = document.getElementById('gururNot');
+    if (eski) eski.remove();
+    n.id = 'anma';
+    n.className = 'panel';
+    n.setAttribute('role', 'status');
+    const p = (etiket, yazi) => n.append(Object.assign(document.createElement(etiket), { textContent: yazi }));
+    k.type = 'button';
+    k.setAttribute('aria-label', 'Kapat');
+    k.append(IZ.ikon('kapat'));
+    n.append(k);
+    document.body.append(n);
+    p('b', '09.05');
+    p('p', '10 Kasım 1938');
+    p('p', 'Mustafa Kemal Atatürk\'ü saygıyla anıyoruz.');
+    if (IZ.ses) IZ.ses.kis(true);
+    const bitir = () => { if (!n.isConnected) return; n.remove(); if (IZ.ses) IZ.ses.kis(false); };
+    k.addEventListener('click', bitir);
+    setTimeout(bitir, 12e4); // iki dakikalık saygı duruşu kadar
   }
 
   // ---------- Haritaya yerleşim (js/sahne.js çağırır) ----------
@@ -590,6 +739,7 @@
     const { scene, COG, karada, yasaklar, agaclar, lambalar, enYakinYol, tepeKotu, binalar, yerKutulari } = B;
     const sakin = window.matchMedia('(prefers-reduced-motion: reduce)').matches, l = [];
     const konak = koy(hukumetKonagi(), KONAK.x, 0.02, -KONAK.y, KONAK.ry);
+    konak.name = 'hukumet-konagi'; // js/zaman.js büyütülmüş kopyasını kullanır
     scene.add(konak);
 
     const XY = (o) => [o.x, o.y], agacYakin = B.izgara(agaclar, 4, XY), lambaYakin = B.izgara(lambalar, 2, (q) => [q.x, -q.z]), binaYakin = B.izgara(binalar, 8, XY);
@@ -623,6 +773,23 @@
     COG.semtler.forEach(([ad, x, y]) => { if (ad !== 'KÖRFEZ') for (let i = 0; i < (BAYRAM ? 3 : 1); i++) dik(x, y, 4.2, 1); });
     // Maske'nin iki yanı
     for (const s of [-1, 1]) dik(MASK.x + Math.cos(MASK.donus) * s * 8.2 + Math.sin(MASK.donus) * 2, MASK.y - (-Math.sin(MASK.donus) * s * 8.2 + Math.cos(MASK.donus) * 2), 4.6, 1.1, 0, true);
+    // 29 Ekim donanması: kıyı boyunca bayrak direkleri, aralarında ipe dizili küçük bayraklar
+    if (DONANMA) {
+      let on = null;
+      for (let y = -24; y <= 58; y += 2.6) {
+        let x = -45;
+        while (x < 60 && !karada(x, y, 0.4)) x += 0.4;
+        let b = null;
+        for (let r = 0.7; r < 3.4 && !b; r += 0.3) if (bos(x + r, y)) b = { x: x + r, y: tepeKotu(x + r, y), z: -y, boy: 3.3, G: 0.85 };
+        if (b) l.push(b);
+        const L = b && on ? Math.hypot(b.x - on.x, b.z - on.z) : 99;
+        if (L < 6) for (let i = 1, n = Math.round(L / 0.55); i < n; i++) {
+          const t = i / n;
+          l.push({ x: on.x + (b.x - on.x) * t, y: 0, z: on.z + (b.z - on.z) * t, boy: 2.35 - 1.3 * t * (1 - t), G: 0.3, direksiz: true, yon: Math.atan2(-(b.z - on.z), b.x - on.x) });
+        }
+        on = b;
+      }
+    }
     // Hükümet Konağı: balkondaki gönder ve çatıdaki iki direk
     konak.updateMatrixWorld(true);
     [[KONAK.balkon, 0.8, 0.42], [[-0.72, 2.3, 0.35], 1.5, 0.5], [[0.72, 2.3, 0.35], 1.5, 0.5]].forEach(([q, boy, G]) => {
@@ -636,12 +803,15 @@
     const fuarAc = () => (fuar = fuar || fuarKur(B, V(B.PARK[0], 0, -B.PARK[1]), sakin)), fuarKapat = () => { if (fuar && !FUAR_GUNU) { fuar.sil(); fuar = null; } };
     kurulan = { park: B.PARK, kale, sakin, fuarAc, fuarKapat };
     if (FUAR_GUNU) fuarAc(); // fuar günlerinde ışıklar kendiliğinden yanar
+    const alay = KURTULUS || DONANMA ? tekneAlayi(B, sakin) : null;
+    if (YAS) anmaKur();
     if (gun) setTimeout(gunNotu, 1200);
-    IZ.gurur.durum = () => ({ bayrak: l.length, fuar: !!fuar, acik: !!acik, yarim: YAS });
+    IZ.gurur.durum = () => ({ bayrak: l.length, fuar: !!fuar, acik: !!acik, yarim: YAS, alay: !!alay });
     return {
       guncelle(dt, t, isik) {
         bayrak.userData.guncelle(t, isik);
         if (fuar) fuar.guncelle(t);
+        if (alay) alay.guncelle(t, isik);
         maskGece.value = isik;
         if (yaziMat) yaziMat.emissiveIntensity = 0.5 * isik;
       }

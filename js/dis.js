@@ -301,6 +301,7 @@
         const m = new THREE.Mesh(g, araziMat);
         m.receiveShadow = true;
         m.renderOrder = 1;
+        m.userData.her = true; // userData.her: 1905 görünümünde de çizilir (js/zaman.js)
         scene.add(m);
       }
       if (b.evler.length) {
@@ -318,6 +319,7 @@
     });
 
     const orman = new THREE.Group();
+    orman.userData.her = true;
     scene.add(orman);
     function agacKur(a) {
       const l = agacDik(...a.no), m = (a.ag = new THREE.InstancedMesh(agacGeo, agacMat, Math.max(1, l.length)));
@@ -341,6 +343,7 @@
       cami.add(IZ.koy(g, x, yukseklik(x, y), -y, a));
     });
     IZ.birlestir(cami);
+    cami.userData.her = true;
     scene.add(cami);
 
     // ---------- Yollar ----------
@@ -386,6 +389,7 @@
     const golAg = new THREE.InstancedMesh(golSekil, golMat, goller.length);
     goller.forEach(({ g, h }, i) => { kukla.position.copy(D(g[0], g[1], h + 0.02)); kukla.rotation.set(0, g[4] * Math.PI / 180, 0); kukla.scale.set(g[2] * 1.3, 1, g[3] * 1.3); kukla.updateMatrix(); golAg.setMatrixAt(i, kukla.matrix); });
     golAg.computeBoundingSphere();
+    golAg.userData.her = true;
     scene.add(golAg);
 
     // ---------- İl sınırı: araziyi izleyen ince şerit, yalnız uzaktan ----------

@@ -123,3 +123,47 @@ body:is(.oyun, .ucus, .taksi, .gunluk, .yurek) :is(#kesfet, .kesfetDonus) { disp
   .kesfetDonus { top: 124px; }
   #kesfet ~ .bultenDavet { bottom: 8px; width: calc(100% - 16px); }
 }
+
+/* Gün batımı satırı ve gezi rotaları (js/gunluk.js) */
+.gBatim { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 14px; margin-top: 16px; padding: 14px 16px 8px; background: var(--panel2); border-radius: 6px; }
+.gBatim > .ikon { width: 28px; height: 28px; color: var(--kiremit); }
+.gBatim b { font: 700 19px/1.25 var(--baslik); font-variant-numeric: tabular-nums; }
+.gBatim p { margin: 4px 0 0; font-size: 14px; line-height: 1.45; }
+.gBatim button { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; font-weight: 600; }
+.gBatim button:hover { color: var(--kiremit); }
+.gBatim button .ikon { width: 18px; height: 18px; color: var(--kiremit); }
+#gunluk .gSure { margin: 10px 0 0; font-size: 14px; }
+#gunluk .gSirada { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--kenar); font-size: 14px; }
+.gSirada b, .gSirada small { display: block; }
+.gSirada small { font-size: 12.5px; color: var(--soluk); }
+#gunluk .gSirada p { margin: 4px 0 0; line-height: 1.45; }
+.gYol { display: flex; flex-wrap: wrap; gap: 0 18px; margin-top: 6px; }
+.gYol a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 600; text-underline-offset: 3px; }
+.gYol a:hover { color: var(--kiremit); }
+.gYol .ikon { width: 17px; height: 17px; color: var(--kiremit); }
+.gYol .defterNot { flex-basis: 100%; margin: 0; }
+
+/* Kartpostal seçenekleri ve haritadaki kamera düğmesi */
+#gezinme button[hidden] { display: none; }
+.kartSecim { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: 8px 10px; margin: 14px 0 0; padding: 0; border: 0; }
+.kartSecim > span { font-size: 13.5px; font-weight: 600; }
+.kartSecim > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.kartSecim button { min-height: 40px; padding: 0 12px; font-size: 13.5px; border: 1px solid var(--kenar); border-radius: 4px; }
+.kartSecim button:hover { background: var(--panel2); }
+.kartSecim button[aria-pressed="true"] { font-weight: 600; color: var(--doluYazi); background: var(--dolu); border-color: var(--dolu); }
+.kartOnizleme.dikey { max-height: 52vh; }
+@media (max-width: 720px) {
+  .kartSecim { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .kartSecim > span:not(:first-child) { margin-top: 8px; }
+  .kartSecim button { min-height: 44px; padding: 0 11px; }
+}
+
+/* Özel günler (js/gurur.js) */
+#gururNot .gunGoster { display: block; width: auto; height: auto; min-height: 40px; padding: 4px 0; font-size: 14.5px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+#anma { left: 50%; top: 76px; transform: translateX(-50%); width: min(420px, calc(100% - 32px)); padding: 26px 28px 28px; text-align: center; color: #fff; background: #14181f; z-index: 8; }
+#anma b { display: block; font: 400 56px/1 var(--baslik); font-variant-numeric: tabular-nums; }
+#anma p { margin: 10px 0 0; font-size: 17px; line-height: 1.4; }
+#anma button { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 44px; height: 44px; }
+@media (max-width: 720px) { #anma { top: 132px; } }
+body.yas .yDavet { display: none; } /* 10 Kasım sade görünüm */
+@media (min-width: 721px) and (max-width: 1500px) { #gururNot { top: 76px; } } /* mod çubuğunun altında durur */

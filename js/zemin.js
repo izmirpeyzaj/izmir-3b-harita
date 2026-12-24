@@ -331,7 +331,7 @@
     g.translate(zX + (i0 + i1) / 2, -0.1, -(zY + j + 0.5));
     kara.ekle(g, karaRenk[0]);
   });
-  kara.ag(karaMat, false);
+  kara.ag(karaMat, false).userData.her = true; // userData.her: 1905 görünümünde de çizilir (js/zaman.js)
 
   // Tepe ağları: kutupsal ızgara; normaller yükseklik fonksiyonundan
   const tepeAg = toplayici();
@@ -364,7 +364,7 @@
       agaclar.push({ x, y, h: kot(x, y) - 0.05, s: 0.7 + karma(i, 7) * 0.5, tur: karma(i, 13) < 0.72 ? 'cam' : 'yaprakli' });
     }
   });
-  tepeAg.ag(karaMat, true);
+  tepeAg.ag(karaMat, true).userData.her = true;
 
   // ---------- Park ve meydan ----------
   function disk(x, y, r, renk, doku) {

@@ -48,7 +48,7 @@
     if (goruntu) goruntu.boyut(w, h); else renderer.setSize(w, h, false);
     camera.aspect = w / h;
     controls.maxDistance = Math.max(620, 610 / camera.aspect); // bütün il kadraja sığar
-    if (camera.view && camera.view.enabled) camera.setViewOffset(w, h, 0, camera.view.offsetY, w, h);
+    if (camera.view && camera.view.enabled) camera.setViewOffset(w, h, camera.view.offsetX, camera.view.offsetY, w, h);
     camera.updateProjectionMatrix();
   }
   window.addEventListener('resize', boyutla);
@@ -187,7 +187,7 @@
 
     const etiket = document.createElement('button');
     etiket.className = 'etiket' + (veri.hazir ? '' : ' sirada') + (veri.kucuk ? ' kucuk' : '');
-    etiket.appendChild(document.createElement('span')).textContent = veri.ad;
+    etiket.appendChild(document.createElement('span')).textContent = veri.etiket || veri.ad;
     etiket.type = 'button';
     etiket.tabIndex = -1; // klavyeyle aynı yerlere soldaki listeden ulaşılır
     etiket.style.display = 'none';
@@ -203,8 +203,16 @@
     const golgeliler = [], aglar = [];
     grup.traverse((o) => { if (o.userData.kademe) aglar.push(o); });
     if (veri.kucuk) grup.traverse((o) => { if (o.isMesh && o.castShadow) golgeliler.push(o); });
+    // Modelin duran parçalarının matrisi her karede yeniden hesaplanmaz (hareketliler: userData.canli)
+    (function dondur(o) {
+      if (o.userData.canli) return;
+      o.updateMatrix();
+      o.matrixAutoUpdate = false;
+      o.children.forEach(dondur);
+    })(grup);
+    grup.updateMatrixWorld(true);
     return {
-      veri, grup, etiket, capa: D(veri.konum[0], veri.konum[1], (veri.kot || 0) + veri.boy), olcek: taban, taban, aglar, golgeliler, golgeli: true,
+      veri, grup, etiket, capa: D(veri.konum[0], veri.konum[1], (veri.kot || 0) + veri.boy), olcek: taban, taban, aglar, golgeliler, golgeli: true, cizgide: true,
       gorunur: true, kadrajda: true, ekranda: false, acik: false, ex: 0, ey: 0, yx: NaN, yy: NaN, uzaklik: 0, gen: 0
     };
   });
@@ -285,7 +293,7 @@
     // Aramada Türkçe harfler sadeleşir: "IZMIR", "izmir", "İzmir" ve "ızmır" aynı sonucu verir.
     const sade = (s) => s.toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/̇/g, '').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/[öô]/g, 'o').replace(/ü/g, 'u').replace(/[âà]/g, 'a').replace(/[îì]/g, 'i').replace(/[ûù]/g, 'u').replace(/\s+/g, ' ');
     const aranan = sade(ara.value.trim());
-    const gorunen = yerler.filter((y) => y.grup.visible && (!aranan || sade(y.veri.ad + ' ' + (y.veri.semt || '') + ' ' + y.veri.ilce + ' ' + y.veri.ilgi.map((i) => IZ.ILGILER[i].ad).join(' ')).includes(aranan)));
+    const gorunen = yerler.filter((y) => y.grup.visible && (!aranan || sade(y.veri.ad + ' ' + (y.veri.arama || '') + ' ' + (y.veri.semt || '') + ' ' + y.veri.ilce + ' ' + y.veri.ilgi.map((i) => IZ.ILGILER[i].ad).join(' ')).includes(aranan)));
     if (!gorunen.length) {
       const li = document.createElement('li');
       li.className = 'bos';
@@ -350,35 +358,50 @@
   });
 
   // Görüntü kalitesi: seçim tarayıcıda saklanır. Otomatik, kare hızı düşük kalırsa bir kademe iner; geri çıkmaz ki gidip gelmesin.
-  const KALITELER = ['yuksek', 'orta', 'dusuk'], KALITE_ADI = { yuksek: 'yüksek', orta: 'orta', dusuk: 'düşük' };
+  // Dokunmatikte ölçüm kısadır, çok yavaşsa iki kademe birden iner; belleği ya da çekirdeği az olan telefon en hafif kipte başlar.
+  const KALITELER = ['yuksek', 'orta', 'dusuk', 'hafif'], KALITE_ADI = { yuksek: 'yüksek', orta: 'orta', dusuk: 'düşük', hafif: 'en hafif' };
+  const DOKUNMATIK = window.matchMedia('(pointer: coarse)').matches, bellek = navigator.deviceMemory, cekirdek = navigator.hardwareConcurrency || 8;
+  let baglamKoptu = false; // bu oturumda ekran belleği dolup görüntü durdu mu
+  try { baglamKoptu = !!sessionStorage.getItem('izmir-baglam-koptu'); } catch (e) { /* saklama kapalı */ }
+  const ILK_KALITE = baglamKoptu ? 'hafif' : !DOKUNMATIK ? 'yuksek' : (bellek ? bellek <= 4 || cekirdek <= 4 : cekirdek <= 2) ? 'hafif' : 'orta';
+  let ayar = goruntu.ayar, ayarKirli = true;
   const kaliteDugme = document.getElementById('kaliteDugme'), kaliteMenu = document.getElementById('kaliteMenu');
   let kaliteTercihi = 'otomatik';
   try { kaliteTercihi = localStorage.getItem('izmir-kalite') || 'otomatik'; } catch (e) { /* saklama kapalı */ }
   if (!KALITELER.includes(kaliteTercihi)) kaliteTercihi = 'otomatik';
-  const olcum = { bekle: 4, sure: 0, kare: 0, yavas: 0 };
+  const olcum = { bekle: 4, sure: 0, kare: 0, yavas: 0, hizli: 0 };
+  const olcumBasla = (bekle) => Object.assign(olcum, { bekle, sure: 0, kare: 0, yavas: 0, hizli: 0 });
   function kaliteUygula(ad) {
     if (goruntu.kalite !== ad) goruntu.kaliteSec(ad);
+    ayar = goruntu.ayar;
+    ayarKirli = true;
+    sehir.agacOrani(ayar.agac);
     kaliteMenu.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kalite === kaliteTercihi)));
     kaliteMenu.querySelector('small').textContent = kaliteTercihi === 'otomatik' ? 'şu an ' + KALITE_ADI[ad] : '';
   }
   function kaliteTercihEt(tercih) {
     kaliteTercihi = tercih;
-    Object.assign(olcum, { bekle: 4, sure: 0, kare: 0, yavas: 0 });
-    kaliteUygula(tercih !== 'otomatik' ? tercih : window.matchMedia('(pointer: coarse)').matches ? 'orta' : 'yuksek');
+    olcumBasla(DOKUNMATIK ? 2.5 : 4);
+    kaliteUygula(tercih !== 'otomatik' ? tercih : ILK_KALITE);
   }
+  let ciktiMi = false;
   function kaliteIzle(gecen) {
     if (kaliteTercihi !== 'otomatik' || gecen > 0.5) return; // uzun duraklama: sekme arka plandaydı
     if (olcum.bekle > 0) { olcum.bekle -= gecen; return; }
     olcum.sure += gecen;
     olcum.kare++;
-    if (olcum.sure < 3) return;
-    olcum.yavas = olcum.kare / olcum.sure < 32 ? olcum.yavas + 1 : 0;
+    if (olcum.sure < (DOKUNMATIK ? 1.5 : 3)) return;
+    const hiz = olcum.kare / olcum.sure, i = KALITELER.indexOf(goruntu.kalite), cokYavas = DOKUNMATIK && hiz < 18;
+    olcum.yavas = hiz < 32 ? olcum.yavas + 1 : 0;
+    olcum.hizli = hiz > 54 ? olcum.hizli + 1 : 0;
     olcum.sure = olcum.kare = 0;
-    const alt = KALITELER[KALITELER.indexOf(goruntu.kalite) + 1];
-    if (olcum.yavas < 2 || !alt) return;
-    olcum.yavas = 0;
-    olcum.bekle = 4;
-    kaliteUygula(alt);
+    // Hafif başlayan telefon rahatsa bir kez ortaya çıkar; oradan inerse bir daha denenmez
+    if (goruntu.kalite === 'hafif' && !baglamKoptu && !ciktiMi && olcum.hizli > 3) { ciktiMi = true; olcumBasla(2); kaliteUygula('orta'); return; }
+    // Masaüstü en çok "düşük"e iner; "en hafif" telefon içindir
+    const son = DOKUNMATIK ? 3 : 2, alt = Math.min(son, i + (cokYavas ? 2 : 1));
+    if (alt <= i || (olcum.yavas < 2 && !cokYavas)) return;
+    olcumBasla(DOKUNMATIK ? 2 : 4);
+    kaliteUygula(KALITELER[alt]);
   }
   function kaliteMenuAyarla(acik) {
     kaliteMenu.hidden = !acik;
@@ -631,7 +654,8 @@
     bakis.setAttribute('y2', h.z);
   }
   const sol = document.getElementById('sol');
-  const darEkran = window.matchMedia('(max-width: 720px)');
+  // Telefon: dik (dar) ya da yatay (basık)
+  const darEkran = window.matchMedia('(max-width: 720px), (max-height: 480px)'), yatayTelefon = window.matchMedia('(max-height: 480px)');
   const listeDugme = document.getElementById('listeDugme');
   function solAyarla(acik) {
     sol.classList.toggle('kapali', !acik);
@@ -780,10 +804,11 @@
   // Konumlar kamera oynadıkça, çakışma hesabı en çok dört karede bir yenilenir; değişmeyen stil yazılmaz.
   const yazi = document.createElement('canvas').getContext('2d');
   function yaziGenisligi(oge, metin, harfArasi) {
-    yazi.font = getComputedStyle(oge).font;
+    yazi.font = yaziTipi[oge.className] || (yaziTipi[oge.className] = getComputedStyle(oge).font);
     return yazi.measureText(metin).width + metin.length * (harfArasi || 0);
   }
-  yerler.forEach((y) => { y.gen = yaziGenisligi(y.etiket, y.veri.ad) + (y.veri.kucuk ? 16 : 30); });
+  const yaziTipi = {}; // sınıf başına bir kez okunur
+  yerler.forEach((y) => { y.gen = yaziGenisligi(y.etiket, y.veri.etiket || y.veri.ad) + (y.veri.kucuk ? 16 : 30); });
   semtler.forEach((s) => { s.gen = yaziGenisligi(s.el, s.ad, parseFloat(getComputedStyle(s.el).letterSpacing) || 0); });
   // Etiketler panellerin altında kalmasın
   const PANELLER = ['sol', 'modlar', 'kart', 'kucukHarita', 'gezinme', 'oyun', 'defter', 'gunluk', 'kesfet', 'hakkinda', 'not'].map((id) => document.getElementById(id));
@@ -833,13 +858,22 @@
     y.golgeliler.forEach((o) => { o.castShadow = golgeli; });
     if (golgeli) renderer.shadowMap.needsUpdate = true;
   }
-  // Dar ekranda kart açıkken görüntü yukarı kaydırılır: seçilen yapı kartın üstündeki boşluğun ortasında kalır
-  let kadraj = 0;
+  // Çok uzaktaki katalog modeli çizilmez (yalnız hafif kipte; bkz. goruntu.js uzakMekan). Görünürlük süzgecindir, katman kullanılır.
+  function cizgiyeAl(y, cizgide) {
+    if (y.cizgide === cizgide) return;
+    y.cizgide = cizgide;
+    y.grup.traverse((o) => { o.layers.mask = cizgide ? 1 : 0; });
+  }
+  // Dar ekranda kart açıkken görüntü yukarı, yatay telefonda sola kaydırılır: seçilen yapı kartın bıraktığı boşluğun ortasında kalır
+  let kadraj = 0, kadrajX = 0;
   function kadrajGuncelle(dt, w, h) {
-    const istenen = darEkran.matches && !kart.hidden && !IZ.sahne.oyunAktif ? h * 0.17 : 0;
-    if (kadraj === istenen) return;
-    kadraj = Math.abs(istenen - kadraj) < 0.5 ? istenen : kadraj + (istenen - kadraj) * (1 - Math.exp(-dt * 6));
-    if (kadraj) camera.setViewOffset(w, h, 0, kadraj, w, h); else camera.clearViewOffset();
+    const acik = darEkran.matches && !kart.hidden && !IZ.sahne.oyunAktif;
+    const istenen = acik && !yatayTelefon.matches ? h * 0.17 : 0, istenenX = acik && yatayTelefon.matches ? kart.offsetWidth / 2 : 0;
+    if (kadraj === istenen && kadrajX === istenenX) return;
+    const yaklas = (a, b) => (Math.abs(b - a) < 0.5 ? b : a + (b - a) * (1 - Math.exp(-dt * 6)));
+    kadraj = yaklas(kadraj, istenen);
+    kadrajX = yaklas(kadrajX, istenenX);
+    if (kadraj || kadrajX) camera.setViewOffset(w, h, kadrajX, kadraj, w, h); else camera.clearViewOffset();
   }
   const sonKamera = new THREE.Matrix4(), sonIzdusum = new THREE.Matrix4();
   let etiketBorcu = true;
@@ -851,11 +885,22 @@
   }
 
   // ---------- Döngü ----------
-  const AYRINTI_PIKSEL = 3.2;
   const saat = new THREE.Clock();
   const v = new THREE.Vector3();
   let kareSayisi = 0;
+  let istek = 0, calisiyor = false, baglamYok = false;
+  // Döngüyü başlatır ya da kaldığı yerden sürdürür; durduğu süre sahne saatine eklenmez
+  function surdur() {
+    if (!calisiyor || istek || baglamYok || document.hidden) return;
+    const an = saat.elapsedTime;
+    saat.getDelta();
+    saat.elapsedTime = an;
+    istek = requestAnimationFrame(kare);
+  }
+  document.addEventListener('visibilitychange', surdur);
   function kare() {
+    istek = 0;
+    if (baglamYok) return;
     const gecen = saat.getDelta(), dt = Math.min(gecen, 0.05);
     const t = saat.elapsedTime;
 
@@ -903,14 +948,17 @@
       if (y.olcek !== hedefOlcek) {
         y.olcek = Math.abs(hedefOlcek - y.olcek) < 0.0005 ? hedefOlcek : y.olcek + (hedefOlcek - y.olcek) * 0.2;
         y.grup.scale.setScalar(y.olcek);
+        y.grup.updateMatrix();
+        y.grup.matrixWorldNeedsUpdate = true;
       }
-      if (y.grup.userData.igne) y.grup.position.y = (y.veri.kot || 0) + 0.5 + Math.sin(t * 2 + y.veri.konum[0]) * 0.25;
-      if (oynadi || etiketKirli) {
+      if (y.grup.userData.igne) y.grup.position.y = (y.veri.kot || 0) + 0.5 + Math.sin(t * 2 + y.veri.konum[0]) * 0.25, y.grup.updateMatrix(), y.grup.matrixWorldNeedsUpdate = true;
+      if (oynadi || etiketKirli || ayarKirli) {
         v.copy(y.capa).project(camera);
         const kameraUzak = y.capa.distanceTo(camera.position), ax = Math.abs(v.x), ay = Math.abs(v.y);
         y.kadrajda = kameraUzak < 45 || (v.z < 1 && ax < 1.5 && ay < 1.7);
-        // Ekranda yaklaşık iki pikselin altında kalan parçalar çizilmez
-        IZ.ayrintiSec(y.aglar, kameraUzak * AYRINTI_PIKSEL / h);
+        // Ekranda birkaç pikselin altında kalan parçalar çizilmez (eşik: goruntu.js ayrinti)
+        IZ.ayrintiSec(y.aglar, kameraUzak * ayar.ayrinti / h);
+        if (y.veri.kucuk) cizgiyeAl(y, y === secili || y.veri.boy * h * 1.37 > ayar.uzakMekan * kameraUzak);
         if (y.golgeliler.length) golgeSec(y, y.kadrajda && kameraUzak < (y.golgeli ? 235 : 215));
         y.ekranda = y.grup.visible && v.z < 1 && ax < 1.1 && ay < 1.1;
         if (y.veri.kucuk && y !== secili && y !== uzerinde && !seciliIlgi && kameraUzak > 78) y.ekranda = false;
@@ -920,6 +968,7 @@
       }
       if (y.grup.userData.guncelle && y.grup.visible && y.kadrajda) y.grup.userData.guncelle(t);
     });
+    ayarKirli = false;
     // Semt adları: yalnızca uzaktan bakarken görünür
     if (oynadi) {
       const uzak = camera.position.distanceTo(controls.target) > 62, ilden = camera.position.y > 105; // dış ilçe adları yalnız yüksekten
@@ -941,13 +990,36 @@
     }
 
     if (IZ.sahne) IZ.sahne.kareler.forEach((f) => f(dt, t));
-    // Gölgeler: gün modu değişirken her kare, diğer zamanlarda altı karede bir
+    // Gölgeler: gün modu değişirken her kare, diğer zamanlarda birkaç karede bir (goruntu.js golgeAra)
     kareSayisi++;
-    if (kareSayisi < 4 || kareSayisi % 6 === 0 || gokyuzu.geciste) renderer.shadowMap.needsUpdate = true;
+    if (kareSayisi < 4 || kareSayisi % ayar.golgeAra === 0 || gokyuzu.geciste) renderer.shadowMap.needsUpdate = true;
     goruntu.ciz(dt, t, isik);
     kaliteIzle(gecen);
-    requestAnimationFrame(kare);
+    if (!document.hidden) istek = requestAnimationFrame(kare); // sekme gizliyken durur, dönünce surdur()
   }
+
+  // ---------- Ekran kartı bağlamı koparsa ----------
+  // Telefonda bellek dolunca ya da uygulama arkada kalınca tarayıcı WebGL bağlamını geri alabilir. Döngü durur, ileti çıkar;
+  // bağlam dönerse three.js kaynakları yeniden yükler ve harita kaldığı yerden sürer.
+  const baglamKutu = document.getElementById('baglam');
+  document.getElementById('baglamYenile').addEventListener('click', () => location.reload());
+  tuval.addEventListener('webglcontextlost', () => {
+    baglamYok = true;
+    cancelAnimationFrame(istek);
+    istek = 0;
+    if (!document.hidden) try { sessionStorage.setItem('izmir-baglam-koptu', '1'); } catch (e) { /* saklama kapalı */ }
+    // Hemen geri gelen bağlam için ileti yanıp sönmesin
+    setTimeout(() => { if (baglamYok) { baglamKutu.hidden = false; document.getElementById('baglamYenile').focus({ preventScroll: true }); } }, 700);
+  });
+  tuval.addEventListener('webglcontextrestored', () => {
+    baglamYok = false;
+    baglamKutu.hidden = true;
+    baglamKoptu = true;
+    ayarKirli = true;
+    if (kaliteTercihi === 'otomatik' && DOKUNMATIK) kaliteUygula('hafif'); else goruntu.kaliteSec(goruntu.kalite); // çizim hedefleri yeniden kurulur
+    renderer.shadowMap.needsUpdate = true;
+    surdur();
+  });
   // Açılış süzülüşü: kamera körfezin üstünden alçalarak başlangıç görünümüne gelir. Dokunma, tekerlek ya da tuş keser;
   // kamerayı başka biri (oyun, betik) oynatırsa da biter.
   function suzul(gecenSn) {
@@ -971,6 +1043,7 @@
   gokyuzu.guncelle(0.001, 0); // ortam haritası hazır olsun
   goruntu.hazirla().catch(() => {}).then(() => {
     saat.getDelta();
+    calisiyor = true;
     kare();
     document.body.classList.add('hazir');
     if (yerBul(acilisYeri)) sec(acilisYeri);
@@ -980,9 +1053,11 @@
   (function () {
     const b = document.getElementById('bildirim');
     if (!b) return;
-    b.textContent = darEkran.matches ? 'Tek parmak: kaydır · İki parmak: yakınlaş ve döndür' : 'Sürükle: kaydır · Sağ tuş: döndür · Tekerlek: yakınlaş · Ok tuşları da çalışır';
+    b.textContent = darEkran.matches || DOKUNMATIK ? 'Tek parmak: kaydır · İki parmak: yakınlaş ve döndür' : 'Sürükle: kaydır · Sağ tuş: döndür · Tekerlek: yakınlaş · Ok tuşları da çalışır';
     b.hidden = false;
-    const gizle = () => { if (b.textContent.indexOf('kaydır') !== -1) b.hidden = true; };
+    let ipucu = null; // ekranda duran yazı (İngilizce görünümde çevrilmiş olabilir)
+    requestAnimationFrame(() => { ipucu = b.textContent; });
+    const gizle = () => { if (b.textContent === ipucu) b.hidden = true; };
     setTimeout(gizle, 9000);
     tuval.addEventListener('pointerdown', gizle, { once: true });
   })();

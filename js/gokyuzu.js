@@ -275,6 +275,7 @@
   const kubbe = new THREE.Mesh(kubbeGeo, kubbeMat);
   kubbe.frustumCulled = false;
   kubbe.renderOrder = 900; // opak nesnelerden sonra: yalnızca görünen gökyüzü pikselleri hesaplanır
+  kubbe.userData.her = true; // userData.her: 1905 görünümünde de çizilir (js/zaman.js)
   scene.add(kubbe);
 
   // Yıldızlar: farklı parlaklık ve renkte noktalar, hafif kırpışma
@@ -314,6 +315,7 @@
   const yildizlar = new THREE.Points(yildizGeo, yildizMat);
   yildizlar.frustumCulled = false;
   yildizlar.renderOrder = -10;
+  yildizlar.userData.her = true;
   scene.add(yildizlar);
 
   // ---------- Kümülüs bulutlar ----------
@@ -394,6 +396,7 @@
   const bulutlar = new THREE.Mesh(bulutGeo, bulutMat);
   bulutlar.frustumCulled = false;
   bulutlar.renderOrder = 5;
+  bulutlar.userData.her = true;
   scene.add(bulutlar);
   function bulutGuncelle(dt) {
     kumeler.forEach((k) => {

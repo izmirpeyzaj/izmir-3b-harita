@@ -3,7 +3,7 @@
   const THREE = window.THREE, IZ = window.IZ, S = IZ.sahne;
   if (!S) return;
   const $ = (id) => document.getElementById(id);
-  const kutu = $('oyun'), tuslar = $('ucusTuslari');
+  const kutu = $('oyun'), tuslar = $('ucusTuslari'), DOKUNMA = window.matchMedia('(pointer: coarse)').matches;
 
   // En iyi sonuçlar tarayıcıda saklanır; saklama kapalıysa oyun yine çalışır
   const rekor = {
@@ -74,8 +74,8 @@
   // ---------- Neresi? ----------
   // Açıklamadan yerin adını gizler ki ipucu cevabı ele vermesin
   function maskele(v) {
-    let m = v.aciklama;
-    v.ad.split(/[\s,()]+/).filter((k) => k.length > 3 && !/^(İzmir|Anıtı|Camii|Garı|Kulesi|Müzesi|Köyü|Parkı|Hanım|Tarihi)$/.test(k)).forEach((k) => { m = m.split(k).join('▢▢▢'); });
+    let m = IZ.cevir ? IZ.cevir(v.aciklama) : v.aciklama; // İngilizce görünümde İngilizce ad da gizlenir (v.tamAd)
+    (v.tamAd || v.ad).split(/[\s,()]+/).filter((k) => k.length > 3 && !/^(İzmir|Anıtı|Camii|Garı|Kulesi|Müzesi|Köyü|Parkı|Hanım|Tarihi)$/.test(k)).forEach((k) => { m = m.split(k).join('▢▢▢'); });
     return m;
   }
   function neresi() {
@@ -306,7 +306,7 @@
     const kirinti = parcaciklar(['#b06a26', '#f0d9a4', '#d9983f']);
 
     kutu.innerHTML = '<div class="oyunUst"><b id="oyunBaslik">Martı uçuşu</b><span id="oyunPuan"></span><button id="oyunCik" aria-label="Oyundan çık">×</button></div>' +
-      '<p id="oyunMetin"></p><p id="oyunIpucu">Yön: ok tuşları ya da A/D · Yüksel/alçal: W/S · Hızlan: boşluk</p>';
+      '<p id="oyunMetin"></p><p id="oyunIpucu">' + (DOKUNMA ? 'Sol düğmeler: yön · Sağ düğmeler: yüksel, alçal · Çift ok: hızlan' : 'Yön: ok tuşları ya da A/D · Yüksel/alçal: W/S · Hızlan: boşluk') + '</p>';
     $('oyunCik').addEventListener('click', bitir);
 
     const { basili, kaldir } = denetim(['sol', 'sag', 'yukari', 'asagi', 'hiz'], '<div><button data-t="sol" aria-label="Sola dön">◀</button><button data-t="sag" aria-label="Sağa dön">▶</button></div>' +
@@ -455,7 +455,7 @@
     sahne.add(vapur, iz, isaret);
 
     kutu.innerHTML = '<div class="oyunUst"><b id="oyunBaslik">Vapur kaptanı</b><span id="oyunPuan"></span><button id="oyunCik" aria-label="Oyundan çık">×</button></div>' +
-      '<p id="oyunMetin"></p><p id="oyunIpucu">Gaz: W ya da ↑ · Geri/fren: S ya da ↓ · Dümen: A/D ya da ←/→ · Halkanın içinde durun</p>';
+      '<p id="oyunMetin"></p><p id="oyunIpucu">' + (DOKUNMA ? 'Sol düğmeler: dümen · Sağ düğmeler: gaz ve fren · Halkanın içinde durun' : 'Gaz: W ya da ↑ · Geri/fren: S ya da ↓ · Dümen: A/D ya da ←/→ · Halkanın içinde durun') + '</p>';
     $('oyunCik').addEventListener('click', bitir);
 
     const { basili, kaldir } = denetim(['sol', 'sag', 'yukari', 'asagi'], '<div><button data-t="sol" aria-label="Sola dümen">◀</button><button data-t="sag" aria-label="Sağa dümen">▶</button></div>' +
