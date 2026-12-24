@@ -337,7 +337,7 @@
 
   // ---------- Haritadaki kalıcı öğeler ----------
   IZ.kur.izmirli = function (B) {
-    const { scene, camera, controls, D, COG, araziKodu, karada, yasaklar, agaclar, lambalar, yerKonum, enYakinYol, tepeKotu, binalar, yerKutulari } = B;
+    const { scene, camera, controls, D, COG, KX0, KY0, KX1, KY1, araziKodu, karada, yasaklar, agaclar, lambalar, yerKonum, enYakinYol, tepeKotu, binalar, yerKutulari } = B;
     const P = IZ.parca, sakin = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const RENKLER = ['#a94f3a', '#3f6c8f', '#d8c9a4', '#5d7a4a', '#8c5a7c', '#e3ddcf', '#c98a3a', '#46566b'];
     const lamba = { isik: '#ffc766', guc: 1.1, doku: 'cam', puruz: 0.3 }; // bütün ampul ve korlar tek malzeme
@@ -741,12 +741,12 @@
     if (dumanlar.length) scene.add(duman);
 
     // ---------- Gece görünenler: iki Nemesis ve körfezin ışıklı kızı ----------
-    const isilti = (renk, guc) => new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: zaman, gece, renk: { value: new THREE.Color(renk) }, guc: { value: guc } },
-      vertexShader: 'varying vec3 vN; varying vec3 vG; varying float vY; void main(){ vec4 m = modelViewMatrix * vec4(position, 1.); vN = normalize(normalMatrix * normal); vG = normalize(-m.xyz); vY = position.y; gl_Position = projectionMatrix * m; }',
-      fragmentShader: `uniform vec3 renk; uniform float t, gece, guc; varying vec3 vN; varying vec3 vG; varying float vY;
+    const isilti = (renk, guc, kuyruk) => new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: zaman, gece, renk: { value: new THREE.Color(renk) }, guc: { value: guc }, kuyruk: { value: kuyruk || 0 } },
+      vertexShader: 'uniform float t, kuyruk; varying vec3 vN; varying vec3 vG; varying float vY; void main(){ vec3 p = position; p.y += sin(t * 4.5 + p.x * 1.5) * .34 * kuyruk * (1. - smoothstep(-3.2, -.5, p.x)); vec4 m = modelViewMatrix * vec4(p, 1.); vN = normalize(normalMatrix * normal); vG = normalize(-m.xyz); vY = position.y; gl_Position = projectionMatrix * m; }',
+      fragmentShader: `uniform vec3 renk; uniform float t, gece, guc, kuyruk; varying vec3 vN; varying vec3 vG; varying float vY;
         void main(){ float k = pow(1. - abs(dot(normalize(vN), normalize(vG))), 1.6); float dalga = .82 + .18 * sin(vY * 5. - t * 1.3);
-        gl_FragColor = vec4(renk * (.16 + k) * dalga * guc * gece * smoothstep(-.1, .7, vY), 1.); }`
+        gl_FragColor = vec4(renk * (.16 + k) * dalga * guc * gece * (kuyruk > 0. ? smoothstep(-.5, .1, vY) : smoothstep(-.1, .7, vY)), 1.); }`
     });
     // Birleşik tek ağ: parçalar IZ.birlestir ile toplanır, malzemesi ışıltıyla değişir
     function ruhAgi(g, mat) {
@@ -777,21 +777,27 @@
     scene.add(nemG);
 
     const kizG = new THREE.Group();
-    const sirt = IZ.torna([[0.05, 0], [0.34, 0.1], [0.3, 0.45], [0.22, 0.75], [0.32, 1.1], [0.28, 1.3], [0.09, 1.42], [0.08, 1.55]], 14, tul, DUZ); sirt.scale.z = 0.7;
-    kizG.add(sirt, koy(IZ.kure(0.17, tul, DUZ), 0, 1.52, 0.02));
-    kizG.add(IZ.boru([[0, 1.85, 0], [-0.02, 1.8, -0.2], [0.06, 1.35, -0.3], [-0.05, 0.85, -0.34], [0.12, 0.4, -0.4]], 0.12, tul, DUZ));
-    kizG.add(IZ.boru([[0.28, 1.25, 0], [0.55, 1.0, 0.1], [0.62, 1.4, 0.18], [0.7, 1.75, 0.15]], 0.055, tul, DUZ), IZ.boru([[-0.28, 1.25, 0], [-0.5, 0.85, 0.12], [-0.42, 0.45, 0.25]], 0.055, tul, DUZ));
-    kizG.add(IZ.boru([[-0.5, -0.4, -0.2], [-1.1, 0.35, -0.1], [-1.75, 0.55, 0], [-2.2, 0.15, 0.05], [-2.5, 0.45, 0.05], [-2.62, 1.1, 0]], 0.17, tul, DUZ)); // sudan kıvrılan kuyruk
-    for (const s of [-1, 1]) { const y = IZ.kure(0.42, tul, DUZ); y.scale.set(1.25, 0.34, 0.12); y.rotation.z = s * 0.75 + (s < 0 ? 0 : 0); kizG.add(koy(y, -2.62 + s * 0.36, 1.05, 0)); }
-    const kiz = ruhAgi(kizG, isilti('#59f0cf', 1.25));
+    // Yüzen gövde: +x ileri. Göğüs sudan çıkar, saçlar geriye akar, kuyruk arkada uzanır
+    const Kz = IZ.heykel(67);
+    Kz.zincir([[0.36, 0.98, 0, 0.25], [0.08, 0.68, 0, 0.21], [-0.2, 0.4, 0, 0.23], [-0.6, 0.14, 0, 0.31], [-1.15, 0, 0, 0.29], [-1.8, 0, 0, 0.21], [-2.4, 0.14, 0, 0.13], [-2.95, 0.38, 0, 0.07]], 0.12, [1, 1, 1.12]);
+    Kz.boru([0.46, 1.16, 0], [0.58, 1.42, 0], 0.09, 0.085, 0.06).boru([0.64, 1.6, 0], [0.7, 1.52, 0], 0.19, 0.15, 0.05, [1, 1.12, 0.9]).boru([0.85, 1.55, 0], [0.86, 1.53, 0], 0.025, 0.03, 0.03);
+    // Kollar: biri ileri uzanır, öteki suyu geriye iter
+    Kz.zincir([[0.38, 1.04, 0.27, 0.095], [0.82, 0.84, 0.46, 0.07], [1.34, 0.95, 0.4, 0.05], [1.52, 0.97, 0.38, 0.045]], 0.05).zincir([[0.38, 1.04, -0.27, 0.095], [0.12, 0.62, -0.55, 0.07], [-0.3, 0.36, -0.7, 0.05], [-0.46, 0.33, -0.72, 0.045]], 0.05);
+    for (const [z, y, u] of [[0, 0.16, 1], [0.12, 0.05, 0.86], [-0.12, 0.05, 0.92], [0.2, -0.08, 0.7], [-0.2, -0.08, 0.72]]) Kz.zincir([[0.62, 1.7, z * 0.5, 0.13], [0.36, 1.66 + y * 0.3, z, 0.13], [0.36 - 0.55 * u, 1.36 + y, z * 1.4, 0.1], [0.36 - 1.1 * u, 1.18 + y, z * 1.9, 0.06], [0.36 - 1.55 * u, 1.22 + y, z * 2.3, 0.02]], 0.05);
+    // Çatal kuyruk yüzgeci ve sırt yüzgeci
+    for (const q of [-1, 1]) Kz.zincir([[-2.9, 0.36, q * 0.04, 0.1], [-3.2, 0.5, q * 0.34, 0.15], [-3.5, 0.62, q * 0.68, 0.11], [-3.78, 0.68, q * 0.92, 0.03]], 0.06, [1.35, 0.32, 1]);
+    const kiz = Kz.ag(0.045, [-4, -0.5, -1.15, 1.7, 2.05, 1.15], ['#ffffff', '#ffffff', '#ffffff'].map((q) => new THREE.Color(q)), 4200);
+    kiz.material = isilti('#59f0cf', 1.25, sakin ? 0.001 : 1);
+    kiz.castShadow = kiz.receiveShadow = kiz.visible = false;
+    kizG.add(kiz);
     // Suda yakamoz halkası
     const hale = new THREE.Mesh(new THREE.PlaneGeometry(13, 13).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: zaman, gece },
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: zaman, gece, acik: { value: 1 } },
       vertexShader: 'varying vec2 vU; void main(){ vU = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: `uniform float t, gece; varying vec2 vU;
+      fragmentShader: `uniform float t, gece, acik; varying vec2 vU;
         float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
         void main(){ float d = length(vU), dal = .5 + .5 * sin(d * 24. - t * 1.6); vec2 q = floor(vU * 46.); float pir = step(.955, h(q)) * smoothstep(.45, .1, length(fract(vU * 46.) - .5)) * (.5 + .5 * sin(t * 2.4 + h(q + 7.) * 40.));
-        gl_FragColor = vec4(vec3(.16, .8, .72) * gece * smoothstep(1., .05, d) * (.16 + .16 * dal * (1. - d) + pir * .9), 1.); }`
+        gl_FragColor = vec4(vec3(.16, .8, .72) * gece * acik * smoothstep(1., .05, d) * (.16 + .16 * dal * (1. - d) + pir * .9), 1.); }`
     }));
     hale.visible = false;
     let kizYer = [-45, 34];
@@ -801,6 +807,47 @@
     }
     kizG.scale.setScalar(1.35);
     scene.add(kizG, hale);
+    // Deniz kızı gibi gezer: açık suda hedeften hedefe yüzer, arada sıçrar, arada dalıp başka yerden çıkar
+    const acikSu = (x, y, pay) => x > KX0 + 14 && x < KX1 - 14 && y > KY0 + 14 && y < KY1 - 14 && [...Array(8).keys()].every((n) => !araziKodu(x + Math.cos(n * 0.7854) * pay, y + Math.sin(n * 0.7854) * pay));
+    const yuzen = { x: kizYer[0], y: kizYer[1], yon: 0.6, hedef: null, evre: 'yuz', t: 0, sure: 14, derin: 0, egim: 0, sicra: 0 };
+    function rotaSec() {
+      let yedek = null;
+      for (let i = 0; i < 60; i++) {
+        const a = yuzen.yon + (Math.random() - 0.5) * (i < 35 ? 2.6 : 6.28), u = 14 + Math.random() * 34, n = Math.ceil(u / 2);
+        let k = 1;
+        while (k <= n && acikSu(yuzen.x + Math.cos(a) * u * k / n, yuzen.y + Math.sin(a) * u * k / n, 5)) k++;
+        if (k > n) return [yuzen.x + Math.cos(a) * u, yuzen.y + Math.sin(a) * u];
+        if (k > 3 && !yedek) yedek = [yuzen.x + Math.cos(a) * u * (k - 2) / n, yuzen.y + Math.sin(a) * u * (k - 2) / n];
+      }
+      return yedek || kizYer.slice();
+    }
+    function yuzdur(dt, secili) {
+      const y = yuzen, fark = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+      y.t += dt;
+      if (vapur && y.evre === 'yuz' && Math.hypot(vapur.array[12] - y.x, -vapur.array[14] - y.y) < 9) { y.evre = 'dal'; y.t = 0; y.sure = 6; } // vapura yol verir
+      else if (secili && y.evre === 'dal') { y.evre = 'yuz'; y.t = 0; y.sure = 12; }
+      else if (y.t > y.sure) {
+        y.t = 0;
+        if (y.evre === 'yuz' && (secili || Math.random() < 0.5)) { y.evre = 'sicra'; y.sure = 2.1; } else if (y.evre === 'yuz') { y.evre = 'dal'; y.sure = 6 + Math.random() * 6; } else { y.evre = 'yuz'; y.sure = 9 + Math.random() * 9; }
+      }
+      if (!y.hedef || Math.hypot(y.hedef[0] - y.x, y.hedef[1] - y.y) < 6) y.hedef = rotaSec();
+      const dalgin = y.evre === 'dal', hiz = dalgin ? 4.6 : y.evre === 'sicra' ? 3.4 : secili ? 1.3 : 2.1;
+      const onu = acikSu(y.x + Math.cos(y.yon) * 4, y.y + Math.sin(y.yon) * 4, 2.5);
+      if (!onu && !y.dar) y.hedef = rotaSec();
+      y.dar = !onu;
+      const don = fark(Math.atan2(y.hedef[1] - y.y, y.hedef[0] - y.x) - y.yon), enCok = dt * (onu ? (dalgin ? 1.3 : 0.7) : 3);
+      y.yon += THREE.MathUtils.clamp(don, -enCok, enCok);
+      const nx = y.x + Math.cos(y.yon) * hiz * dt, ny = y.y + Math.sin(y.yon) * hiz * dt;
+      if (acikSu(nx, ny, 2)) { y.x = nx; y.y = ny; }
+      const yaklas = Math.min(1, dt * 1.7), q = y.evre === 'sicra' ? y.t / y.sure : 0;
+      y.derin += ((dalgin ? 4.6 : 0) - y.derin) * yaklas;
+      y.sicra = Math.sin(q * Math.PI) * 3;
+      const egim = y.evre === 'sicra' ? 0.8 - q * 1.7 : dalgin && y.t < 2 ? -0.8 : Math.sin(zaman.value * 1.6) * 0.09;
+      y.egim += (egim - y.egim) * Math.min(1, dt * 5);
+      kizG.position.set(y.x, -0.75 + Math.sin(zaman.value * 1.6) * 0.16 - y.derin + y.sicra, -y.y);
+      kizG.rotation.set(0, y.yon, y.egim);
+      hale.material.uniforms.acik.value = Math.max(0, 1 - y.derin / 2.2);
+    }
 
     // ---------- Vapurun ardında gevrek kapan martılar ----------
     const MARTI = 8, ATIS = 3;
@@ -881,8 +928,8 @@
 
     ogeler.push(martiOge,
       { id: 'nemesis', ad: 'Pagos\'un iki Nemesis\'i', gece: true, yon: nemG.rotation.y, nokta: nemG.position.clone().add(new THREE.Vector3(0, 2.6, 0)), yaricap: 3, boy: 5.6, soz: ['Biri "kur" dedi, öteki "park yerini unutma" dedi.', 'Rüyana gireriz ama randevuyla.'], bilgi: 'Efsaneye göre Büyük İskender Pagos\'ta bir çınarın altında uyurken rüyasında iki Nemesis ona yeni Smyrna\'yı kurmasını söyledi (Pausanias).' },
-      { id: 'kiz', ad: 'Körfezin ışıklı kızı', gece: true, nokta: new THREE.Vector3(), yaricap: 3, boy: 3.6, soz: ['Son vapuru kaçırdım, yüzüyorum.', 'Fotoğrafımı çekme, saçım yakamoz içinde.'], bilgi: 'Bu deniz kızı bizim uydurmamız. Yakamoz ise gerçek: denizdeki tek hücreli canlılar geceleri mavi yeşil ışık saçar.' });
-    const acikOgeler = ogeler.filter((o) => o.nokta);
+      { id: 'kiz', ad: 'Körfezin ışıklı kızı', gece: true, nokta: new THREE.Vector3(), yaricap: 3, boy: 3.6, soz: ['Son vapuru kaçırdım, yüzerek geçiyorum.', 'Fotoğrafımı çekme, saçım yakamoz içinde.'], bilgi: 'Bu deniz kızı bizim uydurmamız. Yakamoz ise gerçek: denizdeki tek hücreli canlılar geceleri mavi yeşil ışık saçar.' });
+    const acikOgeler = ogeler.filter((o) => o.nokta), kizO = ogeler[ogeler.length - 1];
 
     // ---------- Baloncuk ve küçük tabelalar ----------
     const yap = (ad, sinif, ana, yazi) => { const e = document.createElement(ad); e.className = sinif; if (yazi) e.textContent = yazi; if (ana) ana.appendChild(e); return e; };
@@ -952,7 +999,7 @@
     function tabelalar(oyunda) {
       const yerler = IZ.sahne.yerler, yatan = [];
       acikOgeler.forEach((o) => {
-        let p = !oyunda && o !== acik && gorunur(o) && camera.position.distanceTo(o.nokta) < (o.gece ? 130 : 62) && izdus(o, o.boy / 2 + 0.25);
+        let p = !oyunda && o !== acik && gorunur(o) && !o.dalgin && camera.position.distanceTo(o.nokta) < (o.gece ? 130 : 62) && izdus(o, o.boy / 2 + 0.25);
         if (p) {
           const b = [p.x - o.gen / 2, p.y - 24, p.x + o.gen / 2, p.y], carp = (x0, y0, x1, y1) => x0 < b[2] && x1 > b[0] && y0 < b[3] && y1 > b[1];
           if (p.x < 0 || p.x > W() || p.y < 0 || p.y > H() || yatan.some((q) => carp(...q)) || yerler.some((q) => q.acik && carp(q.ex - q.gen / 2, q.ey - (q.veri.kucuk ? 20 : 38), q.ex + q.gen / 2, q.ey))) p = null;
@@ -968,7 +1015,7 @@
     function tikla(isin) {
       let en = Infinity, bulunan = null;
       acikOgeler.forEach((o) => {
-        if (!gorunur(o)) return;
+        if (!gorunur(o) || o.dalgin) return;
         kure.set(o.nokta, o.yaricap);
         if (!isin.ray.intersectSphere(kure, carpan)) return;
         const d = carpan.distanceTo(isin.ray.origin);
@@ -990,11 +1037,12 @@
         const karanlik = isik > 0.05;
         nemesisler.visible = kiz.visible = hale.visible = karanlik;
         if (karanlik) {
-          const a = zaman.value * 0.05, dalis = sakin ? 0 : Math.max(0, Math.sin(t * 0.32) - 0.55) * 7; // arada suya dalar
-          kizG.position.set(kizYer[0] + Math.cos(a) * 3, -0.75 - dalis, -kizYer[1] + Math.sin(a) * 3);
-          kizG.rotation.set(0, -a * 1.5 - 0.9, Math.sin(zaman.value * 0.8) * 0.05);
+          if (sakin) kizG.position.set(kizYer[0], -0.75, -kizYer[1]); else yuzdur(Math.min(dt, 0.1), acik === kizO);
           hale.position.set(kizG.position.x, -0.36, kizG.position.z);
-          ogeler[ogeler.length - 1].nokta.copy(kizG.position).setY(1);
+          // Baloncuğu açıkken kamera onu izler
+          if (acik === kizO && !ucus) { v.set(kizG.position.x - kizO.nokta.x, 0, kizG.position.z - kizO.nokta.z); camera.position.add(v); controls.target.add(v); }
+          kizO.nokta.set(kizG.position.x, 1, kizG.position.z);
+          kizO.dalgin = yuzen.derin > 1.4;
           nemG.position.y = kale.max.y - 1.1 + Math.sin(zaman.value * 0.6) * 0.12;
         }
         martiGuncelle(dt, t);

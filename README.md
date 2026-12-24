@@ -14,7 +14,7 @@ Kurulum ve derleme gerektirmez; `index.html` dosyasını açmak yeterlidir.
 - Hareket eden vapurlar, tramvaylar, trenler, otobüsler ve arabalar.
 - Beş oyun: süreye karşı taksicilik, "Neresi?" bulmacası, martı uçuşu, vapur kaptanı ve raylı sürüş (Konak ve Karşıyaka tramvayları, İZBAN kuzey ve güney; gerçek durak sırasıyla, aktarma duraklarıyla).
 - Ses: fonda İzmir Marşı'nın ezgisi, kameranın bulunduğu yere ve saate göre deniz, martı, kuş ve şehir sesleri, menü tınıları. Üst çubuktaki hoparlörden ayrı ayrı kısılır; ses ilk dokunuştan sonra başlar.
-- Sesli rehber: on sekiz yerin kısa hikâyesi kartta yazılı ve seslidir; "Tur" bu yerleri anlatarak gezer.
+- Sesli rehber: on sekiz yerin kısa hikâyesi kartta yazılı ve seslidir; "Tur" bu yerleri anlatarak gezer. İlçe, ilgi alanı ya da arama süzgeci açıksa tur yalnızca listede kalan yerleri sırayla gezer.
 - Taksi: devirli ve vitesli motor, yaylanan gövde, taksimetre, üç kamera, vardiya ilerledikçe akşam ve gece, birkaç yolculuk süren dört hikâyeli yolcu. Seçilen merkez ilçeden başlar; uzun yolculuklarda süre binişte verilir.
 - "İzmir'in Yüreği": sekiz sahnelik sinematik yolculuk. Günlük bilmece, "Ne kadar İzmirlisin?" testi, haftanın etkinlikleri.
 - Gevrekçi, kumrucu, boyozcu, Homeros, körfezin ışıklı kızı gibi haritaya saklanmış İzmirli öğeler; bayraklar, Atatürk Anıtı ve Atatürk Maskı.
