@@ -270,15 +270,8 @@
 
   // ---------- Sokak ----------
   function insan(i) {
-    const g = new THREE.Group(), kadin = karma(i, 1) < 0.35, r = Math.floor(karma(i, 2) * 6), ceket = (kadin ? ['#8d8a94', '#c9bfae', '#5e6a78', '#d9d0c0', '#7b5a56', '#40444c'] : ['#2e3138', '#4a4238', '#38404a', '#5a5146', '#26282c', '#6d6250'])[r];
-    if (kadin) g.add(IZ.torna([[0.13, 0], [0.09, 0.14], [0.05, 0.27], [0.07, 0.36], [0.03, 0.42]], 8, ceket, DUZ));
-    else { for (const s of [-1, 1]) K(g, 0.045, 0.22, 0.05, 0.03 * s, 0, s * 0.02, '#2b2c30'); g.add(koy(IZ.torna([[0.075, 0], [0.06, 0.08], [0.075, 0.2], [0.03, 0.24]], 8, ceket, DUZ), 0, 0.18, 0)); }
-    g.add(koy(IZ.kure(0.042, '#c99c76', DUZ), 0, 0.455, 0));
-    const sapka = karma(i, 3);
-    if (kadin) g.add(koy(IZ.silindir(0.09, 0.09, 0.02, 9, '#e6dcc4', DUZ), 0, 0.485, 0), koy(IZ.silindir(0.04, 0.045, 0.04, 8, '#e6dcc4', DUZ), 0, 0.49, 0));
-    else if (sapka < 0.65) g.add(koy(IZ.silindir(0.032, 0.042, 0.065, 8, '#8c2a22', DUZ), 0, 0.48, 0)); // fes
-    else g.add(koy(IZ.silindir(0.07, 0.07, 0.012, 9, '#d8c69a', DUZ), 0, 0.485, 0), koy(IZ.silindir(0.042, 0.042, 0.045, 8, '#d8c69a', DUZ), 0, 0.49, 0));
-    return g;
+    const kadin = karma(i, 1) < 0.35, r = Math.floor(karma(i, 2) * 6), ceket = (kadin ? ['#8d8a94', '#c9bfae', '#5e6a78', '#d9d0c0', '#7b5a56', '#40444c'] : ['#3b4050', '#5a4d3f', '#4a5563', '#6b5f4e', '#34383f', '#7d7058'])[r];
+    return IZ.parca.yolcu({ sade: true, renk: ceket, kadin, kaftan: kadin, kisa: false, pantolon: '#2b2c30', sapka: !kadin && karma(i, 3) < 0.65 ? 'fes' : 'hasir', biyik: !kadin && karma(i, 4) < 0.6 });
   }
   function at(renk) {
     const g = new THREE.Group();
