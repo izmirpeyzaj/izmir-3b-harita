@@ -159,7 +159,35 @@
   // Notlar yerlerin haritadaki kaynaklı açıklamalarından kısaltıldı. Durak: [yer, neden, önerilen süre, sonrakine nasıl gidilir]; son ikisi isteğe bağlı.
   // Restorasyondaki ya da halka kapalı yerler rotaya konmaz: Latife Hanım Köşkü,
   // Smyrna Antik Tiyatrosu ve Temmuz 2026'da bakıma alınan teleferik. Açıldıkları doğrulanınca eklenebilir.
+  // gunler: { durak sırası: başlık }. ara: aramada rotayı bulduran öteki sözler
   const ROTALAR = [
+    {
+      id: 'gemiden', sure: 'yaklaşık 4-5 saat', ad: 'Gemiden inene İzmir', cizim: 'kaptan', gezi: true, anlat: 'Alsancak Limanı\'ndan çıkıp meydan, çarşı ve Kordon\'u görüp gemiye dönmek isteyene.', ara: 'gemi kruvaziyer liman cruise ship port shore excursion short kısa yarım gün',
+      son: 'Meydanı, çarşıyı ve Kordon\'u gördünüz; gemi sizi bekliyor.',
+      duraklar: [
+        ['alsancak-gari', 'Limandan çıkınca ilk büyük durak tarihi gar. Önce dönüş saatinizi belirleyin; gemiye binişten önce en az bir saat pay bırakın.', '15 dk', 'Garın önünden Konak tramvayıyla Konak İskele durağına.'],
+        ['saat-kulesi', 'Kentin buluşma noktası: 1901\'den beri çalışan kule ve güvercinli meydan.', '20 dk', 'Yürüyerek. Çarşının girişi meydanın kara tarafında.'],
+        ['kemeralti', 'Yaşayan bir çarşı. Anafartalar Caddesi\'ni izlerseniz kaybolmazsınız. Pazar günleri dükkânların çoğu kapalıdır.', '1 saat', 'Çarşının içinden yürüyerek, birkaç dakika.'],
+        ['kizlaragasi', '1744\'ten kalma hanın avlusunda bir Türk kahvesi. Geri dönüş saatine burada yeniden bakın.', '45 dk', 'Konak İskele durağından tramvayla ya da deniz kıyısından yürüyerek, yaklaşık yarım saat.'],
+        ['birinci-kordon', 'Deniz, çimler ve kafeler. Vakit azaldıysa bu durağı kısaltın; liman yönü körfezi solunuza alınca tam karşınızda.', '45 dk', 'Kordon\'un sonundan limana doğru yürüyerek, yaklaşık yirmi dakika.'],
+        ['alsancak-gari', 'Gara vardınız, liman kapısı yakınınızda. Vakit kaldıysa Kıbrıs Şehitleri Caddesi birkaç dakika uzakta.']
+      ]
+    },
+    {
+      id: 'hafta-sonu', sure: 'iki gün', ad: 'Hafta sonu İzmir', cizim: 'rehber', gezi: true, anlat: 'İlk gün çarşı ve Kordon, ikinci gün tepeler ve vapurla gün batımı.', ara: 'iki gün 2 gün iki günlük weekend two days 2 days haftasonu', gunler: { 0: '1. gün', 5: '2. gün' },
+      son: 'İki gün, iki kıyı, bir teleferik, bir vapur. Kalan ilçeler bir sonraki gelişe.',
+      duraklar: [
+        ['saat-kulesi', 'Güne kentin buluşma noktasında başlayın. Çarşı pazar günü büyük ölçüde kapalıdır; bu yüzden ilk gün cumartesi olsun.', '20-30 dk', 'Yürüyerek. Çarşının girişi meydanın kara tarafında.'],
+        ['kemeralti', 'Acele etmeyin; öğle yemeğini de çarşının esnaf lokantalarında yiyebilirsiniz.', '2 saat', 'Çarşının içinden yürüyerek, birkaç dakika.'],
+        ['kizlaragasi', 'Hanın avlusu kahve molası için birebir. Hisar Camii hemen yanında.', '45 dk', 'Çarşının içinden Namazgâh yönüne yürüyerek.'],
+        ['agora', 'Roma dönemi Smyrna\'sı. Bazilikanın bodrum kemerlerini atlamayın.', '1-1,5 saat', 'Konak\'a inip Konak tramvayıyla Alsancak yönüne.'],
+        ['birinci-kordon', 'İlk günü Kordon\'da, güneşi körfeze indirerek bitirin.', 'Gün batımına kadar', 'İkinci sabah Konak tramvayıyla Karataş durağına.'],
+        ['asansor', 'Sokaktan kabine binip tepeden körfeze bakın. Dario Moreno Sokağı girişte.', '45 dk', 'Konak tramvayıyla Fahrettin Altay\'a; oradan otobüs ya da taksiyle teleferiğe.'],
+        ['teleferik', 'Balçova\'nın tepesinden bütün körfez. Rüzgârlı günde çalışmayabilir, çıkmadan bakın.', '1,5-2 saat', 'Taksi ya da otobüsle İnciraltı\'na.'],
+        ['deniz-muzesi', 'Denizaltının ve firkateynin içine giriliyor. Kapanış saatine önceden bakın.', '1-1,5 saat', 'Üçkuyular İskelesi\'nden arabalı vapurla Bostanlı\'ya.'],
+        ['bostanli', 'Hafta sonunu ahşap basamaklarda, güneş batarken bitirin.', 'Gün batımına kadar']
+      ]
+    },
     {
       id: 'bir-gun', sure: 'yaklaşık 9-10 saat', ad: 'Bir günde İzmir', cizim: 'rehber', gezi: true, anlat: 'Meydandan çarşıya, Kordon\'dan vapurla karşı kıyıya: tek günde en çok İzmir.',
       son: 'Meydan, çarşı, antik kent, Kordon, vapur ve gün batımı. Bir güne ancak bu kadar İzmir sığar.',
@@ -334,8 +362,9 @@
     r.yol = r.duraklar.reduce((t, [id], i) => t + (i ? uzaklik(r.duraklar[i - 1][0], id) : 0), 0);
   });
   // Google Haritalar yön bağlantısı (anahtarsız): yer adı + ilçe + İzmir. Ara durak verilince bütün rota tek bağlantı olur.
-  const HARITA_ADI = { 'karsiyaka-iskele': 'Karşıyaka Vapur İskelesi', kulturpark: 'Kültürpark', 'birinci-kordon': 'Birinci Kordon' };
-  const haritaAdi = (id) => (HARITA_ADI[id] || yer[id].ad.replace(/\s*\([^)]*\)/g, '')) + ', ' + yer[id].ilce + ', İzmir';
+  const HARITA_ADI = { 'karsiyaka-iskele': 'Karşıyaka Vapur İskelesi', kulturpark: 'Kültürpark' };
+  const haritaAdi = (id) => KONUM[id] || (HARITA_ADI[id] || yer[id].ad.replace(/\s*\([^)]*\)/g, '')) + ', ' + yer[id].ilce + ', İzmir';
+  const KONUM = { 'birinci-kordon': '38.4356,27.1394' }; // adıyla aranınca bir lokanta açılıyor
   function yolTarifi(idler) {
     const p = { api: 1, destination: haritaAdi(idler[idler.length - 1]) };
     if (idler.length > 1) { p.origin = haritaAdi(idler[0]); if (idler.length > 2) p.waypoints = idler.slice(1, -1).map(haritaAdi).join('|'); }
@@ -445,7 +474,7 @@
     govde.classList.remove('gunluk', 'bilmece', 'gKart');
     panel.hidden = true;
     haritayaCiz(null);
-    if (location.hash === '#bilmece') history.replaceState(null, '', location.pathname + location.search);
+    if (/^#(bilmece$|rota-|liste=)/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
     if (acan && acan.isConnected && acan.offsetParent) acan.focus({ preventScroll: true });
     acan = null;
   }
@@ -692,6 +721,7 @@
     haritayaCiz(null);
     const biten = ROTALAR.filter((r) => RK[r.id] && RK[r.id].b).length;
     const b = ust('Keşif rotaları', biten ? biten + '/' + ROTALAR.length + ' bitti' : ROTALAR.length + ' rota');
+    if (LISTEM.length) panel.appendChild(dugme('Listem (' + LISTEM.length + ' yer)', () => listeAc(), 'gListem', 'liste'));
     const ul = panel.appendChild(el('ul', 'gRotalar'));
     ROTALAR.forEach((r) => {
       const k = RK[r.id] || {}, d = ul.appendChild(el('li')).appendChild(dugme('', () => rotaBasla(r)));
@@ -710,13 +740,12 @@
   // İlk ve son durakta bütün rota, arada kalan duraklar. Google bir bağlantıda en çok 11 yer alır; uzun rota bölünür.
   function kalanYol(r, i) {
     const EN_COK = 11, tum = r.duraklar.map((d) => d[0]), son = i === tum.length - 1, l = son ? tum : tum.slice(i);
-    if (l.length <= EN_COK) return yolDugmesi(son || !i ? 'Bütün rota' : 'Kalan rota', l);
+    if (l.length <= EN_COK) return yolDugmesi(son || !i ? 'Bütün duraklar' : 'Kalan duraklar', l);
     return son ? yolDugmesi('Son ' + EN_COK + ' durak', l.slice(-EN_COK)) : yolDugmesi('Sonraki ' + (EN_COK - 1) + ' durak', l.slice(0, EN_COK));
   }
   function durakGoster(i) {
     const r = rota, [id, not, sure, gidis] = r.duraklar[i], v = yer[id], son = i === r.duraklar.length - 1;
-    RK[r.id] = Object.assign({}, RK[r.id], { d: i });
-    depo.yaz('izmir-rotalar', RK);
+    if (!r.liste) { RK[r.id] = Object.assign({}, RK[r.id], { d: i }); depo.yaz('izmir-rotalar', RK); }
     govde.classList.remove('gKart');
     const b = ust(r.ad, (i + 1) + '/' + r.duraklar.length);
     const iz = panel.appendChild(el('ol', 'gIz'));
@@ -726,6 +755,8 @@
       t.setAttribute('aria-label', (k + 1) + '. durak: ' + yer[d].ad);
       if (k === i) t.setAttribute('aria-current', 'step');
     });
+    const gun = r.gunler && r.gunler[Object.keys(r.gunler).map(Number).filter((k) => k <= i).pop()];
+    if (gun) panel.appendChild(el('p', 'gGun', gun));
     panel.appendChild(el('h3', 'gDurak', v.ad));
     panel.appendChild(el('p', 'gNot', not));
     if (sure) panel.appendChild(el('p', 'gSure')).append(el('b', '', 'Önerilen süre'), ' ', el('span', '', sure));
@@ -738,12 +769,14 @@
     yol.append(yolDugmesi('Yol tarifi', [id]));
     yol.append(kalanYol(r, i));
     if (r.gezi && !i) yol.append(el('p', 'defterNot', 'Açılış saatleri, müzelerin kapalı günleri ve vapur seferleri değişir; yola çıkmadan bakın.'));
+    yol.append(...paylasYazdir(r));
     const alt = panel.appendChild(el('div', 'oyunAlt'));
     if (i) alt.appendChild(dugme('Önceki', () => durakGoster(i - 1)));
     alt.appendChild(dugme('Bilgi kartı', () => govde.classList.add('gKart'), 'gKartDugme'));
-    alt.appendChild(dugme(son ? 'Rotayı bitir' : 'Sonraki durak', () => (son ? rotaBitir() : durakGoster(i + 1)), 'gAna'));
+    alt.appendChild(dugme(son ? (r.liste ? 'Listeye dön' : 'Rotayı bitir') : 'Sonraki durak', () => (son ? (r.liste ? listeAc() : rotaBitir()) : durakGoster(i + 1)), 'gAna'));
     haritayaCiz(r.duraklar.map((d) => d[0]), true, i);
     git(id);
+    history.replaceState(null, '', rotaAdresi(r));
     canli.textContent = (i + 1) + '. durak: ' + v.ad;
     b.focus({ preventScroll: true });
   }
@@ -763,6 +796,113 @@
     b.focus({ preventScroll: true });
     DF.rozetBak(true);
     davetEt();
+  }
+  // ---------- Paylaş, yazdır ----------
+  const SITE = 'https://izmir.cloud/', rotaAdresi = (r) => (r.liste ? '#liste=' + r.duraklar.map((d) => d[0]).join(',') : '#rota-' + r.id);
+  const paylasDugmesi = (yazi, baslik, metin, adres, sinif) => dugme(yazi, (e) => { const c = IZ.cevir || ((s) => s); IZ.kesfet.baglantiPaylas(e.currentTarget, c(baslik), c(metin), SITE + adres()); }, sinif || 'gBag', 'paylas');
+  function paylasYazdir(r) {
+    return [paylasDugmesi('Paylaş', r.ad, r.ad, () => rotaAdresi(r)), dugme('Yazdır', () => yazdir(r), 'gBag', 'yazdir')];
+  }
+  // Tek sayfalık plan: duraklar, süreler, yol notları ve bağlantı
+  function yazdir(r) {
+    const eski = document.getElementById('cikti'), c = el('article');
+    if (eski) eski.remove();
+    c.id = 'cikti';
+    c.append(el('h1', '', r.ad), el('p', '', r.anlat));
+    if (r.sure) { const p = c.appendChild(el('p', 'cSure')); p.append(el('b', '', 'Süre: '), el('span', '', r.sure)); }
+    const ol = c.appendChild(el('ol'));
+    r.duraklar.forEach(([id, not, sure, gidis], i) => {
+      if (r.gunler && r.gunler[i]) ol.append(el('li', 'cGun', r.gunler[i]));
+      const li = ol.appendChild(el('li'));
+      li.append(el('h2', '', yer[id].ad), el('small', '', [yer[id].semt, yer[id].ilce].filter((x, k, l) => x && l.indexOf(x) === k).join(', ')));
+      if (sure) li.append(el('small', 'cDurakSure', sure));
+      if (not) li.append(el('p', '', not));
+      if (gidis) { const p = li.appendChild(el('p', 'cYol')); p.append(el('b', '', 'Sonra: '), el('span', '', gidis)); }
+    });
+    c.append(el('p', 'cNot', 'Açılış saatleri, müzelerin kapalı günleri ve vapur seferleri değişir; yola çıkmadan bakın.'), el('p', 'cAdres ceviriYok', SITE.replace('https://', '') + rotaAdresi(r)));
+    govde.appendChild(c);
+    govde.classList.add('yazdiriliyor');
+    window.addEventListener('afterprint', () => { govde.classList.remove('yazdiriliyor'); c.remove(); }, { once: true });
+    setTimeout(() => window.print(), 120); // İngilizce görünümde çeviri tamamlansın
+  }
+
+  // ---------- Listem: beğenilen yerler, yalnız bu tarayıcıda; bağlantıyla gönderilir ----------
+  const EN_COK_LISTE = 30, gecerli = (l) => [...new Set((Array.isArray(l) ? l : []).filter((id) => typeof id === 'string' && yer[id]))].slice(0, EN_COK_LISTE);
+  let LISTEM = gecerli(depo.oku('izmir-listem'));
+  function listeYaz(l) { LISTEM = gecerli(l); depo.yaz('izmir-listem', LISTEM); document.querySelectorAll('.listeDugme').forEach(listeDugmesiYaz); }
+  const listeRotasi = (l) => ({ id: 'listem', liste: true, ad: 'İzmir listem', anlat: 'Görmek istediğim yerler.', duraklar: l.map((id) => [id, ilkCumleler(id)]), yol: 0 });
+  // İlk yerden başlayıp her seferinde en yakına
+  function yakinaGore(l) {
+    const kalan = l.slice(1), s = l.slice(0, 1);
+    while (kalan.length) { const son = s[s.length - 1]; kalan.sort((a, b) => uzaklik(son, a) - uzaklik(son, b)); s.push(kalan.shift()); }
+    return s;
+  }
+  // gelen: başkasının bağlantısıyla açılan liste; kaydedilmeden kendi listenize karışmaz
+  function listeAc(gelen, odak) {
+    if (!ac('liste')) return;
+    S.kartiKapat();
+    rota = null;
+    const l = gelen || LISTEM, b = ust(gelen ? 'Size gönderilen liste' : 'Listem', l.length ? l.length + ' yer' : '');
+    haritayaCiz(l.length ? l : null, true, -1);
+    if (!l.length) {
+      panel.append(el('p', 'gNot', 'Listeniz boş. Haritada beğendiğiniz yerin kartında "Listeme ekle"ye dokunun; burada sıralar, yazdırır, bağlantıyla gönderirsiniz.'), el('p', 'defterNot', 'Üyelik gerekmez; liste yalnız bu tarayıcıda durur.'));
+      const alt = panel.appendChild(el('div', 'oyunAlt'));
+      alt.append(dugme('Hazır rotalar', rotalarAc), dugme('Şaşırt beni', sasirt, 'gAna'));
+      b.focus({ preventScroll: true });
+      return;
+    }
+    const ol = panel.appendChild(el('ol', 'gListe'));
+    l.forEach((id, i) => {
+      const li = ol.appendChild(el('li')), y = li.appendChild(dugme('', () => git(id), 'gListeYer'));
+      y.append(el('b', '', yer[id].ad), el('small', '', yer[id].ilce));
+      if (gelen) return;
+      const is = (ad, simge, yeni, sinif) => { const d = li.appendChild(dugme('', () => { listeYaz(yeni()); listeAc(null, [Math.min(i + (sinif === 'yukari' ? -1 : sinif === 'asagi' ? 1 : 0), LISTEM.length - 1), sinif]); }, 'gListeIs ' + sinif, simge)); d.setAttribute('aria-label', yer[id].ad + ': ' + ad); d.title = ad; return d; };
+      const tasi = (k) => () => { const n = l.slice(); [n[i], n[i + k]] = [n[i + k], n[i]]; return n; };
+      is('yukarı taşı', 'ok', tasi(-1), 'yukari').disabled = !i;
+      is('aşağı taşı', 'ok', tasi(1), 'asagi').disabled = i === l.length - 1;
+      is('listeden çıkar', 'kapat', () => l.filter((x) => x !== id), 'cikar');
+    });
+    const r = listeRotasi(l), yol = panel.appendChild(el('div', 'gYol')), alt = panel.appendChild(el('div', 'oyunAlt'));
+    yol.append(kalanYol(r, 0));
+    if (!gelen && l.length > 2) yol.append(dugme('Yakına göre sırala', () => { listeYaz(yakinaGore(l)); listeAc(); canli.textContent = 'Liste yakınlığa göre sıralandı'; }, 'gBag', 'tur'));
+    yol.append(...paylasYazdir(r));
+    if (gelen) alt.appendChild(dugme('Listeme ekle', () => { listeYaz(LISTEM.concat(l)); listeAc(); }));
+    alt.appendChild(dugme('Gezmeye başla', () => rotaBasla(r), 'gAna'));
+    if (gelen) history.replaceState(null, '', rotaAdresi(r));
+    const hedef = odak && ol.children[odak[0]] && ol.children[odak[0]].querySelector('.' + odak[1] + ':not(:disabled)');
+    (hedef || b).focus({ preventScroll: !hedef });
+  }
+  function listeDugmesiYaz(b) {
+    const var_ = LISTEM.includes(b.dataset.yer);
+    b.setAttribute('aria-pressed', String(var_));
+    b.querySelector('svg').replaceWith(IZ.ikon(var_ ? 'onay' : 'arti'));
+    b.lastChild.textContent = var_ ? 'Listemde' : 'Listeme ekle';
+    const ac_ = b.parentNode && b.parentNode.querySelector('.listeAc');
+    if (ac_) { ac_.hidden = !var_; ac_.lastChild.textContent = 'Listemi aç (' + LISTEM.length + ')'; }
+  }
+  const oncekiKartEkle = IZ.gurur.kartEkle;
+  IZ.gurur.kartEkle = (v, kutu) => {
+    oncekiKartEkle(v, kutu);
+    const b = dugme('Listeme ekle', () => {
+      if (!LISTEM.includes(v.id) && LISTEM.length >= EN_COK_LISTE) { canli.textContent = ''; IZ.kesfet.duyur(b, 'Liste dolu (30 yer)'); return; }
+      listeYaz(LISTEM.includes(v.id) ? LISTEM.filter((x) => x !== v.id) : LISTEM.concat(v.id));
+    }, 'kartIs listeDugme', 'arti');
+    b.dataset.yer = v.id;
+    const is = [b, paylasDugmesi('Paylaş', v.ad, v.ad + ', ' + v.ilce, () => '#' + v.id, 'kartIs'), dugme('Listemi aç', () => listeAc(), 'kartIs listeAc', 'liste')], ilk = kutu.querySelector('a');
+    if (ilk) ilk.before(...is); else kutu.append(...is);
+    listeDugmesiYaz(b);
+  };
+  // Paylaşılan bağlantılar: #rota-bir-gun, #liste=saat-kulesi,agora
+  function adrestenRota() {
+    let h = '';
+    try { h = decodeURIComponent(location.hash); } catch (e) { return; }
+    if (h.startsWith('#rota-')) { const r = ROTALAR.find((x) => x.id === h.slice(6)); if (r && rota !== r) rotaBasla(r); }
+    else if (h.startsWith('#liste=')) { const l = gecerli(h.slice(7).split(',')); if (l.length && !(rota && rota.liste)) listeAc(l.join() === LISTEM.join() ? null : l); }
+  }
+  window.addEventListener('hashchange', adrestenRota);
+  if (/^#(rota-|liste=)/.test(location.hash)) {
+    if (govde.classList.contains('hazir')) setTimeout(adrestenRota, 0);
+    else { const bekle = new MutationObserver(() => { if (govde.classList.contains('hazir')) { bekle.disconnect(); adrestenRota(); } }); bekle.observe(govde, { attributes: true, attributeFilter: ['class'] }); }
   }
   document.getElementById('kartKapat').addEventListener('click', () => govde.classList.remove('gKart'));
 
@@ -788,13 +928,14 @@
   }
 
   // Menü ve arama için: rotalar() bütün rotaların listesi, rotaAc(id) birini açar (oyun sürerken ya da kimlik yoksa false), rotalarAc() liste ekranı
-  const rotalar = () => ROTALAR.map((r) => ({ id: r.id, ad: r.ad, anlat: r.anlat, sure: r.sure, durak: r.duraklar.length, yol: mesafe(r.yol), gezi: !!r.gezi, bitti: !!(RK[r.id] && RK[r.id].b), yerler: [...new Set(r.duraklar.map((d) => d[0]))] }));
+  const rotalar = () => ROTALAR.map((r) => ({ id: r.id, ad: r.ad, anlat: r.anlat, sure: r.sure, ara: r.ara, durak: r.duraklar.length, yol: mesafe(r.yol), gezi: !!r.gezi, bitti: !!(RK[r.id] && RK[r.id].b), yerler: [...new Set(r.duraklar.map((d) => d[0]))] }));
   function rotaAc(id) {
+    if (id === 'listem') { listeAc(); return true; }
     const r = ROTALAR.find((x) => x.id === id);
     if (r) rotaBasla(r);
     return !!r && rota === r;
   }
-  IZ.gunluk = { gunBatimi, bilmece: bilmeceAc, rotalar, rotaAc, rotalarAc, sasirt, kapat };
+  IZ.gunluk = { gunBatimi, bilmece: bilmeceAc, rotalar, rotaAc, rotalarAc, listeAc: () => listeAc(), sasirt, kapat };
 
   // ---------- Gün batımı: burada hesaplanır, dış servis yok ----------
   // NOAA güneş denklemleri; İzmir 38,42 K 27,14 D, ufuk -0,833 derece. Gün ve saat her zaman Türkiye saatidir (UTC+3).
@@ -845,6 +986,7 @@
     const [k, t] = DF.rozetSayi(), biten = ROTALAR.filter((r) => RK[r.id] && RK[r.id].b).length, kalan = S.yerler.length - DF.sayi();
     const ul = kap.appendChild(el('ul', 'gGiris'));
     [['tur', 'Keşif rotaları', ROTALAR.length + ' temalı gezi' + (biten ? ', ' + biten + ' tanesi tamam' : ': lezzet, efsane, gün batımı ve ötesi'), rotalarAc],
+      ['liste', 'Listem', LISTEM.length ? LISTEM.length + ' yer: sıralayın, yazdırın, gönderin' : 'Görmek istediğiniz yerleri kendi planınızda toplayın', () => listeAc()],
       ['genis', 'Şaşırt beni', kalan ? 'Henüz görmediğiniz ' + kalan + ' yerden birine uçun' : 'Rastgele bir yere uçun', sasirt],
       ['defter', 'Rozetler', k + '/' + t + ' kazanıldı', () => { IZ.kesfet.kapa(); DF.ac('rozetler'); }]
     ].forEach(([simge, ad, yazi, is2]) => {

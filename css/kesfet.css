@@ -484,3 +484,26 @@ body.seyret > :not(#seyret, #sahne) { display: none !important; }
 .simdiBaraj i { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--dolu) var(--n), var(--kenar) var(--n)); }
 .simdi .simdiNot, .kartVapur .simdiNot { margin: 10px 0 0; font-size: 12.5px; color: var(--soluk); }
 .kartVapur { margin: 16px 0 0; }
+
+/* Rota: paylaş, yazdır; Listem (js/gunluk.js) */
+.gYol .gBag { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; } .gYol .gBag:hover { color: var(--kiremit); }
+.gGun { margin: 12px 0 -6px; font-size: 13px; font-weight: 700; color: var(--kiremit); }
+.gListem { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 48px; margin: 8px 0 4px; padding: 0 12px; font-weight: 600; border: 1px solid var(--kenar); border-radius: 4px; } .gListem:hover { background: var(--panel2); } .gListem .ikon { width: 19px; height: 19px; color: var(--kiremit); }
+.gListe { margin: 8px 0 0; padding: 0; list-style: none; counter-reset: s; }
+.gListe li { display: flex; align-items: center; border-bottom: 1px solid var(--kenar); counter-increment: s; }
+.gListeYer { flex: 1; min-width: 0; min-height: 50px; padding: 5px 4px 5px 30px; position: relative; text-align: left; } .gListeYer::before { content: counter(s); position: absolute; left: 4px; top: 50%; transform: translateY(-50%); font-weight: 700; color: var(--kiremit); }
+.gListeYer b, .gListeYer small { display: block; } .gListeYer b { font-size: 14.5px; } .gListeYer small { color: var(--soluk); font-size: 12.5px; } .gListeYer:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.gListeIs { flex: none; display: grid; place-items: center; width: 40px; height: 44px; border-radius: 4px; } .gListeIs:hover:not(:disabled) { background: var(--panel2); } .gListeIs:disabled { opacity: 0.3; } .gListeIs .ikon { width: 17px; height: 17px; } .gListeIs span { display: none; }
+.gListeIs.asagi .ikon { transform: rotate(180deg); }
+#kartBaglantilar .kartIs { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 8px; font-size: 13.5px; font-weight: 600; border: 1px solid var(--kenar); border-radius: 4px; } #kartBaglantilar .kartIs:hover { background: var(--panel2); } #kartBaglantilar .kartIs .ikon { width: 17px; height: 17px; } #kartBaglantilar .kartIs[hidden] { display: none; }
+#kartBaglantilar .listeDugme[aria-pressed="true"] { color: var(--doluYazi); background: var(--dolu); border-color: var(--dolu); } #kartBaglantilar .listeAc { grid-column: 1 / -1; }
+#cikti { display: none; }
+@media print {
+  @page { margin: 15mm; }
+  body.yazdiriliyor { background: #fff; overflow: visible; height: auto; position: static; } html:has(body.yazdiriliyor) { background: #fff; height: auto; overflow: visible; }
+  body.yazdiriliyor > :not(#cikti) { display: none !important; }
+  body.yazdiriliyor #cikti { display: block; color: #000; font: 11.5pt/1.45 var(--govde); }
+  #cikti h1 { margin: 0 0 4pt; font: 700 22pt/1.15 var(--baslik); } #cikti p { margin: 3pt 0; } #cikti ol { margin: 10pt 0; padding-left: 20pt; }
+  #cikti li { margin-bottom: 9pt; break-inside: avoid; } #cikti h2 { display: inline; margin: 0 6pt 0 0; font: 700 13pt/1.2 var(--baslik); } #cikti .cGun { display: block; margin: 8pt 0 4pt -20pt; font-weight: 700; font-size: 13pt; break-after: avoid; } #cikti small { color: #333; font-size: 9.5pt; } #cikti .cDurakSure::before { content: " · "; }
+  #cikti .cNot { font-size: 9.5pt; } #cikti .cAdres { font-weight: 700; }
+}

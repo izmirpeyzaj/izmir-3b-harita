@@ -365,8 +365,8 @@
   ara.addEventListener('input', () => { listeyiCiz(); liste.scrollTop = 0; });
   // Enter ilk sonuca gider
   ara.addEventListener('keydown', (e) => {
-    const ilk = e.key === 'Enter' && ara.value.trim() && liste.querySelector('button[data-id]');
-    if (ilk) { ara.blur(); sec(ilk.dataset.id); }
+    const ilk = e.key === 'Enter' && ara.value.trim() && liste.querySelector('button[data-id], button.rotaSonuc');
+    if (ilk) { ara.blur(); if (ilk.dataset.id) sec(ilk.dataset.id); else ilk.click(); }
   });
   function ilceyeGit(ilce, panelKalsin) { yerlereGit(yerler.filter((y) => y.veri.ilce === ilce), panelKalsin); }
   function yerlereGit(g, panelKalsin) {
@@ -392,7 +392,20 @@
     aramaMetni = aramaMetni || new Map(yerler.map((y) => { const v = y.veri; return [y, [sade([v.ad, v.arama, (IZ.OTEKI_ADLAR || {})[v.id], esanlam(v.id), v.semt, v.ilce].filter(Boolean).join(' ') + ' ' + v.ilgi.map((i) => IZ.ILGILER[i].ad).join(' ')), sade(v.aciklama || '')]]; }));
     const gor = yerler.filter((y) => y.grup.visible), sozler = sade(soz).replace(/[^a-z0-9]+/g, ' ').trim().split(' '), bul = (i) => gor.filter((y) => sozler.every((s) => sozBasi(aramaMetni.get(y)[i], s)));
     const ilk = bul(0);
-    return ilk.length ? ilk : bul(1); // adında, semtinde yoksa anlatısında aranır
+    if (!ilk.length) return bul(1); // adında, semtinde yoksa anlatısında aranır
+    // Adı aranan sözle başlayan yer, ilçesiyle birlikte öne geçer
+    const s = sozler.join(' '), puan = new Map(ilk.map((y) => [y, adPuani(y, s)])), ilce = new Map();
+    ilk.forEach((y) => ilce.set(y.veri.ilce, Math.min(puan.get(y), ilce.has(y.veri.ilce) ? ilce.get(y.veri.ilce) : 9)));
+    const sira = [...ilce.keys()];
+    return ilk.sort((a, b) => ilce.get(a.veri.ilce) - ilce.get(b.veri.ilce) || sira.indexOf(a.veri.ilce) - sira.indexOf(b.veri.ilce) || puan.get(a) - puan.get(b));
+  }
+  function adPuani(y, s) { const ad = sade(y.veri.ad).replace(/[^a-z0-9]+/g, ' ').trim(); return ad === s ? 0 : ad.startsWith(s) ? 1 : sozBasi(ad, s) ? 2 : 3; }
+  // Keşif rotaları da aranır (js/gunluk.js); "rota", "gezi", "plan" yazan hepsini görür
+  function rotadakiler(soz) {
+    const s = sade(soz).replace(/[^a-z0-9]+/g, ' ').trim(), l = IZ.gunluk && IZ.gunluk.rotalar ? IZ.gunluk.rotalar() : [], c = (t) => (IZ.cevir ? IZ.cevir(t) : t);
+    if (s.length < 3) return [];
+    if (/^(rota|rotalar|gezi|gezi plani|plan|route|routes|trip|itinerary)$/.test(s)) return l;
+    return l.filter((r) => s.split(' ').every((k) => sozBasi(sade([r.ad, c(r.ad), r.ara || ''].join(' ')), k))).slice(0, 4);
   }
   function semttekiler(soz) { const s = sade(soz); return s.length < 3 ? [] : (IZ.SEMTLER || []).filter(([ad]) => sozBasi(sade(ad), s)).slice(0, 3); }
   function listeyiCiz() {
@@ -400,7 +413,17 @@
     const kaydirma = liste.scrollTop, odak = liste.contains(document.activeElement) ? document.activeElement.dataset.id : null;
     liste.innerHTML = '';
     const aranan = ara.value.trim();
-    const gorunen = aranan ? aramadakiler(aranan) : yerler.filter((y) => y.grup.visible), semtler = aranan ? semttekiler(aranan) : [];
+    const gorunen = aranan ? aramadakiler(aranan) : yerler.filter((y) => y.grup.visible), semtler = aranan ? semttekiler(aranan) : [], rotalar = aranan ? rotadakiler(aranan) : [];
+    const rotalariYaz = () => rotalar.splice(0).forEach((r) => {
+      const b = liste.appendChild(document.createElement('li')).appendChild(document.createElement('button'));
+      b.type = 'button';
+      b.className = 'semtSonuc rotaSonuc';
+      b.append(IZ.ikon('tur'), r.ad);
+      b.appendChild(document.createElement('small')).textContent = r.sure;
+      b.addEventListener('click', () => { if (darEkran.matches) solAyarla(false); IZ.gunluk.rotaAc(r.id); });
+    });
+    const bosMu = !gorunen.length && !semtler.length && !rotalar.length;
+    if (rotalar.length && !(gorunen.length && adPuani(gorunen[0], sade(aranan).replace(/[^a-z0-9]+/g, ' ').trim()) < 3)) rotalariYaz();
     if (seciliRota) gorunen.sort((a, b) => seciliRota.yerler.indexOf(a.veri.id) - seciliRota.yerler.indexOf(b.veri.id)); // rota kendi sırasıyla
     semtler.forEach(([ad, ilce, id]) => {
       const li = liste.appendChild(document.createElement('li')), b = li.appendChild(document.createElement('button')), yakin = yerBul(id);
@@ -412,7 +435,7 @@
       b.appendChild(document.createElement('small')).textContent = yakin.veri.ad;
       b.addEventListener('click', () => sec(id));
     });
-    if (!gorunen.length && !semtler.length) {
+    if (bosMu) {
       const li = liste.appendChild(document.createElement('li')), b = document.createElement('button');
       li.className = 'bos';
       li.appendChild(document.createElement('span')).textContent = 'Eşleşen yer yok.';
@@ -464,6 +487,7 @@
       li.appendChild(b);
       liste.appendChild(li);
     });
+    rotalariYaz();
     liste.scrollTop = kaydirma;
     const odakli = odak && liste.querySelector('button[data-id="' + odak + '"]');
     if (odakli) odakli.focus({ preventScroll: true });

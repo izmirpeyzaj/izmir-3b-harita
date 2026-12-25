@@ -675,8 +675,8 @@ body.bilmece :is(.etiket, .izmirliEtiket, #kart, #bildirim) { display: none !imp
 .gRotaYazi b { font: 700 17px/1.25 var(--baslik); }
 .gRotaYazi span { font-size: 13.5px; line-height: 1.4; }
 .gRotaYazi small { margin-top: 2px; font-size: 12.5px; color: var(--soluk); font-variant-numeric: tabular-nums; }
-.gIz { isolation: isolate; display: flex; margin: 8px -10px 0; padding: 0; list-style: none; }
-.gIz li { flex: 1; position: relative; }
+.gIz { isolation: isolate; display: flex; flex-wrap: wrap; margin: 8px -10px 0; padding: 0; list-style: none; }
+.gIz li { flex: 1 0 26px; position: relative; }
 .gIz li + li::before { content: ""; position: absolute; top: 21px; right: 50%; width: 100%; height: 2px; background: var(--kenar); z-index: -1; }
 .gIz .gecildi + li::before { background: var(--kiremit); }
 .gIz button { position: relative; display: grid; place-items: center; width: 100%; height: 44px; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; z-index: 0; }

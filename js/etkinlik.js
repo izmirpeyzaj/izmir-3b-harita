@@ -634,7 +634,7 @@
   // ---------- Bölüm: kartpostal ----------
   // Boy ne olursa olsun kare o boyda yeniden çizilir; ekran görüntüsü büyütülmez, yazı ve yapılar keskin kalır.
   const BOYLAR = { yatay: [1800, 1200], dikey: [1080, 1920] };
-  const SELAMLAR = { selam: ["İzmir'den", 'selam'], sevgi: ["İzmir'den", 'sevgiler'], merhaba: ['Körfezden', 'merhaba'], yok: null };
+  const SELAMLAR = { selam: document.documentElement.lang === 'en' ? ['Greetings', 'from İzmir'] : ["İzmir'den", 'selam'], sevgi: ["İzmir'den", 'sevgiler'], merhaba: ['Körfezden', 'merhaba'], yok: null };
   const KAGIT = '#f8f3e8', LACIVERT = '#14263f', KIREMIT = '#a8412a', PAY = 36;
   // Alt satır her çerçevede aynı: adres solda, veri kaynağı sağda iki satır
   function ayakYaz(g, x, y, en, renk, soluk) {
@@ -1061,7 +1061,7 @@
   }
   bolumEkle({ id: 'takvim', ad: 'Takvim', ciz: takvim });
   bolumEkle({ id: 'kartpostal', ad: 'Kartpostal', ciz: kartpostal });
-  IZ.kesfet = { ac, kapa, bolumEkle, el, dugme, duyur, olay, oku, yaz, haritadaGoster, yerKaresi, bakisAl, kartKaresi, kartpostalCiz, KART_BOYLARI: BOYLAR, martiCiz, gemiCiz, siluetCiz, kuleCiz, yaziKutusu, kopyala, indir, resimPaylas, dosyaPaylasilir, tuvalBlob, BASLIK_YAZI, GOVDE_YAZI, SITE };
+  IZ.kesfet = { ac, kapa, bolumEkle, el, dugme, duyur, olay, oku, yaz, haritadaGoster, yerKaresi, bakisAl, kartKaresi, kartpostalCiz, KART_BOYLARI: BOYLAR, martiCiz, gemiCiz, siluetCiz, kuleCiz, yaziKutusu, kopyala, baglantiPaylas, indir, resimPaylas, dosyaPaylasilir, tuvalBlob, BASLIK_YAZI, GOVDE_YAZI, SITE };
   // izmir.cloud/#takvim gibi bağlantılar bölümü doğrudan açar
   function adrestenAc() {
     const id = location.hash.slice(1);
