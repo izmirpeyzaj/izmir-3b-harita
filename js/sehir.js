@@ -246,9 +246,10 @@
       if (yuz.includes('e')) dort([a, t, g], [e, t, g], [e, t, f], [a, t, f], renk, k);
       if (yuz.includes('t')) dort([a, y, f], [e, y, f], [e, y, g], [a, y, g], renk, k);
     }
-    function bitir(sahne, mat) {
+    async function bitir(sahne, mat, B) {
       let ucgen = 0;
-      bolgeler.forEach((d) => {
+      for (const d of bolgeler.values()) {
+        if (B.dolduMu()) await B.soluk();
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.Float32BufferAttribute(d.konum, 3));
         g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(d.normal), 4, true));
@@ -268,13 +269,14 @@
         };
         sahne.add(m);
         ucgen += dizin.length / 3;
-      });
+      }
       return { ucgen, cagri: bolgeler.size };
     }
     return { basla, dort, kutu, bitir, ayrinti };
   }
 
-  IZ.kur.sehir = function (B) {
+  // Adım adım kurulur: B.soluk() ana iş parçacığını bir an bırakır (js/sahne.js). Rastgele dizinin sırası adımlardan etkilenmez.
+  IZ.kur.sehir = async function (B) {
   const { scene, D, COG, KX0, KY0, KX1, KY1, araziKodu, karada, yasaklar, agaclar, lambalar, yerKonum, PARK, MEYDAN, rnd, caddeyeUzaklik, yolaYakin } = B;
   const isikDeg = { value: 0 }, zaman = { value: 0 };
 
@@ -403,6 +405,7 @@
   const araSokak = []; // [x, y, ry, en, boy]
   for (let sira = 0; sira < 8; sira++) {
     const arka = sira % 2 === 1, bas = Math.floor(sira / 2) * CIFT + (arka ? DERIN + 0.3 : 0);
+    if (B.dolduMu()) await B.soluk();
     hatlar.forEach((h) => [-1, 1].forEach((yan) => {
       let i = 1;
       while (i < h.n.length - 1) {
@@ -442,6 +445,7 @@
   const ormanlik = (x, y) => Math.sin(x * 0.13 + Math.sin(y * 0.09) * 2) + Math.sin(y * 0.17 - x * 0.05) + Math.sin((x + y) * 0.31) * 0.5;
   const yapiYakin = (x, y) => [-1, 0, 1].some((i) => [-1, 0, 1].some((j) => (yerIzgara.get((Math.floor(x / 4) + i) + ',' + (Math.floor(y / 4) + j)) || []).some((o) => Math.hypot(o.x - x, o.y - y) < 1.5)));
   for (let gx = KX0 + 2; gx < KX1 - 2; gx += 2.6) {
+    if (B.dolduMu()) await B.soluk();
     for (let gy = KY0 + 2; gy < KY1 - 2; gy += 2.6) {
       const x = gx + ar(-1.1, 1.1), y = gy + ar(-1.1, 1.1);
       if (!karada(x, y, 3) || yasak(x, y)) continue;
@@ -753,14 +757,15 @@
     }
     return false;
   }
-  binalar.forEach((b) => {
+  for (const b of binalar) {
+    if (B.dolduMu()) await B.soluk();
     b.sag = komsuVar(b, 1); b.sol = komsuVar(b, -1);
     ag.basla(b.x, b.y, 0, b.ry, tam(1, 3000) * 10);
     // Parsel kaldırımı: yapının eteği toprağa değil döşemeye oturur
     if (b.tur !== 'villa') { const a = b.w / 2 + 0.08, f = b.d / 2 + 0.3, g = -b.d / 2 - 0.12; q([-a, 0.034, f], [a, 0.034, f], [a, 0.034, g], [-a, 0.034, g], '#b5aea0', [Y.parke]); }
     KUR[b.tur](b, sec(PALET[b.tur]));
     if (b.tur === 'villa') agaclar.push({ x: b.x + Math.cos(b.ry) * (b.w / 2 + 0.3), y: b.y + Math.sin(b.ry) * (b.w / 2 + 0.3), s: ar(0.45, 0.65), tur: sec(['selvi', 'yaprakli', 'zeytin']) });
-  });
+  }
   araSokak.forEach(([x, y, ry, en, boy]) => {
     if (!karada(x, y, 2) || yasak(x, y, -0.5)) return;
     ag.basla(x, y, 0, ry, 10);
@@ -782,7 +787,8 @@
       if (karada(x, y, 1) && caddeyeUzaklik(x, y) > 0.7) agaclar.push({ x, y, s: 0.8, tur: 'palmiye' });
     }
   })();
-  const doku = ag.bitir(scene, cepheMalzemesi(isikDeg));
+  const doku = await ag.bitir(scene, cepheMalzemesi(isikDeg), B);
+  await B.soluk();
 
   // ---------- Ağaçlar ----------
   // Kültürpark'ın iç ağaçları modelin kendisindedir; burada yalnızca çevre halkası
@@ -915,7 +921,8 @@
   agaclar.forEach((a) => { if (araziKodu(a.x, a.y) === 11 && kasabalar.some(([x, y, r]) => Math.hypot(a.x - x, a.y - y) < r)) a.s = 0; }); // listeden çıkarılmaz: rastgele dizi kaymasın
   agaclar.forEach((a) => { const k = a.tur + (a.x < -20 ? 'b' : 'd') + (a.y < 0 ? 'g' : 'k'); if (!orman.has(k)) orman.set(k, []); orman.get(k).push(a); });
   let agacUcgen = 0;
-  orman.forEach((liste) => {
+  for (const liste of orman.values()) {
+    if (B.dolduMu()) await B.soluk();
     const tur = liste[0].tur;
     if (!agacGeo[tur]) { const y = agacYapici(); AGAC[tur](y); agacGeo[tur] = y.bitir(); }
     const m = new THREE.InstancedMesh(agacGeo[tur], dalli(tur) ? dalMat : kumeMat, liste.length);
@@ -937,7 +944,7 @@
     scene.add(m);
     m.userData.orman = tur; // 1905 görünümü bölge dışındakileri kullanır (js/zaman.js)
     agacUcgen += liste.length * agacGeo[tur].attributes.position.count / 3;
-  });
+  }
 
   // ---------- Sokak ve Kordon lambaları (gece yanar) ----------
   // Döküm direk: kaide, bilezik, ince gövde; iki kolda birer fener

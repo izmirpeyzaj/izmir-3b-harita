@@ -1,5 +1,6 @@
 // Sahne: zemin, körfez, dolgu şehir dokusu, ışık modları ve etkileşim.
-(function () {
+// Kurulum adım adım yürür: adımlar arasında sayfa nefes alır (açılış canlandırması akar, telefon "yanıt vermiyor" demez).
+(async function () {
   const THREE = window.THREE;
   const IZ = window.IZ;
 
@@ -13,6 +14,12 @@
     s.appendChild(u);
     return s;
   };
+
+  // Soluk: ana iş parçacığını bir an bırakır. dolduMu: son soluktan beri 60 ms geçtiyse doğru
+  const kanal = new MessageChannel(), bekleyenler = [];
+  let solukT = performance.now();
+  kanal.port1.onmessage = () => { solukT = performance.now(); const f = bekleyenler.shift(); if (f) f(); };
+  const soluk = () => new Promise((r) => { bekleyenler.push(r); kanal.port2.postMessage(0); }), dolduMu = () => performance.now() - solukT > 60;
 
   // ---------- Temel kurulum ----------
   const tuval = document.getElementById('sahne');
@@ -134,26 +141,32 @@
   const konumlar = new Map(IZ.YERLER.map((v) => [v.id, v.konum])), yerKonum = (id) => konumlar.get(id);
   const B = {
     scene, camera, controls, renderer, D, COG, KX0, KY0, KX1, KY1, araziKodu, icinde, karada, yasaklar, agaclar, lambalar, yerKonum,
-    izgara, PARK: yerKonum('kulturpark'), MEYDAN: yerKonum('saat-kulesi'), rnd: rastgeleUret(11)
+    izgara, PARK: yerKonum('kulturpark'), MEYDAN: yerKonum('saat-kulesi'), rnd: rastgeleUret(11), soluk, dolduMu
   };
   const gokyuzu = IZ.kur.gokyuzu(B);
   if (IZ.hava) IZ.hava.bagla(gokyuzu); // harita İzmir'in o anki saatiyle ve havasıyla açılır
   goruntu = IZ.kur.goruntu(B);
   boyutla();
   gokyuzu.guncelle(0.001, 0); // ortam haritası hazır olsun: gölgelendirici programları ona göre derlenir
+  await soluk();
   const zemin = IZ.kur.zemin(B);
+  await soluk();
   B.caddeyeUzaklik = zemin.caddeyeUzaklik;
   B.yolaYakin = zemin.yolaYakin;
   const su = IZ.kur.su(B);
   B.kiyiUzakligi = su.kiyiUzakligi;
   goruntu.derle();
+  await soluk();
   IZ.gurur.yerAyir(yasaklar, agaclar); // Hükümet Konağı'nın yeri (js/gurur.js)
   // Kent dokusunun rastgele dizisi sabit bir yerden başlar: gökyüzü ya da su değişince binalar (ve taksi yol ağı) yer değiştirmesin
   B.rnd = rastgeleUret((11 + Math.imul(31005, 0x6d2b79f5)) | 0);
-  const sehir = IZ.kur.sehir(B);
+  const sehir = await IZ.kur.sehir(B);
+  await soluk();
   const dis = IZ.kur.dis(B);
+  await soluk();
   const tasitlar = IZ.kur.tasitlar(B);
   goruntu.derle();
+  await soluk();
 
   // ---------- Yerler: modeller, iğneler, etiketler ----------
   const etiketKatmani = document.getElementById('etiketler');
@@ -165,7 +178,7 @@
     return { el, ad, dis: i >= COG.semtler.length, nokta: D(x, y, 0.5), acik: null, ex: 0, ey: 0, yx: NaN, yy: NaN };
   });
   const aydinlananlar = new Set();
-  const yerler = IZ.YERLER.map((veri) => {
+  function yerKur(veri) {
     const kat = IZ.KATEGORILER[veri.kategori];
     veri.hazir = !!IZ.yapilar[veri.id] || !!(veri.tur && IZ.mekanModeli);
     const grup = IZ.yapilar[veri.id] ? IZ.yapilar[veri.id]() : veri.hazir ? IZ.mekanModeli(veri) : IZ.igne(kat.renk);
@@ -216,7 +229,11 @@
       veri, grup, etiket, capa: D(veri.konum[0], veri.konum[1], (veri.kot || 0) + veri.boy), olcek: taban, taban, aglar, golgeliler, golgeli: true, cizgide: true,
       gorunur: true, kadrajda: true, ekranda: false, acik: false, ex: 0, ey: 0, yx: NaN, yy: NaN, uzaklik: 0, gen: 0
     };
-  });
+  }
+  const yerler = [];
+  for (const veri of IZ.YERLER) { yerler.push(yerKur(veri)); if (dolduMu()) await soluk(); }
+  goruntu.derle();
+  await soluk();
   const yerBul = (id) => yerler.find((y) => y.veri.id === id);
 
   // Gece ışıkları: pencereler, lambalar ve simge yapıların projektörleri
@@ -434,7 +451,9 @@
   if (!KALITELER.includes(kaliteTercihi)) kaliteTercihi = 'otomatik';
   const olcum = { bekle: 4, sure: 0, kare: 0, yavas: 0, hizli: 0 };
   const olcumBasla = (bekle) => Object.assign(olcum, { bekle, sure: 0, kare: 0, yavas: 0, hizli: 0 });
-  function kaliteUygula(ad) {
+  let gecisteki = '';
+  function kaliteUygula(ad, hazir) {
+    if (!hazir) gecisteki = '';
     if (goruntu.kalite !== ad) goruntu.kaliteSec(ad);
     ayar = goruntu.ayar;
     ayarKirli = true;
@@ -447,9 +466,15 @@
     olcumBasla(DOKUNMATIK ? 2.5 : 4);
     kaliteUygula(tercih !== 'otomatik' ? tercih : ILK_KALITE);
   }
+  // Kendiliğinden geçişte yeni gölgelendiriciler önce arka planda derlenir; bu sırada harita eski kademede akar
+  function kaliteYumusak(ad) {
+    if (gecisteki) return;
+    gecisteki = ad;
+    goruntu.kaliteGec(ad).then(() => { const g = gecisteki; if (g === ad) kaliteUygula(ad, true); else kaliteUygula(kaliteTercihi !== 'otomatik' ? kaliteTercihi : goruntu.kalite); gecisteki = ''; olcumBasla(DOKUNMATIK ? 2 : 4); });
+  }
   let ciktiMi = false;
   function kaliteIzle(gecen) {
-    if (kaliteTercihi !== 'otomatik' || gecen > 0.5) return; // uzun duraklama: sekme arka plandaydı
+    if (kaliteTercihi !== 'otomatik' || gecisteki || gecen > 0.5) return; // uzun duraklama: sekme arka plandaydı
     if (olcum.bekle > 0) { olcum.bekle -= gecen; return; }
     olcum.sure += gecen;
     olcum.kare++;
@@ -459,12 +484,11 @@
     olcum.hizli = hiz > 54 ? olcum.hizli + 1 : 0;
     olcum.sure = olcum.kare = 0;
     // Hafif başlayan telefon rahatsa bir kez ortaya çıkar; oradan inerse bir daha denenmez
-    if (goruntu.kalite === 'hafif' && !baglamKoptu && !ciktiMi && olcum.hizli > 3) { ciktiMi = true; olcumBasla(2); kaliteUygula('orta'); return; }
+    if (goruntu.kalite === 'hafif' && !baglamKoptu && !ciktiMi && olcum.hizli > 3) { ciktiMi = true; kaliteYumusak('orta'); return; }
     // Masaüstü en çok "düşük"e iner; "en hafif" telefon içindir
     const son = DOKUNMATIK ? 3 : 2, alt = Math.min(son, i + (cokYavas ? 2 : 1));
     if (alt <= i || (olcum.yavas < 2 && !cokYavas)) return;
-    olcumBasla(DOKUNMATIK ? 2 : 4);
-    kaliteUygula(KALITELER[alt]);
+    kaliteYumusak(KALITELER[alt]);
   }
   function kaliteMenuAyarla(acik) {
     kaliteMenu.hidden = !acik;
@@ -1168,4 +1192,4 @@
     ilceyeGit, kareler: [], tiklamaYakala: null, kameraSerbest: false, oyunAktif: false, gokyuzu, goruntu, listeyiCiz, yerSecildi: null, izmirli, secili: () => secili && secili.veri,
     zamanOlcegi: 1, tasitlar, binalar: sehir.binalar, hatlar: zemin.hatlar, duraklar: zemin.donat, tepeKotu: B.tepeKotu,
   };
-})();
+})().catch((e) => { setTimeout(() => { throw e; }); }); // yükleme ekranındaki hata iletisi window.error ile çalışır
