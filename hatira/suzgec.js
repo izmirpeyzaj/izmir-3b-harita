@@ -29,4 +29,6 @@ function denetle(metin, yasaklar = []) {
   return null;
 }
 const ILETI = { kufur: 'Bu söz burada olmaz. Daha güzel anlatabilirsiniz.', reklam: 'Bağlantı, e-posta, telefon ve reklam yazılamaz.', yasak: 'Yazınızda bu sitede kullanılmayan bir söz var.' };
-module.exports = { denetle, duzle, ILETI };
+// Aramada büyük/küçük harf ve Türkçe harf ayrımı yapılmaz ("ı" da "i" sayılır)
+const aranir = (s) => sade(String(s == null ? '' : s).normalize('NFC').toLocaleLowerCase('tr')).replace(/ı/g, 'i').trim();
+module.exports = { denetle, duzle, aranir, ILETI };

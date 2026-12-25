@@ -1,26 +1,31 @@
 // Sohbet: herkes okur, üyeler yazar. Yeni iletiler Server-Sent Events ile akar; 30 günden eski iletiler silinir.
 'use strict';
-const GUN = 86400000, EN_COK = 300, BILDIRIM_SINIRI = 3;
+const GUN = 86400000, EN_COK = 200, SAYFA = 50, BILDIRIM_SINIRI = 3;
 
-module.exports = ({ vt, Hata, sayi, say, temiz, suz, ILETI, uye }) => {
+module.exports = ({ vt, Hata, sayi, say, temiz, suz, ILETI, uye, sayfali }) => {
   vt.exec(`CREATE TABLE IF NOT EXISTS mesaj (id INTEGER PRIMARY KEY AUTOINCREMENT, uye INTEGER NOT NULL, metin TEXT NOT NULL, yer TEXT NOT NULL, zaman INTEGER NOT NULL, durum TEXT NOT NULL DEFAULT 'acik');
     CREATE INDEX IF NOT EXISTS mesaj_uye ON mesaj (uye);
     CREATE TABLE IF NOT EXISTS sikayet (mesaj INTEGER NOT NULL, uye INTEGER NOT NULL, PRIMARY KEY (mesaj, uye));
     CREATE TABLE IF NOT EXISTS ayar (ad TEXT PRIMARY KEY, deger TEXT NOT NULL);`);
-  const SEC = 'SELECT m.id, m.uye, m.metin, m.yer, m.zaman, m.durum, u.ad, u.yonetici FROM mesaj m JOIN uye u ON u.id = m.uye ';
+  // gizli = 1: adı ziyaretçilere gönderilmez, yalnız site sahibi panelde görür
+  if (!vt.prepare('PRAGMA table_info(mesaj)').all().some((k) => k.name === 'gizli')) vt.exec('ALTER TABLE mesaj ADD COLUMN gizli INTEGER NOT NULL DEFAULT 0');
+  const ALAN = 'm.id, m.uye, m.metin, m.yer, m.zaman, m.durum, m.gizli, u.ad, u.yonetici', ARA = "(:ara = '' OR instr(aranir(m.metin), :ara) OR instr(aranir(m.yer), replace(:ara, ' ', '-')) OR ((:sahip = 1 OR m.gizli = 0) AND instr(aranir(u.ad), :ara)))";
+  const SEC = 'SELECT ' + ALAN + ' FROM mesaj m JOIN uye u ON u.id = m.uye ';
+  const HEPSI = sayfali(ALAN, 'FROM mesaj m JOIN uye u ON u.id = m.uye WHERE ' + ARA, 'm.id DESC', SAYFA);
+  const BILDIRILEN = sayfali(ALAN + ', (SELECT count(*) FROM sikayet s WHERE s.mesaj = m.id) AS n', 'FROM mesaj m JOIN uye u ON u.id = m.uye WHERE m.id IN (SELECT mesaj FROM sikayet) AND ' + ARA, 'm.id DESC', SAYFA);
   const S = {
-    ekle: vt.prepare('INSERT INTO mesaj (uye, metin, yer, zaman) VALUES (?, ?, ?, ?)'), bul: vt.prepare(SEC + 'WHERE m.id = ?'),
-    son: vt.prepare(SEC + "WHERE m.durum = 'acik' ORDER BY m.id DESC LIMIT 60"), hepsi: vt.prepare(SEC + 'ORDER BY m.id DESC LIMIT 200'),
+    ekle: vt.prepare('INSERT INTO mesaj (uye, metin, yer, zaman, gizli) VALUES (?, ?, ?, ?, ?)'), bul: vt.prepare(SEC + 'WHERE m.id = ?'),
+    son: vt.prepare(SEC + "WHERE m.durum = 'acik' AND m.id < ? ORDER BY m.id DESC LIMIT " + (SAYFA + 1)),
     onceki: vt.prepare('SELECT metin, zaman FROM mesaj WHERE uye = ? ORDER BY id DESC LIMIT 1'),
     durum: vt.prepare('UPDATE mesaj SET durum = ? WHERE id = ?'), sil: vt.prepare('DELETE FROM mesaj WHERE id = ?'),
     uyeninkiler: vt.prepare('SELECT id FROM mesaj WHERE uye = ?'), uyeyiSil: vt.prepare('DELETE FROM mesaj WHERE uye = ?'),
     eski: vt.prepare('DELETE FROM mesaj WHERE zaman < ?'), sikayetTemizle: vt.prepare('DELETE FROM sikayet WHERE mesaj NOT IN (SELECT id FROM mesaj)'),
     bildir: vt.prepare('INSERT OR IGNORE INTO sikayet VALUES (?, ?)'), bildirim: vt.prepare('SELECT count(*) AS n FROM sikayet WHERE mesaj = ?'), bildirimSil: vt.prepare('DELETE FROM sikayet WHERE mesaj = ?'),
-    bildirilen: vt.prepare(SEC.replace(' FROM', ', count(*) AS n FROM') + 'JOIN sikayet s ON s.mesaj = m.id GROUP BY m.id ORDER BY m.id DESC LIMIT 200'), bildirilenSayi: vt.prepare('SELECT count(DISTINCT mesaj) AS n FROM sikayet'),
+    bildirilenSayi: vt.prepare('SELECT count(DISTINCT mesaj) AS n FROM sikayet'),
     ayar: vt.prepare('SELECT deger FROM ayar WHERE ad = ?'), ayarla: vt.prepare('INSERT OR REPLACE INTO ayar VALUES (?, ?)')
   };
   const acik = () => (S.ayar.get('sohbet') || { deger: '1' }).deger === '1';
-  const disari = (m) => ({ id: m.id, ad: m.ad, y: m.yonetici ? 1 : undefined, metin: m.metin, yer: m.yer || undefined, zaman: m.zaman });
+  const disari = (m) => ({ id: m.id, ad: m.gizli ? '' : m.ad, y: m.yonetici && !m.gizli ? 1 : undefined, metin: m.metin, yer: m.yer || undefined, zaman: m.zaman });
 
   // ---------- Akış ----------
   const hatlar = new Map(); // yanıt → kim
@@ -44,7 +49,7 @@ module.exports = ({ vt, Hata, sayi, say, temiz, suz, ILETI, uye }) => {
     if (!acik()) throw new Hata(403, 'Sohbet şu an kapalı.');
     const metin = temiz(b.metin), yer = String(b.yer || ''), t = Date.now(), son = S.onceki.get(u.id);
     if (!metin) throw new Hata(400, 'Boş ileti gönderilemez.');
-    if (metin.length > EN_COK) throw new Hata(400, 'En çok 300 harf yazılabilir.');
+    if ([...metin].length > EN_COK) throw new Hata(400, 'En çok 200 harf yazılabilir.');
     if (yer && !YER.test(yer)) throw new Hata(400, 'Yer anlaşılmadı.');
     if ((son && t - son.zaman < 2000) || sayi('m' + u.id) >= 12) throw new Hata(429, 'Biraz yavaş, çay soğumasın. Birazdan yeniden yazın.');
     const kotu = suz(metin);
@@ -55,9 +60,9 @@ module.exports = ({ vt, Hata, sayi, say, temiz, suz, ILETI, uye }) => {
     }
     if (son && son.metin === metin && t - son.zaman < 60000) throw new Hata(409, 'Bunu az önce yazdınız.');
     say('m' + u.id, 60000);
-    const m = disari(S.bul.get(S.ekle.run(u.id, metin, yer, t).lastInsertRowid));
+    const m = disari(S.bul.get(S.ekle.run(u.id, metin, yer, t, b.gizli === true ? 1 : 0).lastInsertRowid));
     yay({ t: 'mesaj', m });
-    return { tamam: true, m };
+    return { tamam: true, m: { ...m, b: 1 } };
   }
   function bildir(b, u) {
     const m = S.bul.get(Number(b.id) || 0);
@@ -71,13 +76,17 @@ module.exports = ({ vt, Hata, sayi, say, temiz, suz, ILETI, uye }) => {
   }
   return {
     akis, yaz, bildir, acik, kaldir,
-    son: () => ({ acik: acik(), kisi: hatlar.size, liste: S.son.all().reverse().map(disari) }),
+    // Son 50 ileti; "once" verilirse ondan önceki 50. b: isteyenin kendi iletisi (adını gizlese de silebilsin)
+    son: (once, u) => {
+      const l = S.son.all(Number(once) > 0 ? Number(once) : Number.MAX_SAFE_INTEGER), dahasi = l.length > SAYFA;
+      return { acik: acik(), kisi: hatlar.size, dahasi, liste: l.slice(0, SAYFA).reverse().map((m) => ({ ...disari(m), b: u && m.uye === u.id ? 1 : undefined })) };
+    },
     kendiSil: (b, u) => { const m = S.bul.get(Number(b.id) || 0); if (!m || m.uye !== u.id) return { tamam: false }; kaldir(m.id); return { tamam: true }; },
     bul: (id) => S.bul.get(Number(id) || 0),
     geri: (id) => { const m = S.bul.get(Number(id) || 0); if (!m) return; S.bildirimSil.run(m.id); if (m.durum !== 'acik') { S.durum.run('acik', m.id); yay({ t: 'mesaj', m: disari(m) }); } },
     uyeyiTemizle: (id) => { const l = S.uyeninkiler.all(id).map((x) => x.id); S.uyeyiSil.run(id); S.sikayetTemizle.run(); if (l.length) yay({ t: 'sil', id: l }); },
     ayarla: (v) => { S.ayarla.run('sohbet', v ? '1' : '0'); yay({ t: 'durum', acik: acik() }); },
-    liste: (bildirilen) => (bildirilen ? S.bildirilen : S.hepsi).all(), bildirilenSayi: () => S.bildirilenSayi.get().n,
+    liste: (bildirilen, sayfa, deger) => (bildirilen ? BILDIRILEN : HEPSI)(sayfa, deger), bildirilenSayi: () => S.bildirilenSayi.get().n,
     temizle: () => { S.eski.run(Date.now() - 30 * GUN); S.sikayetTemizle.run(); }
   };
 };

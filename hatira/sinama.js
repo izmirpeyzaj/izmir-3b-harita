@@ -57,6 +57,10 @@ async function uyeOl(p, ad, ek) {
   assert.equal((await iste('/sil', { id: ilk.id }, ayse))[1].tamam, true); assert.equal((await iste('/ozet'))[1].son.length, 0);
   for (let i = 0; i < 4; i++) await olmali(iste('/gonder', h('Bugünkü hatıram, sıra ' + i, { adsiz: i === 0 }), ayse), 200);
   assert.deepEqual((await iste('/yonetim/liste', null, yon))[1].liste.map((x) => x.ad), ['Ayşe', 'Ayşe', 'Ayşe', ''], 'üye adını gizleyebilmeli');
+  { // Gizlenen ad yalnız site sahibine açılır; arama ve sayfa
+    const l = (await iste('/yonetim/liste?ara=' + encodeURIComponent('AYSE'), null, yon))[1]; assert.equal(l.toplam, 4); assert.equal(l.liste[3].uyeAd, 'Ayşe'); assert.equal(l.liste[3].gizli, 1);
+    assert.equal((await iste('/yonetim/liste?ara=yokboyle', null, yon))[1].toplam, 0); assert.equal((await iste('/yonetim/liste?sayfa=99', null, yon))[1].sayfa, 1);
+  }
   await olmali(iste('/gonder', h('Bugünkü altıncı hatıram'), ayse), 429);
   for (let i = 0; i < 10; i++) await iste('/yonetim/liste', null, { Authorization: 'Bearer yok', 'X-Forwarded-For': '9.9.9.9, 2.2.2.2' });
   await olmali(iste('/yonetim/liste', null, { ...yon, 'X-Forwarded-For': '8.8.8.8, 2.2.2.2' }), 429, 'uydurma IP sınırı aşmamalı');
@@ -83,6 +87,14 @@ async function uyeOl(p, ad, ek) {
   await olmali(iste('/sohbet/yaz', { metin: 'www.reklam.com' }, ali), 403); await olmali(iste('/sohbet/yaz', { metin: 'Merhaba' }, ali), 403, 'ara verilen yazamamalı'); await olmali(iste('/gonder', h('Aradayken gönderilen hatıra'), ali), 403);
   const uyeler = (await iste('/yonetim/uyeler?ara=ali', null, yon))[1].liste; assert.equal(uyeler.length, 1); assert(uyeler[0].engelli && uyeler[0].posta === 'ali@ornek.com');
   await iste('/yonetim/uye', { id: uyeler[0].id, is: 'ac' }, yon); await olmali(iste('/sohbet/yaz', { metin: 'Merhaba' }, ali), 200);
+  const top = await olmali(iste('/yonetim/yasak', { soz: 'Lahana\nlahana\nPırasa*, x\n  kara   lahana \n\n' + 'u'.repeat(61) }, yon), 200);
+  assert.deepEqual([top.eklenen, top.vardi, top.olmayan], [3, 1, 2]); await olmali(iste('/yonetim/yasak', { soz: ' \n ' }, yon), 400);
+  const cok = Array.from({ length: 2500 }, (_, i) => 'kelime' + [...String(i)].map((r) => 'abcdefghij'[r]).join('z')).join('\n'); assert(cok.length > 8192);
+  assert.equal((await olmali(iste('/yonetim/yasak', { soz: cok }, yon), 200)).eklenen, 2500);
+  const ys = (await iste('/yonetim/yasak?sayfa=2', null, yon))[1]; assert.deepEqual([ys.toplam, ys.sayfa, ys.sayfalar, ys.liste.length], [2504, 2, 26, 100]);
+  assert.deepEqual((await iste('/yonetim/yasak?ara=LAHANA', null, yon))[1].liste.map((x) => x.soz), ['kara lahana', 'lahana']);
+  await olmali(iste('/gonder', h('Pırasacı amcanın dükkânı buradaydı')), 400, 'toplu eklenen söz de engellenmeli');
+  for (let i = 0; i < 26; i++) for (const x of (await iste('/yonetim/yasak', null, yon))[1].liste) if (x.soz !== 'kotusoz') await iste('/yonetim/yasak', { ...x, is: 'sil' }, yon);
   await iste('/yonetim/yasak', { soz: 'kotusoz', bas: 1, is: 'sil' }, yon); assert.equal((await iste('/yonetim/yasak', null, yon))[1].liste.length, 0);
   // Yönetici üye: engeller, ama adres göremez ve yönetici atayamaz
   const veli = (await iste('/yonetim/uyeler?ara=veli', null, yon))[1].liste[0].id;
@@ -92,9 +104,23 @@ async function uyeOl(p, ad, ek) {
   await olmali(iste('/yonetim/uye', { mesaj: m1.id, is: 'engelle', sure: 'surekli', neden: 'Deneme', temizle: true }, uc[1]), 200);
   await olmali(iste('/sohbet/yaz', { metin: 'Ben yine geldim' }, ayse), 403); assert(!(await iste('/sohbet'))[1].liste.some((m) => m.ad === 'Ayşe'));
   await bekle(50); assert(olaylar.some((o) => o.t === 'sil' && o.id.includes(m1.id)));
+  // Adını gizleyerek yazma: ziyaretçi, akış ve yönetici üye adı görmez, site sahibi görür
+  await bekle(2100); const gz = (await olmali(iste('/sohbet/yaz', { metin: 'Adsız selam 😎', gizli: true }, uc[2]), 200)).m; assert.equal(gz.ad, ''); assert.equal(gz.b, 1);
+  await bekle(50); assert(!JSON.stringify(olaylar).includes('Fatma')); assert(!JSON.stringify((await iste('/sohbet'))[1]).includes('Fatma'));
+  assert.equal((await iste('/sohbet', null, uc[2]))[1].liste.at(-1).b, 1); assert.equal((await iste('/sohbet', null, ali))[1].liste.at(-1).b, undefined);
+  assert.equal((await iste('/yonetim/sohbet?ara=fatma', null, yon))[1].liste[0].uyeAd, 'Fatma'); assert.equal((await iste('/yonetim/sohbet?ara=fatma', null, uc[1]))[1].toplam, 0, 'yönetici üye aramayla da bulamamalı');
+  assert(!JSON.stringify((await iste('/yonetim/sohbet', null, uc[1]))[1]).includes('Fatma'));
+  await bekle(2100); await olmali(iste('/sohbet/yaz', { metin: 'a '.repeat(101) + 'b' }, uc[2]), 400, '200 harf sınırı');
   // Hesap silinip yeniden açılsa da engel sürer
   await olmali(iste('/uye/sil', { tamam: 1 }, ayse), 200); assert.equal((await iste('/uye/ben', null, ayse))[1].uye, null);
   await olmali(iste('/sohbet/yaz', { metin: 'Yeni hesap' }, await uyeOl('ayse@ornek.com', 'Ayşe 2')), 403, 'engel hesapla silinmemeli');
+  { // Son 50 ileti, sonra ellişer eskiler
+    const { DatabaseSync } = require('node:sqlite'), v = new DatabaseSync(yol.join(kl, 'a.db')), e = v.prepare("INSERT INTO mesaj (uye, metin, yer, zaman) SELECT id, ?, '', ? FROM uye WHERE ad = 'Ali'");
+    for (let i = 0; i < 120; i++) e.run('Eski ' + i, Date.now()); v.close();
+    const a = (await iste('/sohbet'))[1], b = (await iste('/sohbet?once=' + a.liste[0].id))[1], c = (await iste('/sohbet?once=' + b.liste[0].id))[1];
+    assert.equal(a.liste.length, 50); assert(a.dahasi); assert.equal(a.liste.at(-1).metin, 'Eski 119'); assert.equal(b.liste.length, 50); assert.equal(b.liste.at(-1).metin, 'Eski 69'); assert.equal(c.dahasi, false); assert.equal(c.liste.at(-1).metin, 'Eski 19');
+    const s2 = (await iste('/yonetim/sohbet?tur=son&sayfa=2', null, yon))[1]; assert.equal(s2.sayfa, 2); assert.equal(s2.liste.length, 50);
+  }
   await iste('/yonetim/ayar', { sohbet: false }, yon); await olmali(iste('/sohbet/yaz', { metin: 'Kapalıyken' }, uc[2]), 403); await iste('/yonetim/ayar', { sohbet: true }, yon);
   await iste('/uye/cik', { tamam: 1 }, uc[2]); assert.equal((await iste('/uye/ben', null, uc[2]))[1].uye, null);
   kes.abort(); fs.rmSync(yol.join(kl, 'posta'));

@@ -6,7 +6,7 @@ const POSTA = /^[a-z0-9._%+-]{1,64}@(?:[a-z0-9-]{1,63}\.)+[a-z]{2,24}$/, GUN = 8
 const AYRILMIS = /^(admin|yonetici|yonetim|moderator|mod|destek|izmir|izmirharitasi|izmircloud|izmirpeyzaj|ataturk|mustafakemal\w*|sistem|belediye\w*|izmirbuyuksehir\w*|valilik|polis|isimsizbirizmirli)$/;
 const SURELER = { saat: 3600000, gun: GUN, hafta: 7 * GUN, surekli: 0 };
 
-module.exports = ({ vt, Hata, ozet, sayi, say, rastgele, temiz, suz, bulten }) => {
+module.exports = ({ vt, Hata, ozet, sayi, say, rastgele, temiz, suz, bulten, sayfali }) => {
   vt.exec(`CREATE TABLE IF NOT EXISTS uye (id INTEGER PRIMARY KEY AUTOINCREMENT, posta TEXT NOT NULL UNIQUE, ad TEXT NOT NULL, adk TEXT NOT NULL UNIQUE,
       zaman INTEGER NOT NULL, engel INTEGER NOT NULL DEFAULT 0, neden TEXT NOT NULL DEFAULT '', yonetici INTEGER NOT NULL DEFAULT 0);
     CREATE TABLE IF NOT EXISTS oturum (anahtar TEXT PRIMARY KEY, uye INTEGER NOT NULL, bitis INTEGER NOT NULL);
@@ -18,7 +18,8 @@ module.exports = ({ vt, Hata, ozet, sayi, say, rastgele, temiz, suz, bulten }) =
     oturumAc: vt.prepare('INSERT INTO oturum VALUES (?, ?, ?)'), oturum: vt.prepare('SELECT u.* FROM oturum o JOIN uye u ON u.id = o.uye WHERE o.anahtar = ? AND o.bitis > ?'),
     oturumKapat: vt.prepare('DELETE FROM oturum WHERE anahtar = ?'), hepsiniKapat: vt.prepare('DELETE FROM oturum WHERE uye = ?'), oturumTemizle: vt.prepare('DELETE FROM oturum WHERE bitis < ?'),
     eskiEngel: vt.prepare('SELECT engel, neden FROM engelli WHERE posta = ?'), engelSakla: vt.prepare('INSERT OR REPLACE INTO engelli VALUES (?, ?, ?)'), engelBirak: vt.prepare('DELETE FROM engelli WHERE posta = ? OR (engel > 0 AND engel < ?)'),
-    liste: vt.prepare("SELECT * FROM uye WHERE (? = '' OR instr(adk, ?) OR posta = ?) AND (? = 0 OR engel < 0 OR engel > ?) ORDER BY id DESC LIMIT 100"),
+    // posta: tam adres (herkes) · parca: adresin parçası (yalnız site sahibi)
+    liste: sayfali('*', "FROM uye WHERE (:hepsi = 1 OR instr(adk, :ad) OR posta = :posta OR (:parca <> '' AND instr(posta, :parca))) AND (:engelli = 0 OR engel < 0 OR engel > :t)", 'id DESC', 30),
     sayi: vt.prepare('SELECT count(*) AS n, coalesce(sum(engel < 0 OR engel > ?), 0) AS e FROM uye')
   };
   const kisa = (s) => ozet(s).toString('hex'), kodlar = new Map(); // kodlar yalnız bellekte
@@ -91,7 +92,7 @@ module.exports = ({ vt, Hata, ozet, sayi, say, rastgele, temiz, suz, bulten }) =
     kodIste, gir, kim, yazabilen, sil, engelle, engelli, engelYazi, temizle, bul: (id) => S.id.get(Number(id) || 0),
     cik: (q) => { const o = anahtar(q); if (o) S.oturumKapat.run(kisa(o)); return { 'Set-Cookie': cerez('', 0) }; },
     engelAc: (u) => { S.engel.run(0, '', u.id); S.engelBirak.run(kisa(u.posta), 0); }, yoneticiYap: (u, v) => S.yonetici.run(v ? 1 : 0, u.id),
-    liste: (ara, yalnizEngelli) => { const a = adAnahtari(ara), t = Date.now(); return S.liste.all(ara ? a || '-' : '', a || '-', ara.toLowerCase(), yalnizEngelli ? 1 : 0, t); },
+    liste: (ara, yalnizEngelli, sayfa, sahip) => { const a = adAnahtari(ara), k = ara.toLowerCase(); return S.liste(sayfa, { hepsi: ara ? 0 : 1, ad: a || '-', posta: k, parca: sahip ? k : '', engelli: yalnizEngelli ? 1 : 0, t: Date.now() }); },
     sayi: () => S.sayi.get(Date.now())
   };
 };

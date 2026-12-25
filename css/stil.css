@@ -753,6 +753,11 @@ body.yurek > :not(#yurek, #sahne) { display: none !important; }
 .yDavet button:hover { background: #8f3521; }
 .yDavet .yDavetGit { padding: 0 14px 0 16px; font: 700 17px/1.2 var(--baslik); }
 .yDavet small { font: 400 13.5px/1 var(--govde); }
+.bultenDuyuru { align-items: center; gap: 4px; padding: 0 0 0 18px; }
+.bultenDuyuru p { margin: 0; font: 700 17px/1.25 var(--baslik); }
+.bultenDuyuru button { font-size: 24px; }
+.bultenDuyuru .bultenEvet { white-space: nowrap; margin-left: 10px; padding: 0 16px; min-height: 40px; font: 600 15px/1 var(--govde); color: #14263f; background: #f8f3e8; }
+.bultenDuyuru .bultenEvet:hover { background: #fff; }
 body:is(.oyun, .ucus, .taksi, .gunluk) .yDavet, #kart:not([hidden]) ~ .yDavet, #kesfet:not([hidden]) ~ .yDavet { display: none; }
 @media (max-width: 720px) {
   .yBant { padding: 0 16px; }

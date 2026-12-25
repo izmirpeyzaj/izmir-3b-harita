@@ -379,7 +379,7 @@
     });
   }
   function haftayiYaz(kap, k) {
-    if (bultenAcik() && !yeniMi(GONDERILDI)) {
+    if (bultenAcik() && !kayitli()) {
       const is = el('div', 'kesfetIs bultenKisa');
       is.append(dugme('Her perşembe e-postanıza gelsin', '', () => ac('bulten')));
       kap.append(is);
@@ -878,9 +878,10 @@
   }
 
   // ---------- Bülten ----------
-  const SUS = 'izmir-bulten-sus', GONDERILDI = 'izmir-bulten-gonderildi';
+  const SUS = 'izmir-bulten-sus', TUR_SUS = 'izmir-bulten-tur-sus', GONDERILDI = 'izmir-bulten-gonderildi';
   const bultenAcik = () => { const a = IZ.AYAR.bulten; return !!(a && a.acik && a.adres); };
   const yeniMi = (ad) => Date.now() - (+oku('localStorage', ad) || 0) < 30 * GUN;
+  const kayitli = () => Date.now() - (+oku('localStorage', GONDERILDI) || 0) < 365 * GUN; // kaydolana bir yıl sorulmaz
   function ornekBulten(kap) {
     katlanir(kap, 'Neye benziyor? Örneğe bakın', (d) => {
       const m = el('div', 'bultenOrnek'), ul = el('ul', 'kisaListe'), simdi = Date.now();
@@ -959,7 +960,7 @@
   }
   // Etkinlik bölümünün sonundaki sabit form: okuyanın karşısına en altta çıkar, kendiliğinden açılmaz
   function bultenGom(kap) {
-    if (!bultenAcik() || yeniMi(GONDERILDI)) return;
+    if (!bultenAcik() || kayitli()) return;
     const k = el('section', 'bultenKutu');
     bultenTanitim(k, 'etkinlik');
     kap.append(k);
@@ -968,7 +969,7 @@
   // Oturumda en çok bir kez; kapatılırsa ya da form gönderilirse 30 gün çıkmaz.
   let davetAcildi = false;
   function davet(kaynak, kap) {
-    if (!bultenAcik() || davetAcildi || oku('sessionStorage', SUS) || yeniMi(SUS) || yeniMi(GONDERILDI)) return false;
+    if (!bultenAcik() || davetAcildi || oku('sessionStorage', SUS) || yeniMi(SUS) || kayitli()) return false;
     davetAcildi = true;
     yaz('sessionStorage', SUS, '1');
     const k = el('section', kap ? 'bultenKutu' : 'panel bultenDavet'), kapat = el('button', 'bultenKapat', '×');
@@ -988,7 +989,38 @@
     olay('bulten-davet', { kaynak });
     return true;
   }
-  IZ.bulten = { davet };
+  // Duyuru şeridi: bir süre gezene çıkar, kapatılırsa 30 gün görünmez. Oyun, tur, açık kart ya da sohbet sırasında bekler.
+  function duyuru() {
+    if (yeniMi(SUS) || kayitli() || davetAcildi) return;
+    if (document.hidden || document.querySelector('.yDavet, .bultenDavet, #topluluk.acik, dialog[open], #kart:not([hidden]), #kesfet:not([hidden])') || S.oyunAktif || S.turda() || document.body.matches('.yurek, .bilmece, .yas, .gunluk, .taksi, .ucus, .oyun')) { setTimeout(duyuru, 5000); return; }
+    const k = el('aside', 'panel yDavet bultenDuyuru'), kaldir = () => k.remove();
+    k.setAttribute('aria-label', 'Bülten duyurusu');
+    const kapat = el('button', '', '×');
+    kapat.type = 'button'; kapat.setAttribute('aria-label', 'Duyuruyu kapat');
+    kapat.addEventListener('click', () => { yaz('localStorage', SUS, String(Date.now())); kaldir(); });
+    k.append(el('p', '', 'Haftalık bülten almak ister misiniz?'), dugme('Evet, isterim', '', () => { kaldir(); ac('bulten'); }, 'bultenEvet'), kapat);
+    document.body.append(k);
+    olay('bulten-davet', { kaynak: 'duyuru' });
+  }
+  // Tur sona kadar gezilince sorulur; "Şimdi değil" denirse 30 gün sorulmaz
+  function turSonu() {
+    if (!bultenAcik() || kayitli() || yeniMi(TUR_SUS) || document.querySelector('.bultenDavet')) return;
+    document.querySelectorAll('.bultenDuyuru').forEach((e) => e.remove());
+    const k = el('section', 'panel bultenDavet'), is = el('div', 'kesfetIs');
+    const bitir = () => { yaz('localStorage', TUR_SUS, String(Date.now())); window.removeEventListener('keydown', tus); k.remove(); };
+    const tus = (e) => { if (e.key === 'Escape') bitir(); };
+    const kapat = el('button', 'bultenKapat', '×');
+    kapat.type = 'button'; kapat.setAttribute('aria-label', 'Daveti kapat'); kapat.addEventListener('click', bitir);
+    window.addEventListener('keydown', tus);
+    k.setAttribute('aria-label', 'Haftalık bülten'); k.tabIndex = -1;
+    is.append(dugme('Evet, abone olayım', '', () => { k.replaceChildren(kapat); bultenTanitim(k, 'tur'); const p = k.querySelector('input[type=email]'); if (p) p.focus(); }, 'ana'), dugme('Şimdi değil', '', bitir));
+    k.append(kapat, el('h3', '', 'Tur bitti, İzmir bitmedi'), el('p', '', 'Bültenimize abone olup İzmir etkinliklerinden haberdar olmak ister misiniz? Haftada bir e-posta, ücretsiz.'), is);
+    document.body.append(k);
+    k.focus({ preventScroll: true });
+    olay('bulten-davet', { kaynak: 'tur' });
+  }
+  IZ.bulten = { davet, turSonu, kaydoldu: () => yaz('localStorage', GONDERILDI, String(Date.now())) };
+  if (bultenAcik()) setTimeout(duyuru, IZ.AYAR.bulten.duyuru || 40000);
 
   // ---------- Kurulum ----------
   bolumEkle({ id: 'bu-hafta', ad: 'Bu hafta', ciz: buHafta });

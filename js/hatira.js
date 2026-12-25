@@ -113,7 +113,7 @@
     adsiz.type = 'checkbox';
     function kimlikYaz() {
       kimlik.replaceChildren();
-      if (IZ.uyelik && IZ.uyelik.kim()) { const l = el('label', 'riza'); l.append(adsiz, el('span', '', 'Adım görünmesin, hatıram adsız yayımlansın.')); kimlik.append(l); return; }
+      if (IZ.uyelik && IZ.uyelik.kim()) { const l = el('label', 'riza'); l.append(adsiz, el('span', '', 'Adım görünmesin, hatıram adsız yayımlansın. (Adınızı yalnız site yöneticisi görür.)')); kimlik.append(l); return; }
       kimlik.append(el('p', '', 'Hatıranız "İsimsiz bir İzmirli" olarak görünür; üye olmanız gerekmez.'));
       if (IZ.uyelik) kimlik.append(dugme('Adımla bırakmak istiyorum', '', () => IZ.uyelik.gerek(kimlikYaz, 'Hatıranızda adınız görünsün diye üye olun. Yazdıklarınız burada bekler.'), 'hatiraAdimla'));
     }

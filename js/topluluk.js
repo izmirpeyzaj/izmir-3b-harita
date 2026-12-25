@@ -1,4 +1,4 @@
-// Topluluk: ana ekranın üstünde Son hatıralar, Bülten ve üyelik düğmeleri ile sohbetin son beş satırı. Sohbet aynı kutuda açılır.
+// Topluluk: ana ekranın üstünde Son hatıralar ve üyelik düğmeleri ile sohbetin son beş satırı. Sohbet aynı kutuda açılır.
 // Sunucusu hatira/ klasöründedir. Sunucusu olmayan kopyalarda (file://, GitHub Pages) hiçbiri eklenmez.
 (function () {
   'use strict';
@@ -7,7 +7,7 @@
   IZ.AYAR = IZ.AYAR || {};
   const adres = IZ.AYAR.hatira !== undefined ? IZ.AYAR.hatira : location.hostname === 'izmir.cloud' ? '/hatira-api' : '';
   if (!adres) return;
-  const { el, dugme, oku, yaz } = K, EN = document.documentElement.lang === 'en', EN_COK = 300, KUCUK = 'izmir-sohbet-kucuk';
+  const { el, dugme, oku, yaz } = K, EN = document.documentElement.lang === 'en', EN_COK = 200, SON = 50, KUCUK = 'izmir-sohbet-kucuk', GIZLI = 'izmir-sohbet-adsiz';
   const adi = {};
   S.yerler.forEach((y) => { adi[y.veri.id] = y.veri.ad; });
 
@@ -36,7 +36,7 @@
     uyeDugme.title = ben ? 'Üyeliğiniz' : 'Üye olun ya da giriş yapın';
     yazmaYeri();
   }
-  async function benAl() { const n = await iste('/uye/ben'); ben = n.uye; hatiralar = n.hatiralar || []; uyeYaz(); }
+  async function benAl() { const n = await iste('/uye/ben'); ben = n.uye; hatiralar = n.hatiralar || []; uyeYaz(); if (hazir) tazele().catch(() => {}); }
   function sayfa(baslik, ...ic) {
     const h = el('h2', '', baslik), kapat = el('button', 'uyelikKapat', '×');
     h.id = 'uyelikBaslik';
@@ -96,6 +96,7 @@
     const [r3, k3] = tik('Haftalık İzmir bültenini de istiyorum (isteğe bağlı).');
     sayfa('Aramıza hoş geldiniz', form([e, ad, kural, r1, r2, r3], 'Üyeliğimi tamamla', async () => {
       await iste('/uye/gir', { posta, kod, ad: ad.value, onay: k1.checked && k2.checked, bulten: k3.checked });
+      if (k3.checked && IZ.bulten) IZ.bulten.kaydoldu();
       await girildi(true);
     }), metinBagi());
     ad.focus();
@@ -123,7 +124,6 @@
   kutu.setAttribute('aria-label', 'Topluluk');
   const hatiraDugme = dugme('Son hatıralar', 'defter', () => { kucult(); if (IZ.hatira) IZ.hatira.ac(); else K.ac('hatiralar'); }, 'tHatira');
   ust.append(hatiraDugme);
-  if (IZ.AYAR.bulten && IZ.AYAR.bulten.acik && IZ.AYAR.bulten.adres) ust.append(dugme('Bülten', '', () => { kucult(); K.ac('bulten'); }));
   ust.append(uyeDugme);
   const kisi = el('small', 'tKisi'), okunmamis = el('i', 'tYeni'), katla = dugme('Gizle', '', () => { if (kutu.classList.contains('acik')) kucult(); else katlaYaz(!kutu.classList.contains('kapali'), true); }, 'tKatla');
   const baslik = dugme('Sohbet', '', () => sohbetAc(), 'tBaslik');
@@ -139,7 +139,7 @@
   kutu.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (kutu.classList.contains('acik')) { kucult(); baslik.focus({ preventScroll: true }); } } else e.stopPropagation(); }); // yazarken harita kıpırdamasın
   document.body.append(kutu);
 
-  let iletiler = [], acik = true, hazir = false, yeniSayisi = 0;
+  let iletiler = [], dahasi = false, eskiAcik = false, acik = true, hazir = false, yeniSayisi = 0;
   function katlaYaz(kapali, kaydet) {
     kutu.classList.toggle('kapali', kapali);
     katla.querySelector('span').textContent = kapali ? 'Göster' : 'Gizle';
@@ -149,17 +149,17 @@
   function sayacYaz(n) { yeniSayisi = n; okunmamis.hidden = !n; okunmamis.textContent = n > 99 ? '99+' : n; }
   function onizlemeCiz() {
     const son = iletiler.slice(-5);
-    onizleme.replaceChildren(...(son.length ? son.map((m) => { const s = el('span', 'tSatir'); s.append(el('b', '', m.ad), ' ' + m.metin.replace(/\n/g, ' ')); return s; })
+    onizleme.replaceChildren(...(son.length ? son.map((m) => { const s = el('span', 'tSatir'); s.append(el('b', '', m.ad || YAZI.adsiz), ' ' + m.metin.replace(/\n/g, ' ')); return s; })
       : [el('span', 'tBos', !hazir ? (EN ? 'Loading the chat…' : 'Sohbet geliyor…') : EN ? 'The chat is brand new. Be the first to say hello.' : 'Sohbet yeni açıldı. İlk selamı siz verin.')]), el('span', 'tKatil', EN ? 'Join the chat' : 'Sohbete katıl'));
   }
   const saat = (t) => { const d = new Date(t), bugun = new Date().toDateString() === d.toDateString(); return d.toLocaleString(EN ? 'en-GB' : 'tr-TR', bugun ? { hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
-  const YAZI = EN ? { sil: 'Delete', bildir: 'Report', engelle: 'Block for a day', bildirildi: 'Reported, thank you', soru: 'Delete this message?', engelSoru: ' will not be able to write for a day. Continue?', y: 'Moderator', islem: 'Message options' }
-    : { sil: 'Sil', bildir: 'Bildir', engelle: '1 gün engelle', bildirildi: 'Bildirildi, teşekkürler', soru: 'Bu ileti silinsin mi?', engelSoru: ' bir gün yazamayacak. Engellensin mi?', y: 'Yönetici', islem: 'İleti seçenekleri' };
+  const YAZI = EN ? { sil: 'Delete', bildir: 'Report', engelle: 'Block for a day', bildirildi: 'Reported, thank you', soru: 'Delete this message?', engelSoru: ' will not be able to write for a day. Continue?', y: 'Moderator', islem: 'Message options', adsiz: 'Anonymous', dahasi: 'Load older messages' }
+    : { sil: 'Sil', bildir: 'Bildir', engelle: '1 gün engelle', bildirildi: 'Bildirildi, teşekkürler', soru: 'Bu ileti silinsin mi?', engelSoru: ' bir gün yazamayacak. Engellensin mi?', y: 'Yönetici', islem: 'İleti seçenekleri', adsiz: 'İsimsiz', dahasi: 'Daha fazla yükle' };
   function iletiSatiri(m) {
-    const li = el('li'), u = el('div', 'tKim'), isler = el('div', 'tIs'), secenek = el('button', 'tSecenek', '⋯'), benimki = ben && ben.ad === m.ad;
+    const li = el('li'), u = el('div', 'tKim'), isler = el('div', 'tIs'), secenek = el('button', 'tSecenek', '⋯'), benimki = ben && (m.b || ben.ad === m.ad);
     li.dataset.id = m.id;
     li.classList.toggle('benim', !!benimki);
-    u.append(el('b', '', m.ad));
+    u.append(el('b', '', m.ad || YAZI.adsiz));
     if (m.y) u.append(el('em', '', YAZI.y));
     u.append(el('small', '', saat(m.zaman)), secenek);
     secenek.type = 'button'; secenek.setAttribute('aria-label', YAZI.islem); secenek.setAttribute('aria-expanded', 'false');
@@ -171,7 +171,7 @@
       is(YAZI.bildir, (b) => { b.disabled = false; return gerek(async () => { await iste('/sohbet/bildir', { id: m.id }); b.disabled = true; b.querySelector('span').textContent = YAZI.bildirildi; }); });
       if (ben && ben.yonetici) {
         is(YAZI.sil, () => iste('/yonetim/mesaj', { id: m.id, is: 'sil' }));
-        if (!m.y) is(YAZI.engelle, async (b) => { if (window.confirm(m.ad + YAZI.engelSoru)) { await iste('/yonetim/uye', { mesaj: m.id, is: 'engelle', sure: 'gun', neden: m.metin.slice(0, 80) }); await iste('/yonetim/mesaj', { id: m.id, is: 'sil' }); } else b.disabled = false; });
+        if (!m.y) is(YAZI.engelle, async (b) => { if (window.confirm((m.ad || YAZI.adsiz) + YAZI.engelSoru)) { await iste('/yonetim/uye', { mesaj: m.id, is: 'engelle', sure: 'gun', neden: m.metin.slice(0, 80) }); await iste('/yonetim/mesaj', { id: m.id, is: 'sil' }); } else b.disabled = false; });
       }
     }
     li.append(u, el('p', '', m.metin));
@@ -180,17 +180,36 @@
     return li;
   }
   const dipte = () => liste.scrollHeight - liste.scrollTop - liste.clientHeight < 60;
-  function listeCiz() { liste.replaceChildren(...iletiler.map(iletiSatiri)); if (!iletiler.length) liste.append(el('li', 'tBos', EN ? 'No messages yet. Say hello to İzmir!' : 'Henüz ileti yok. İzmir\'e bir selam verin!')); liste.scrollTop = liste.scrollHeight; }
+  // İlk açılışta son 50 ileti durur; eskiler istenince ellişer gelir
+  const eskiDugme = dugme(YAZI.dahasi, '', async (b) => {
+    if (!iletiler.length) return;
+    b.disabled = true;
+    try {
+      const n = await iste('/sohbet?once=' + iletiler[0].id), var_ = new Set(iletiler.map((m) => m.id)), l = n.liste.filter((m) => !var_.has(m.id)), boy = liste.scrollHeight, yer = liste.scrollTop;
+      eskiAcik = true; dahasi = n.dahasi; iletiler = l.concat(iletiler);
+      eskiSatir.after(...l.map(iletiSatiri)); eskiSatir.hidden = !dahasi;
+      liste.scrollTop = yer + liste.scrollHeight - boy; // okunan satır yerinde kalsın
+      if (!dahasi) liste.focus({ preventScroll: true });
+    } catch (h) { iletiYaz(h.message); }
+    b.disabled = false;
+  }), eskiSatir = el('li', 'tEski');
+  eskiSatir.append(eskiDugme);
+  function kirp() { if (iletiler.length <= SON) return; const giden = iletiler.slice(0, -SON); iletiler = iletiler.slice(-SON); dahasi = true; eskiSatir.hidden = false; giden.forEach((m) => { const li = liste.querySelector('li[data-id="' + m.id + '"]'); if (li) li.remove(); }); }
+  function listeCiz() { eskiSatir.hidden = !dahasi; liste.replaceChildren(eskiSatir, ...iletiler.map(iletiSatiri)); if (!iletiler.length) liste.append(el('li', 'tBos', EN ? 'No messages yet. Say hello to İzmir!' : 'Henüz ileti yok. İzmir\'e bir selam verin!')); liste.scrollTop = liste.scrollHeight; }
   function ekle(m) {
-    if (iletiler.some((x) => x.id === m.id)) return;
+    const eski = iletiler.find((x) => x.id === m.id);
+    if (eski) { // akış, gönderenin yanıtından önce gelebilir: kendi iletisi olduğunu yanıt söyler
+      if (m.b && !eski.b) { eski.b = 1; const li = liste.querySelector('li[data-id="' + m.id + '"]'); if (li) li.replaceWith(iletiSatiri(eski)); if (!eskiAcik) kirp(); liste.scrollTop = liste.scrollHeight; }
+      return;
+    }
     const altta = dipte(), sirali = !iletiler.length || m.id > iletiler[iletiler.length - 1].id;
     iletiler.push(m);
     if (!sirali) iletiler.sort((a, b) => a.id - b.id);
-    if (iletiler.length > 120) iletiler = iletiler.slice(-100);
     if (kutu.classList.contains('acik')) {
-      if (!sirali || iletiler.length === 1 || liste.children.length > 130) listeCiz(); else liste.append(iletiSatiri(m));
-      if (altta || (ben && m.ad === ben.ad)) liste.scrollTop = liste.scrollHeight;
-    } else if (kutu.classList.contains('kapali')) sayacYaz(yeniSayisi + 1);
+      if (!sirali || iletiler.length === 1) listeCiz(); else liste.append(iletiSatiri(m));
+      if (!eskiAcik && (altta || m.b || (ben && m.ad === ben.ad))) kirp();
+      if (altta || m.b || (ben && m.ad === ben.ad)) liste.scrollTop = liste.scrollHeight;
+    } else { kirp(); if (kutu.classList.contains('kapali')) sayacYaz(yeniSayisi + 1); }
     onizlemeCiz();
     if (!kutu.classList.contains('acik') && sirali) { const s = onizleme.querySelectorAll('.tSatir'); if (s.length) s[s.length - 1].classList.add('geldi'); }
   }
@@ -205,7 +224,29 @@
   let yerli = false;
   yazi.type = 'text'; yazi.maxLength = EN_COK; yazi.placeholder = 'Bir şeyler yazın…'; yazi.autocomplete = 'off'; yazi.enterKeyHint = 'send'; yazi.setAttribute('aria-label', 'İletiniz');
   gonder.type = 'submit'; uyari.setAttribute('role', 'alert');
-  yazForm.append(yazi, gonder);
+  // Yüzler: dokununca imlecin olduğu yere girer
+  const YUZLER = [...'😀😄😂😊😍😎😮😢😡🤔😉😴👍👏🙏❤🎉🌊☀🌙🌹☕🐦🥯'], yuzler = el('div', 'tYuzler'), yuzDugme = el('button', 'tYuzAc', '🙂'), sayac = el('small', 'tSayac'), adsizL = el('label', 'tAdsiz'), adsiz = el('input');
+  yuzler.hidden = true; yuzler.setAttribute('role', 'group'); yuzler.setAttribute('aria-label', 'Yüzler');
+  yuzDugme.type = 'button'; yuzDugme.title = 'Yüz ekle'; yuzDugme.setAttribute('aria-label', 'Yüz ekle'); yuzDugme.setAttribute('aria-expanded', 'false');
+  const yuzAc = (v) => { yuzler.hidden = !v; yuzDugme.setAttribute('aria-expanded', String(v)); };
+  yuzDugme.addEventListener('click', () => yuzAc(yuzler.hidden));
+  yuzler.append(...YUZLER.map((y) => {
+    const b = el('button', '', /[❤☀]/.test(y) ? y + '\ufe0f' : y);
+    b.type = 'button';
+    b.addEventListener('click', () => { const i = yazi.selectionStart, j = yazi.selectionEnd, t = b.textContent; if (yazi.value.length - (j - i) + t.length > EN_COK) return; yazi.setRangeText(t, i, j, 'end'); sayacCiz(); if (matchMedia('(pointer: fine)').matches) yazi.focus(); });
+    return b;
+  }));
+  const sayacCiz = () => { const n = yazi.value.length; sayac.textContent = n >= 150 ? n + '/' + EN_COK : ''; };
+  yazi.addEventListener('input', sayacCiz);
+  adsiz.type = 'checkbox'; adsiz.checked = oku('localStorage', GIZLI) === '1';
+  adsiz.addEventListener('change', () => yaz('localStorage', GIZLI, adsiz.checked ? '1' : '0'));
+  adsizL.append(adsiz, el('span', '', 'Adımı gizle'));
+  adsizL.title = 'İletileriniz "İsimsiz" görünür. Adınızı yalnız site yöneticisi görür.';
+  const altSatir = el('div', 'tAltSatir'), adsizNot = el('small', 'tAdsizNot', 'Adınızı yalnız site yöneticisi görür.');
+  const notCiz = () => { adsizNot.hidden = !adsiz.checked; };
+  adsiz.addEventListener('change', notCiz); notCiz();
+  altSatir.append(adsizL, adsizNot, sayac);
+  yazForm.append(yuzDugme, yazi, gonder);
   const iletiYaz = (t) => { uyari.textContent = t; };
   const seciliYer = () => { const v = S.secili(); return v && adi[v.id] ? v : null; };
   function yerCiz() {
@@ -222,7 +263,7 @@
     if (!acik) return alt.append(el('p', 'kesfetBilgi', 'Sohbet şu an kapalı. Yazılanları okuyabilirsiniz.'));
     if (ben && ben.engel) return alt.append(el('p', 'kesfetBilgi', ben.engel));
     if (!ben) return alt.append(el('p', '', 'Okumak herkese açık. Yazmak için üye olun, bir dakika sürer.'), dugme('Üye ol ve yaz', '', () => gerek(() => sohbetAc(true)), 'ana'));
-    alt.append(yerSec, uyari, yazForm);
+    alt.append(yerSec, uyari, yuzler, yazForm, altSatir);
     yerCiz();
   }
   yazi.addEventListener('focus', yerCiz);
@@ -232,8 +273,8 @@
     if (!metin || gonder.disabled) return;
     gonder.disabled = true; iletiYaz('');
     try {
-      const n = await iste('/sohbet/yaz', { metin, yer: v ? v.id : '' });
-      yazi.value = ''; yerli = false; yerCiz();
+      const n = await iste('/sohbet/yaz', { metin, yer: v ? v.id : '', gizli: adsiz.checked });
+      yazi.value = ''; yerli = false; yerCiz(); sayacCiz(); yuzAc(false);
       if (n.m) ekle(n.m);
       K.olay('sohbet');
     } catch (h) { iletiYaz(h.message); if (/ara verildi|durduruldu/.test(h.message)) benAl().catch(() => {}); }
@@ -255,6 +296,7 @@
   function kucult() {
     if (!kutu.classList.contains('acik')) return;
     kutu.classList.remove('acik');
+    eskiAcik = false; kirp(); yuzAc(false);
     sohbet.hidden = true; onizleme.hidden = false;
     katlaYaz(kutu.classList.contains('kapali'));
     if (location.hash === '#sohbet') history.replaceState(null, '', location.pathname + location.search);
@@ -270,7 +312,9 @@
   let hat = null, bekleyen = 0;
   async function tazele() {
     const n = await iste('/sohbet');
-    hazir = true; acik = n.acik; iletiler = n.liste;
+    hazir = true; acik = n.acik;
+    // Yeniden bağlanınca okunan eski iletiler kaybolmasın
+    if (eskiAcik && n.liste.length && iletiler.length && iletiler[0].id < n.liste[0].id && iletiler.some((m) => m.id >= n.liste[0].id)) iletiler = iletiler.filter((m) => m.id < n.liste[0].id).concat(n.liste); else { iletiler = n.liste; dahasi = n.dahasi; eskiAcik = false; }
     kisiYaz(n.kisi); onizlemeCiz(); yazmaYeri();
     if (kutu.classList.contains('acik')) listeCiz();
   }

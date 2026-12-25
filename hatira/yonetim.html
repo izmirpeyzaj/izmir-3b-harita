@@ -8,16 +8,20 @@
 <style nonce="NONCE">
   * { box-sizing: border-box; } [hidden] { display: none !important; }
   body { margin: 0; color: #14263f; background: #f8f3e8; font: 16px/1.55 "Segoe UI", system-ui, sans-serif; }
-  main { max-width: 720px; margin: 0 auto; padding: 24px 16px 60px; }
+  main { max-width: 820px; margin: 0 auto; padding: 24px 16px 60px; }
   h1 { margin: 0 0 16px; font: 700 28px/1.2 Palatino, Georgia, serif; }
   input { width: 100%; min-height: 46px; padding: 0 12px; font: inherit; border: 1px solid #8d95a0; border-radius: 4px; background: #fff; }
   button { min-height: 44px; padding: 0 16px; font: 600 15px/1 inherit; font-family: inherit; color: inherit; background: #fff; border: 1px solid #b9b2a2; border-radius: 4px; cursor: pointer; }
   button:hover { background: #efe8d8; } button:focus-visible, input:focus-visible { outline: 3px solid #2f6fb0; outline-offset: 2px; }
+  textarea { width: 100%; padding: 10px 12px; font: inherit; border: 1px solid #8d95a0; border-radius: 4px; background: #fff; resize: vertical; } textarea:focus-visible { outline: 3px solid #2f6fb0; outline-offset: 2px; }
   .ana { color: #fff; background: #2c6e49; border-color: #2c6e49; } .ana:hover { background: #22583a; }
   nav, .is { display: flex; flex-wrap: wrap; gap: 8px; } nav { margin-bottom: 18px; } nav [aria-pressed=true] { color: #fff; background: #14263f; }
-  article { margin: 0 0 12px; padding: 14px 16px; background: #fffdf7; border: 1px solid #ddd5c3; border-radius: 6px; }
-  article p { margin: 8px 0 14px; white-space: pre-wrap; overflow-wrap: anywhere; } small { color: #555f6c; } a { color: #a8412a; }
+  article { margin: 0 0 8px; padding: 10px 14px; background: #fffdf7; border: 1px solid #ddd5c3; border-radius: 6px; }
+  article p { margin: 4px 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; } small { color: #555f6c; } a { color: #a8412a; }
   .bol button { min-height: 48px; } #alt { padding-bottom: 14px; border-bottom: 1px solid #ddd5c3; } .rozet { display: inline-block; min-width: 22px; margin-left: 6px; padding: 3px 6px; font-size: 13px; line-height: 1; color: #fff; background: #a8412a; border-radius: 11px; }
+  article .is button { min-height: 36px; padding: 0 12px; font-size: 14px; } @media (pointer: coarse) { article .is button, .cip button, .sayfalar button { min-height: 44px !important; } }
+  .cipler { display: flex; flex-wrap: wrap; gap: 6px; } .cip { display: inline-flex; align-items: center; max-width: 100%; padding-left: 10px; font-size: 14px; background: #fffdf7; border: 1px solid #ddd5c3; border-radius: 4px; } .cip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cip button { width: 32px; min-height: 30px; padding: 0; font-size: 17px; color: #a8412a; background: none; border: 0; } .cip button:hover { background: #efe8d8; }
+  .sayfalar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 16px 0 0; } .sayfalar button { min-height: 38px; } .sayfalar button:disabled { opacity: .45; cursor: default; } .sayi { margin: 0 0 10px; color: #555f6c; font-size: 14px; } .yardim { margin: 6px 0 0; color: #555f6c; font-size: 14px; } .ekle { margin-bottom: 20px; } #bilgi:empty { display: none; } #bilgi { color: #2c6e49; font-weight: 600; } .sakli { background: #f3d9cf; }
   .kirmizi { color: #a8412a; border-color: #a8412a; } .satir { display: flex; gap: 8px; margin-bottom: 14px; } .satir input { flex: 1; min-width: 0; } .satir > button { align-self: center; margin: 0; } .satir > p { margin: auto 0; } .gizli { opacity: .65; } .etiket { margin-left: 8px; padding: 2px 8px; font-size: 13px; background: #ede5d3; border-radius: 10px; }
   select { min-height: 44px; padding: 0 8px; font: inherit; border: 1px solid #b9b2a2; border-radius: 4px; background: #fff; } dialog { max-width: 420px; width: calc(100% - 32px); padding: 20px; color: inherit; background: #f8f3e8; border: 0; border-radius: 6px; } dialog::backdrop { background: rgba(12,25,45,.5); } dialog label { display: block; margin: 12px 0 6px; font-weight: 600; } dialog .tik { display: flex; gap: 8px; align-items: center; font-weight: 400; } dialog .tik input { width: 22px; min-height: 22px; } dialog select { width: 100%; }
   form label { display: block; margin-bottom: 6px; font-weight: 600; } form button { margin-top: 12px; } #ileti:empty { display: none; } #ileti { color: #a8412a; font-weight: 600; }
@@ -30,6 +34,7 @@
   <nav id="bolumler" class="bol" aria-label="Bölümler" hidden></nav>
   <nav id="alt" aria-label="Süzgeç" hidden></nav>
   <p id="ileti" role="status"></p>
+  <p id="bilgi" role="status"></p>
   <div id="liste"></div>
 </main>
 <dialog id="engel" aria-labelledby="engelBaslik"><form method="dialog"><h2 id="engelBaslik"></h2>
@@ -39,7 +44,7 @@
   <div class="is"><button value="tamam" class="ana">Engelle</button><button value="">Vazgeç</button></div></form></dialog>
 <script nonce="NONCE">
   const $ = (id) => document.getElementById(id), KOK = location.pathname.replace(/\/yonetim\/?$/, ''), AD = 'hatira-anahtar';
-  let anahtar = sessionStorage.getItem(AD) || '', bolum = 'hatira', alt = {}, sahip = false, ozet = {};
+  let anahtar = sessionStorage.getItem(AD) || '', bolum = 'hatira', alt = {}, ara = {}, sayfa = {}, sahip = false, ozet = {};
   async function iste(yol, veri) {
     const y = await fetch(KOK + yol, { method: veri ? 'POST' : 'GET', headers: Object.assign({}, anahtar && { Authorization: 'Bearer ' + anahtar }, veri && { 'Content-Type': 'application/json' }), body: veri && JSON.stringify(veri) });
     const n = await y.json().catch(() => ({}));
@@ -53,7 +58,7 @@
   const zaman = (t) => new Date(t).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' });
   function dug(yazi, islem, sinif) {
     const b = el('button', yazi, sinif); b.type = 'button';
-    b.addEventListener('click', async () => { b.disabled = true; $('ileti').textContent = ''; try { if (await islem() !== false) await ciz(); } catch (e) { $('ileti').textContent = e.message; } b.disabled = false; });
+    b.addEventListener('click', async () => { b.disabled = true; $('ileti').textContent = $('bilgi').textContent = ''; try { if (await islem() !== false) await ciz(); } catch (e) { $('ileti').textContent = e.message; } b.disabled = false; });
     return b;
   }
   const kart = (ust, metin, isler, sinif) => { const a = el('article', null, sinif), u = el('small'), i = el('div', null, 'is'); u.append(...ust); i.append(...isler.filter(Boolean)); a.append(u); if (metin != null) a.append(el('p', metin)); a.append(i); $('liste').append(a); };
@@ -66,42 +71,74 @@
     });
   }
   const yerBag = (id) => { const a = el('a', id); a.href = '/#' + id; a.target = '_blank'; a.rel = 'noopener'; return a; };
+  // Adını gizleyen üyenin adını yalnız site sahibi görür
+  const kimAdi = (x, bos) => x.gizli ? x.uyeAd || 'İsimsiz' : x.ad || bos;
+  const sakli = (x) => x.gizli ? el('span', x.uyeAd ? 'Adını gizledi' : 'Adı gizli', 'etiket sakli') : null;
+  const sorgu = (ek) => '?' + new URLSearchParams({ ...ek, ara: ara[bolum] || '', sayfa: sayfa[bolum] || 1 });
+  function aramaKutusu(ipucu) {
+    const f = el('form', null, 'satir'), g = el('input');
+    g.type = 'search'; g.placeholder = ipucu; g.maxLength = 100; g.setAttribute('aria-label', ipucu); g.value = ara[bolum] || '';
+    f.append(g, el('button', 'Ara'));
+    const git = async () => { ara[bolum] = g.value.trim(); sayfa[bolum] = 1; await ciz(); const y = $('liste').querySelector('input[type=search]'); if (y) y.focus(); };
+    f.addEventListener('submit', (e) => { e.preventDefault(); git(); });
+    g.addEventListener('input', () => { if (!g.value && ara[bolum]) git(); });
+    $('liste').append(f);
+  }
+  function sayfalar(n) {
+    if (!(n.sayfalar > 1)) return;
+    const k = el('div', null, 'sayfalar'), git = (s) => async () => { sayfa[bolum] = s; await ciz(); window.scrollTo(0, 0); return false; }, o = dug('Önceki', git(n.sayfa - 1)), i = dug('Sonraki', git(n.sayfa + 1));
+    if (n.sayfa <= 1) o.disabled = true; if (n.sayfa >= n.sayfalar) i.disabled = true;
+    k.append(o, el('span', 'Sayfa ' + n.sayfa + ' / ' + n.sayfalar), i); $('liste').append(k);
+  }
   const BOLUM = {
     hatira: { ad: 'Hatıralar', rozet: () => ozet.bekleyen, alt: [['bekliyor', 'Bekleyen'], ['onayli', 'Yayında'], ['red', 'Reddedilen']], async ciz(d) {
-      const n = await iste('/yonetim/liste?durum=' + d), karar = (h, k) => () => iste('/yonetim/karar', { id: h.id, karar: k });
-      return [n.liste, 'Burada hatıra yok.', (h) => kart([yerBag(h.yer), ' · ' + (h.ad || 'İsimsiz') + ' · ' + zaman(h.zaman)], h.metin, [
+      aramaKutusu('Hatıra, ad ya da yer ara');
+      const n = await iste('/yonetim/liste' + sorgu({ durum: d })), karar = (h, k) => () => iste('/yonetim/karar', { id: h.id, karar: k });
+      return [n, 'Burada hatıra yok.', (h) => kart([yerBag(h.yer), ' · ', el('b', h.uye && !h.ad && !h.gizli ? 'İsimsiz üye' : kimAdi(h, 'İsimsiz, üye değil')), ' · ' + zaman(h.zaman), sakli(h)].filter(Boolean), h.metin, [
         d !== 'onayli' ? dug('Yayınla', karar(h, 'onayli'), 'ana') : dug('Yayından kaldır', karar(h, 'bekliyor')), d === 'bekliyor' && dug('Reddet', karar(h, 'red')),
         d !== 'bekliyor' && dug('Sil', () => confirm('Kalıcı olarak silinsin mi? Geri alınamaz.') && karar(h, 'sil')(), 'kirmizi')])];
     } },
     sohbet: { ad: 'Sohbet', rozet: () => ozet.bildirilen, alt: [['bildirilen', 'Bildirilen'], ['son', 'Bütün iletiler']], async ciz(d) {
-      const n = await iste('/yonetim/sohbet?tur=' + d), u = el('div', null, 'satir');
+      const n = await iste('/yonetim/sohbet' + sorgu({ tur: d })), u = el('div', null, 'satir');
       u.append(el('p', n.acik ? 'Sohbet açık.' : 'Sohbet kapalı; kimse yazamaz.'), dug(n.acik ? 'Sohbeti kapat' : 'Sohbeti aç', () => iste('/yonetim/ayar', { sohbet: !n.acik }), n.acik ? '' : 'ana'));
-      $('liste').append(u);
-      return [n.liste, d === 'son' ? 'Henüz ileti yok.' : 'Bildirilen ileti yok.', (m) => kart([el('b', m.ad), ' · ' + zaman(m.zaman) + (m.yer ? ' · ' + m.yer : '') + (m.n ? ' · ' + m.n + ' bildirim' : ''), m.durum !== 'acik' && el('span', 'Gizli', 'etiket')].filter(Boolean), m.metin, [
-        (m.n || m.durum !== 'acik') && dug('Sorun yok', () => iste('/yonetim/mesaj', { id: m.id, is: 'geri' }), 'ana'), dug('Sil', () => iste('/yonetim/mesaj', { id: m.id, is: 'sil' })), dug('Sil ve engelle…', async () => { if (await engelle(m.ad, { mesaj: m.id }) === false) return false; await iste('/yonetim/mesaj', { id: m.id, is: 'sil' }); }, 'kirmizi')], m.durum === 'acik' ? '' : 'gizli')];
+      $('liste').append(u); aramaKutusu('İleti, ad ya da yer ara');
+      return [n, d === 'son' ? 'Henüz ileti yok.' : 'Bildirilen ileti yok.', (m) => kart([el('b', kimAdi(m)), ' · ' + zaman(m.zaman) + (m.yer ? ' · ' + m.yer : '') + (m.n ? ' · ' + m.n + ' bildirim' : ''), m.durum !== 'acik' && el('span', 'Yayından kalktı', 'etiket'), sakli(m)].filter(Boolean), m.metin, [
+        (m.n || m.durum !== 'acik') && dug('Sorun yok', () => iste('/yonetim/mesaj', { id: m.id, is: 'geri' }), 'ana'), dug('Sil', () => iste('/yonetim/mesaj', { id: m.id, is: 'sil' })), dug('Sil ve engelle…', async () => { if (await engelle(kimAdi(m), { mesaj: m.id }) === false) return false; await iste('/yonetim/mesaj', { id: m.id, is: 'sil' }); }, 'kirmizi')], m.durum === 'acik' ? '' : 'gizli')];
     } },
     uye: { ad: 'Üyeler', alt: [['', 'Hepsi'], ['1', 'Engelliler']], async ciz(d) {
-      const f = el('form', null, 'satir'), g = el('input'), ara = BOLUM.uye.ara || '';
-      g.type = 'search'; g.placeholder = 'Ad ya da tam e-posta'; g.setAttribute('aria-label', 'Üye ara'); g.value = ara;
-      f.append(g, el('button', 'Ara')); f.addEventListener('submit', (e) => { e.preventDefault(); BOLUM.uye.ara = g.value.trim(); ciz(); }); $('liste').append(f);
-      const n = await iste('/yonetim/uyeler?engelli=' + d + '&ara=' + encodeURIComponent(ara));
-      return [n.liste, 'Üye bulunamadı.', (u) => kart([el('b', u.ad), ' · ' + u.posta + ' · ' + zaman(u.zaman) + ' tarihinden beri', u.yonetici && el('span', 'Yönetici', 'etiket'), u.engelli && el('span', u.engel < 0 ? 'Süresiz engelli' : zaman(u.engel) + ' tarihine kadar engelli', 'etiket')].filter(Boolean), u.engelli && u.neden ? u.neden : null, [
+      aramaKutusu(sahip ? 'Ad ya da e-posta ara' : 'Ad ara');
+      const n = await iste('/yonetim/uyeler' + sorgu({ engelli: d }));
+      return [n, 'Üye bulunamadı.', (u) => kart([el('b', u.ad), ' · ' + u.posta + ' · ' + zaman(u.zaman) + ' tarihinden beri', u.yonetici && el('span', 'Yönetici', 'etiket'), u.engelli && el('span', u.engel < 0 ? 'Süresiz engelli' : zaman(u.engel) + ' tarihine kadar engelli', 'etiket')].filter(Boolean), u.engelli && u.neden ? u.neden : null, [
         u.engelli ? dug('Engeli kaldır', () => iste('/yonetim/uye', { id: u.id, is: 'ac' }), 'ana') : (!u.yonetici || sahip) && dug('Engelle…', () => engelle(u.ad, { id: u.id }), 'kirmizi'),
         sahip && dug(u.yonetici ? 'Yöneticiliği al' : 'Yönetici yap', () => (u.yonetici || confirm(u.ad + ' hatıraları onaylayabilecek, ileti silebilecek ve üye engelleyebilecek. Yönetici yapılsın mı?')) && iste('/yonetim/uye', { id: u.id, is: 'yonetici', deger: !u.yonetici }))])];
     } },
     yasak: { ad: 'Yasaklı kelimeler', async ciz() {
-      const f = el('form', null, 'satir'), g = el('input'), b = el('button', 'Ekle', 'ana');
-      g.placeholder = 'Örnek: kelime ya da kelime*'; g.maxLength = 60; g.setAttribute('aria-label', 'Yasaklanacak söz'); f.append(g, b);
-      f.addEventListener('submit', async (e) => { e.preventDefault(); try { await iste('/yonetim/yasak', { soz: g.value }); await ciz(); $('liste').querySelector('input').focus(); } catch (h) { $('ileti').textContent = h.message; } });
-      $('liste').append(f, el('p', 'Yaygın küfürler, bağlantı, telefon ve reklam sözleri zaten engelli. Sona * koyarsanız o sözle başlayan bütün kelimeler engellenir. Büyük harf ve Türkçe harf ayrımı yapılmaz.'));
-      const n = await iste('/yonetim/yasak');
-      return [n.liste, 'Eklediğiniz söz yok.', (y) => kart([el('b', y.soz + (y.bas ? '*' : ''))], null, [dug('Kaldır', () => iste('/yonetim/yasak', { soz: y.soz, bas: y.bas, is: 'sil' }))])];
+      const f = el('form', null, 'ekle'), e = el('label', 'Yasaklanacak kelimeler'), g = el('textarea'), b = el('button', 'Hepsini ekle', 'ana');
+      g.id = e.htmlFor = 'sozler'; g.rows = 5; g.placeholder = 'Her satıra bir kelime\nkelime\nkelime*'; g.value = BOLUM.yasak.taslak || '';
+      g.addEventListener('input', () => { BOLUM.yasak.taslak = g.value; });
+      f.append(e, g, el('p', 'Alt alta istediğiniz kadar yazın ya da yapıştırın; virgülle de ayırabilirsiniz. Sona * koyarsanız o sözle başlayan bütün kelimeler engellenir. Büyük harf ve Türkçe harf ayrımı yapılmaz. Yaygın küfürler, bağlantı, telefon ve reklam sözleri zaten engelli.', 'yardim'), b);
+      f.addEventListener('submit', async (o) => {
+        o.preventDefault(); b.disabled = true; $('ileti').textContent = $('bilgi').textContent = '';
+        try {
+          const n = await iste('/yonetim/yasak', { soz: g.value });
+          BOLUM.yasak.taslak = ''; ara.yasak = ''; sayfa.yasak = 1; await ciz();
+          $('bilgi').textContent = [n.eklenen + ' kelime eklendi.', n.vardi && n.vardi + ' tanesi zaten vardı.', n.olmayan && n.olmayan + ' tanesi eklenemedi (en az 2, en çok 60 harf olmalı): ' + n.ornek.join(', ') + (n.olmayan > n.ornek.length ? '…' : ''), n.dolu && 'Liste 20.000 kelimeyle doldu, kalanı eklenmedi.'].filter(Boolean).join(' ');
+          $('sozler').focus();
+        } catch (h) { $('ileti').textContent = h.message; b.disabled = false; }
+      });
+      $('liste').append(f); aramaKutusu('Yasaklı kelimelerde ara');
+      const n = await iste('/yonetim/yasak' + sorgu({})), k = el('div', null, 'cipler');
+      n.kutu = k;
+      return [n, ara.yasak ? 'Bu aramaya uyan kelime yok.' : 'Eklediğiniz kelime yok.', (y) => {
+        const c = el('span', null, 'cip'), ad = y.soz + (y.bas ? '*' : ''), x = dug('×', () => iste('/yonetim/yasak', { soz: y.soz, bas: y.bas, is: 'sil' }));
+        x.title = 'Kaldır'; x.setAttribute('aria-label', ad + ' kelimesini kaldır'); c.append(el('span', ad), x); k.append(c);
+      }];
     } }
   };
   function ustCiz() {
     const n = $('bolumler'), a = $('alt'), b = BOLUM[bolum];
-    n.replaceChildren(...Object.entries(BOLUM).map(([id, x]) => { const d = el('button', x.ad), r = x.rozet && x.rozet(); if (r) d.append(el('span', r, 'rozet')); d.setAttribute('aria-pressed', id === bolum); d.addEventListener('click', () => { bolum = id; ciz(); }); return d; }));
-    a.replaceChildren(...(b.alt || []).map(([id, ad]) => { const d = el('button', ad); d.setAttribute('aria-pressed', id === secili()); d.addEventListener('click', () => { alt[bolum] = id; ciz(); }); return d; }));
+    n.replaceChildren(...Object.entries(BOLUM).map(([id, x]) => { const d = el('button', x.ad), r = x.rozet && x.rozet(); if (r) d.append(el('span', r, 'rozet')); d.setAttribute('aria-pressed', id === bolum); d.addEventListener('click', () => { bolum = id; $('bilgi').textContent = ''; ciz(); }); return d; }));
+    a.replaceChildren(...(b.alt || []).map(([id, ad]) => { const d = el('button', ad); d.setAttribute('aria-pressed', id === secili()); d.addEventListener('click', () => { alt[bolum] = id; sayfa[bolum] = 1; ciz(); }); return d; }));
     n.hidden = false; a.hidden = !b.alt;
   }
   const secili = () => alt[bolum] !== undefined ? alt[bolum] : BOLUM[bolum].alt ? BOLUM[bolum].alt[0][0] : '';
@@ -113,10 +150,13 @@
       await ozetAl(); if (anahtar) sessionStorage.setItem(AD, anahtar);
       if (t !== tur) return;
       $('ileti').textContent = ''; $('liste').textContent = '';
-      const [l, bos, satir] = await BOLUM[bolum].ciz(secili());
+      const [n, bos, satir] = await BOLUM[bolum].ciz(secili());
       if (t !== tur) return;
-      if (!l.length) $('liste').append(el('p', bos));
-      l.forEach(satir);
+      sayfa[bolum] = n.sayfa;
+      $('liste').append(n.toplam ? el('p', (ara[bolum] ? 'Aramaya uyan: ' : 'Toplam: ') + n.toplam.toLocaleString('tr-TR'), 'sayi') : el('p', ara[bolum] ? 'Bu aramaya uyan bir şey yok.' : bos));
+      if (n.kutu) $('liste').append(n.kutu);
+      n.liste.forEach(satir);
+      sayfalar(n);
     } catch (e) { $('ileti').textContent = e.kod === 401 && !$('anahtar').value && !ilkti ? '' : e.message; ilkti = true; }
   }
   let ilkti = false;

@@ -762,7 +762,7 @@
   // Ses açıksa her durakta anlatım bitince ilerler
   const TUR_SIRA = ['saat-kulesi', 'kemeralti', 'kizlaragasi', 'agora', 'kadifekale', 'asansor', 'pasaport', 'ataturk-aniti', 'buyuk-efes', 'eski-hilton', 'ataturk-muzesi', 'kulturpark', 'alsancak-gari', 'karsiyaka-iskele', 'bergama-akropol', 'alacati', 'efes', 'sirince'];
   function turAdim() {
-    if (++turSira >= turYerleri.length) { turDurdur(); return; }
+    if (++turSira >= turYerleri.length) { turDurdur(); if (IZ.bulten && IZ.bulten.turSonu) IZ.bulten.turSonu(); return; }
     turZaman = 0;
     sec(turYerleri[turSira]);
     turYaz(true);
@@ -1113,7 +1113,7 @@
 
   // Dışa açılanlar: hata ayıklama ve oyunlar (js/oyun.js) için
   IZ.sahne = {
-    scene, camera, controls, sec, yerler, renderer, D, araziKodu, kiyiUzakligi: B.kiyiUzakligi, kartiKapat, turDurdur,
+    scene, camera, controls, sec, yerler, turda: () => turZaman !== null, renderer, D, araziKodu, kiyiUzakligi: B.kiyiUzakligi, kartiKapat, turDurdur,
     ilceyeGit, kareler: [], tiklamaYakala: null, kameraSerbest: false, oyunAktif: false, gokyuzu, goruntu, listeyiCiz, yerSecildi: null, izmirli, secili: () => secili && secili.veri,
     zamanOlcegi: 1, tasitlar, binalar: sehir.binalar, hatlar: zemin.hatlar, duraklar: zemin.donat, tepeKotu: B.tepeKotu,
   };
