@@ -241,7 +241,7 @@
     function sonSecenekler() {
       const is = el('div', 'ySecenek');
       is.append(
-        dugme('ana', '', '', 'Ne kadar İzmirlisin?', () => { bitir(); IZ.kesfet.ac('test'); }),
+        dugme('ana', '', '', 'Zamanda yolculuk', () => { bitir(); IZ.zaman.baslat(0); }),
         dugme('', '', '', 'Taksiye bin', () => { bitir(); IZ.oyun.taksi(); }),
         dugme('', '', '', 'Haritayı gez', bitir)
       );

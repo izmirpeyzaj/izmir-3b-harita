@@ -1,4 +1,4 @@
-// Keşfet paneli: bu haftanın etkinlikleri, yıllık İzmir takvimi, kartpostal ve bülten daveti. Test bölümü js/test.js'tedir.
+// Keşfet paneli: bu haftanın etkinlikleri, yıllık İzmir takvimi, kartpostal ve bülten daveti.
 // Etkinlik verisi: İzmir Büyükşehir Belediyesi Açık Veri Portalı, "Kültür ve Sanat Etkinlikleri" veri seti (CC BY 4.0).
 // Gelen veri güvenilmez sayılır: yalnız textContent ile yazılır, bağlantılar denetlenmiş kimlikten kurulur.
 (function () {
@@ -231,6 +231,7 @@
   sekmeler.setAttribute('aria-label', 'Keşfet bölümleri');
   govde.id = 'kesfetGovde';
   govde.setAttribute('role', 'tabpanel');
+  govde.tabIndex = -1;
   const kapatDugme = el('button', '', '×');
   kapatDugme.type = 'button';
   kapatDugme.setAttribute('aria-label', 'Kapat');
@@ -241,9 +242,14 @@
   yurek.append(el('small', '', 'Denizi, gevreği, martısı ve Atatürk sevgisiyle kısa bir yolculuk'));
   panel.append(ust, yurek, sekmeler, govde, durum);
   let acikBolum = null;
+  const gizliBolum = [];
 
-  function bolumEkle(b, oncesi) {
-    const yer = oncesi ? bolumler.findIndex((x) => x.id === oncesi) : -1, s = el('button', '', b.ad);
+  // Bölümler ayrı dosyalardan, yükleme sırasıyla gelir; görünen sıra buradadır. Burada olmayan bölümün (bülten) sekmesi yoktur, yalnız bağlantıyla açılır.
+  const SIRA = ['bugun', 'zaman-yolculugu', 'bu-hafta', 'takvim', 'hatiralar', 'kartpostal'];
+  function bolumEkle(b) {
+    const sira = SIRA.indexOf(b.id), s = el('button', '', b.ad);
+    if (sira < 0) { gizliBolum.push(b); return; }
+    const yer = bolumler.findIndex((x) => SIRA.indexOf(x.id) > sira), sonraki = yer < 0 ? null : $('sekme-' + bolumler[yer].id);
     bolumler.splice(yer < 0 ? bolumler.length : yer, 0, b);
     s.type = 'button';
     s.id = 'sekme-' + b.id;
@@ -259,17 +265,17 @@
       bolumAc(k.id);
       $('sekme-' + k.id).focus();
     });
-    sekmeler.insertBefore(s, yer < 0 ? null : $('sekme-' + oncesi));
+    sekmeler.insertBefore(s, sonraki);
   }
   function bolumAc(id) {
-    const b = bolumler.find((x) => x.id === id) || bolumler[0];
+    const b = [...bolumler, ...gizliBolum].find((x) => x.id === id) || bolumler[0], sekmeli = bolumler.includes(b);
     acikBolum = b.id;
     bolumler.forEach((x) => {
       const s = $('sekme-' + x.id), secili = x === b;
       s.setAttribute('aria-selected', String(secili));
-      s.tabIndex = secili ? 0 : -1;
+      s.tabIndex = secili || (!sekmeli && x === bolumler[0]) ? 0 : -1;
     });
-    govde.setAttribute('aria-labelledby', 'sekme-' + b.id);
+    if (sekmeli) { govde.setAttribute('aria-labelledby', 'sekme-' + b.id); govde.removeAttribute('aria-label'); } else { govde.removeAttribute('aria-labelledby'); govde.setAttribute('aria-label', b.ad); }
     govde.textContent = '';
     panel.scrollTop = 0;
     b.ciz(govde);
@@ -285,15 +291,15 @@
     yurek.hidden = !(IZ.yurek && IZ.yurek.baslat);
     panel.hidden = false;
     acan.setAttribute('aria-expanded', 'true');
-    bolumAc(id || acikBolum || bolumler[0].id);
-    $('sekme-' + acikBolum).focus({ preventScroll: true });
+    bolumAc(id || (bolumler.some((x) => x.id === acikBolum) ? acikBolum : bolumler[0].id));
+    ($('sekme-' + acikBolum) || govde).focus({ preventScroll: true });
   }
   function kapa() {
     if (panel.hidden) return;
     const odak = panel.contains(document.activeElement);
     panel.hidden = true;
     acan.setAttribute('aria-expanded', 'false');
-    if (bolumler.some((b) => '#' + b.id === location.hash)) history.replaceState(null, '', location.pathname + location.search);
+    if ([...bolumler, ...gizliBolum].some((b) => '#' + b.id === location.hash)) history.replaceState(null, '', location.pathname + location.search);
     if (odak) acan.focus({ preventScroll: true });
   }
   acan.addEventListener('click', () => (panel.hidden ? ac() : kapa()));
@@ -379,11 +385,6 @@
     });
   }
   function haftayiYaz(kap, k) {
-    if (bultenAcik() && !kayitli()) {
-      const is = el('div', 'kesfetIs bultenKisa');
-      is.append(dugme('Her perşembe e-postanıza gelsin', '', () => ac('bulten')));
-      kap.append(is);
-    }
     const simdi = Date.now(), bugun = gunBasi(simdi), hafta = bugun + 7 * GUN;
     const canli = k.liste.filter((e) => e.bit >= simdi).sort((a, b) => a.bas - b.bas);
     const gunluk = canli.filter((e) => e.bas >= bugun && e.bas < hafta), suren = canli.filter((e) => e.bas < bugun).sort((a, b) => a.bit - b.bit), sonra = canli.filter((e) => e.bas >= hafta);
@@ -1025,29 +1026,17 @@
   // ---------- Kurulum ----------
   bolumEkle({ id: 'bu-hafta', ad: 'Bu hafta', ciz: buHafta });
   if (bultenAcik()) {
-    bolumEkle({ id: 'bulten', ad: 'Bülten', ciz: (kap) => bultenTanitim(kap.appendChild(el('section', 'bultenKutu')), 'sekme') });
+    bolumEkle({ id: 'bulten', ad: 'Bülten', ciz: (kap) => bultenTanitim(kap.appendChild(el('section', 'bultenKutu')), 'baglanti') });
     const b = $('bultenDugme');
     if (b) { b.parentElement.hidden = false; b.addEventListener('click', () => ac('bulten')); }
   }
-  // İzmirlilik: haritaya serpiştirilmiş şehir alışkanlıkları (js/izmirli.js) tek listede
-  function izmirlilik(kap) {
-    kap.append(el('p', '', 'Deniz, özgürlük, gevrek, çiğdem ve iki lakap: bir İzmirliyi İzmirli yapan şeyler. Hepsi haritada da var.'));
-    const l = kap.appendChild(el('ul', 'izmirlilik'));
-    S.izmirli.ogeler.forEach((o) => {
-      const li = l.appendChild(el('li')), gece = !S.izmirli.gorunur(o);
-      li.append(el('h3', '', o.ad), el('p', 'izmirliSoz', o.soz[0]), el('p', '', o.bilgi));
-      if (o.ek) li.append(el('p', 'izmirliEk', o.ek));
-      if (gece) li.append(el('p', 'izmirliEk', 'Haritada yalnız gece görünür.')); else li.append(dugme('Haritada göster', 'genis', () => { kapa(); S.izmirli.goster(o); }));
-    });
-  }
-  if (S.izmirli) bolumEkle({ id: 'izmirlilik', ad: 'İzmirlilik', ciz: izmirlilik }, 'bu-hafta');
   bolumEkle({ id: 'takvim', ad: 'Takvim', ciz: takvim });
   bolumEkle({ id: 'kartpostal', ad: 'Kartpostal', ciz: kartpostal });
   IZ.kesfet = { ac, kapa, bolumEkle, el, dugme, duyur, olay, oku, yaz, haritadaGoster, yerKaresi, martiCiz, gemiCiz, siluetCiz, kuleCiz, yaziKutusu, kopyala, indir, resimPaylas, dosyaPaylasilir, tuvalBlob, BASLIK_YAZI, GOVDE_YAZI, SITE };
-  // izmir.cloud/#test gibi bağlantılar bölümü doğrudan açar
+  // izmir.cloud/#takvim gibi bağlantılar bölümü doğrudan açar
   function adrestenAc() {
     const id = location.hash.slice(1);
-    if (bolumler.some((b) => b.id === id)) ac(id);
+    if ([...bolumler, ...gizliBolum].some((b) => b.id === id)) ac(id);
   }
   window.addEventListener('hashchange', adrestenAc);
   (function bekle() { if (document.body.classList.contains('hazir')) adrestenAc(); else setTimeout(bekle, 150); })();

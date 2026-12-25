@@ -1791,6 +1791,7 @@
     'Yalı Camii': 'Yalı Mosque',
     'Atlı tramvay': 'Horse tram',
     'Zaman yolculuğu': 'Time travel',
+    'Zamanda yolculuk': 'Time travel',
     'Geçmiş ile bugün arasındaki çizgi': 'Divider between past and present',
     'Önceki durak': 'Previous stop',
     'Kaynaklar': 'Sources',
@@ -1957,25 +1958,6 @@
     'km güneybatıda': 'km to the south-west',
     '¤ saniye': '¤ seconds'
   };
-  // Yalnız "Ne kadar İzmirlisin?" sorularında geçerli karşılıklar
-  const TEST = {
-    'Atla': 'Horses',
-    'Adnan Menderes Havalimanı': 'Adnan Menderes Airport',
-    'Kiraz': 'Cherries',
-    'Yeşilova Höyüğü': 'Yeşilova Mound',
-    'Smyrna Agorası': 'Agora of Smyrna',
-    'Kızlarağası Hanı': 'Kızlarağası Han',
-    'Alsancak Garı': 'Alsancak Station',
-    'Birinci Kordon': 'Birinci Kordon (the seafront)',
-    'Tarihi Asansör': 'Historic Elevator',
-    'Saat Kulesi': 'Clock Tower',
-    'Buca Gölet': 'Buca Pond',
-    'Homeros Vadisi': 'Homer Valley',
-    'Basmane Garı': 'Basmane Station',
-    'İnciraltı Deniz Müzesi': 'İnciraltı Naval Museum',
-    'Körfez': 'The bay',
-    'Ege Üniversitesi': 'Ege University'
-  };
   // Kartpostalda iki satıra bölünen selam
   const TUVAL = { "İzmir'den": 'From İzmir', selam: 'greetings', sevgiler: 'with love', 'Körfezden': 'Hello from', merhaba: 'the bay' };
 
@@ -2003,7 +1985,7 @@
         const m = a.parca.every((p) => t.includes(p)) && t.match(a.re);
         if (!m) continue;
         // Değişken parçaların hepsi çözülüyorsa kalıp kesindir; yoksa en uzun kalıp kullanılır
-        if (m.slice(1).every((p) => !TURKCE.test(p) || cevir(p, null, derin + 1) !== p)) { k = a; break; }
+        if (m.slice(1).every((p) => !TURKCE.test(p) || cevir(p, derin + 1) !== p)) { k = a; break; }
         yedek = yedek || a;
       }
       k = k || yedek;
@@ -2011,14 +1993,12 @@
     }
     const m = k && t.match(k.re);
     if (!m) return null;
-    const p = m.slice(1).map((x) => cevir(x, null, derin + 1));
+    const p = m.slice(1).map((x) => cevir(x, derin + 1));
     let i = 0;
     const s = k.en.replace(/\$(\d)|¤/g, (_, n) => (n ? p[n - 1] : p[i++]));
     return s.replace(/(^|[^\d.,:/])1 (place|point|stop|passenger|unit|trip|route|guess)(?:es|s)\b/g, (_, on, ad) => on + '1 ' + ad); // tekil
   }
-  function bul(t, test, derin) {
-    if (test && t in TEST) return TEST[t];
-    if (test && tam.has(t)) return tam.get(t);
+  function bul(t, derin) {
     const s = adlar.get(t) || tam.get(t);
     if (s !== undefined) return s;
     if (derin > 4) return null;
@@ -2030,17 +2010,17 @@
       const biliniyor = (x) => tam.has(x) || adlar.has(x);
       if (p.length < 2 || (ayrac === ', ' && !p.every(biliniyor)) || (ayrac === ': ' && !biliniyor(p[0]))) continue;
       if (ayrac === ' · ') return p.map((x, i) => { // ek parçalar kaynakta " · " ile başlayan metinler olabilir
-        const s = i ? bul('· ' + x, test, derin + 1) : null;
-        return s ? s.replace(/^· /, '') : cevir(x, test, derin + 1);
+        const s = i ? bul('· ' + x, derin + 1) : null;
+        return s ? s.replace(/^· /, '') : cevir(x, derin + 1);
       }).join(ayrac);
-      return p.map((x) => cevir(x, test, derin + 1)).join(ayrac);
+      return p.map((x) => cevir(x, derin + 1)).join(ayrac);
     }
     const son = t.match(/^(.+?)([.…!?:,]+)$/);
-    return son && (adlar.has(son[1]) || tam.has(son[1])) ? cevir(son[1], test, derin + 1) + son[2] : null;
+    return son && (adlar.has(son[1]) || tam.has(son[1])) ? cevir(son[1], derin + 1) + son[2] : null;
   }
-  function cevir(ham, test, derin) {
+  function cevir(ham, derin) {
     if (!/[a-zçğıöşü]/i.test(ham)) return sayi(ham);
-    const m = ham.match(/^(\s*)([^]*?)(\s*)$/), t = m[2].replace(/\s+/g, ' '), s = bul(t, test, derin || 0);
+    const m = ham.match(/^(\s*)([^]*?)(\s*)$/), t = m[2].replace(/\s+/g, ' '), s = bul(t, derin || 0);
     return s === null ? (t.length < 40 ? sayi(ham) : ham) : m[1] + s.replace(/(\d) ₺/g, '$1\u00a0₺') + m[3]; // tutar ile ₺ satırda ayrılmaz
   }
   // Paylaşılan çok satırlı metin; satırın sonundaki adres olduğu gibi kalır
@@ -2052,18 +2032,17 @@
   // ---------- Sayfa ----------
   const NITELIK = ['title', 'aria-label', 'placeholder', 'alt'], ATLA = /^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA)$/;
   const yazilan = new WeakMap(); // kendi yazdığımız yeniden çevrilmez
-  const testte = (o) => !!(o && o.closest && o.closest('.testSiklar, .testSoru, .testTur'));
   function metinCevir(d) {
     const o = d.parentNode;
     if (!d.data || yazilan.get(d) === d.data || (o && o.closest && o.closest('.ceviriYok')) || (o && (ATLA.test(o.nodeName) || /^etiket/.test(o.parentNode && o.parentNode.className)))) return; // harita etiketinin yazısını js/sahne.js seçer
-    const s = cevir(d.data, testte(o));
+    const s = cevir(d.data);
     if (s !== d.data) d.data = s;
     yazilan.set(d, s);
   }
   function nitelikCevir(o, ad) {
     const v = o.getAttribute(ad);
     if (!v) return;
-    const s = cevir(v, testte(o));
+    const s = cevir(v);
     if (s !== v) o.setAttribute(ad, s);
   }
   function agacCevir(kok) {
@@ -2092,7 +2071,7 @@
   }
   const Bicim = Intl.DateTimeFormat;
   Intl.DateTimeFormat = class extends Bicim { constructor(y, secenek) { super(yerel(y), secenek); } };
-  // Tuval (kartpostal, test sonucu), onay penceresi, paylaşım ve pano
+  // Tuval (kartpostal), onay penceresi, paylaşım ve pano
   const T = CanvasRenderingContext2D.prototype, tuval = (s) => TUVAL[s] || cevir(String(s));
   for (const ad of ['fillText', 'measureText']) {
     const asil = T[ad];

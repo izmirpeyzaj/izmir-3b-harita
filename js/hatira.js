@@ -161,7 +161,7 @@
     if (hemenYaz) { hemenYaz = false; setTimeout(() => { if (ac.isConnected) ac.click(); }, 0); }
   }
   let hemenYaz = false;
-  K.bolumEkle({ id: 'hatiralar', ad: 'Hatıra defteri', ciz }, 'bu-hafta');
+  K.bolumEkle({ id: 'hatiralar', ad: 'Hatıra defteri', ciz });
   // Sekmeye elle dokunulunca bütün defter açılır
   document.getElementById('sekme-hatiralar').addEventListener('click', () => { if (seciliYer) { seciliYer = ''; K.ac('hatiralar'); } });
 

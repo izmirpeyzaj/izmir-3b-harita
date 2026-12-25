@@ -812,7 +812,7 @@
       b.appendChild(IZ.ikon('ileri'));
     });
   }
-  if (IZ.kesfet) IZ.kesfet.bolumEkle({ id: 'bugun', ad: 'Bugün', ciz: bugunCiz }, 'izmirlilik');
+  if (IZ.kesfet) IZ.kesfet.bolumEkle({ id: 'bugun', ad: 'Bugün', ciz: bugunCiz });
   // Paylaşılan bağlantı: izmir.cloud/#bilmece
   if (location.hash === '#bilmece') {
     if (govde.classList.contains('hazir')) bilmeceAc();

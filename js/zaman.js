@@ -725,7 +725,7 @@
 
   // ---------- Girişler: Keşfet bölümü, yer kartları, #zaman ----------
   IZ.kesfet.bolumEkle({
-    id: 'zaman-yolculugu', ad: 'Zaman yolculuğu',
+    id: 'zaman-yolculugu', ad: 'Zamanda yolculuk',
     ciz(g) {
       g.append(el('p', 'kesfetGiris', 'Konak Meydanı ile Kordon\'un 1900\'lerin başındaki hâlini bugünüyle yan yana görün. Çizgiyi kaydırın, iki dönem arasında gidip gelin.'));
       const l = el('ul', 'zDuraklar');

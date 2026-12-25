@@ -948,9 +948,6 @@ body:has(:is(#oyun, #defter, #hakkinda):not([hidden])) .yDavet { display: none; 
   #kartHikaye button { grid-area: 1 / 2; }
   #kartHikaye p { grid-column: 1 / -1; margin: 0; }
   #oyun.soru .oyunAlt { position: sticky; bottom: 0; margin: 8px -16px 0; padding: 8px 16px; background: var(--panel); border-top: 1px solid var(--kenar); }
-  /* Keşfet sekmeleri sığmazsa yana kayar */
-  #kesfet .sekmeler { overflow-x: auto; scrollbar-width: none; }
-  #kesfet .sekmeler button { flex: 1 0 auto; min-width: 48px; padding: 0 10px; white-space: nowrap; }
 }
 
 /* Dik telefon */

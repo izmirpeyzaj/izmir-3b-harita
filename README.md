@@ -16,7 +16,7 @@ Kurulum ve derleme gerektirmez; `index.html` dosyasını açmak yeterlidir.
 - Ses: fonda İzmir Marşı'nın ezgisi, kameranın bulunduğu yere ve saate göre deniz, martı, kuş ve şehir sesleri, menü tınıları. Üst çubuktaki hoparlörden ayrı ayrı kısılır; ses ilk dokunuştan sonra başlar.
 - Sesli rehber: her yerin kartı "Dinle" ile dinlenir (yapay ses). On sekiz yerin ayrıca kısa hikâyesi vardır; "Tur" bu yerleri anlatarak gezer. İlçe, ilgi alanı ya da arama süzgeci açıksa tur yalnızca listede kalan yerleri sırayla gezer.
 - Taksi: devirli ve vitesli motor, yaylanan gövde, taksimetre, üç kamera, vardiya ilerledikçe akşam ve gece, birkaç yolculuk süren dört hikâyeli yolcu. Seçilen merkez ilçeden başlar; uzun yolculuklarda süre binişte verilir.
-- "İzmir'in Yüreği": sekiz sahnelik sinematik yolculuk. Günlük bilmece, "Ne kadar İzmirlisin?" testi, haftanın etkinlikleri.
+- "İzmir'in Yüreği": sekiz sahnelik sinematik yolculuk. Günlük bilmece, haftanın etkinlikleri.
 - Gevrekçi, kumrucu, boyozcu, Homeros, körfezin ışıklı kızı gibi haritaya saklanmış İzmirli öğeler; bayraklar, Atatürk Anıtı ve Atatürk Maskı.
 - Keşif defteri: gezilen yerler ve rozetler tarayıcıda saklanır.
 
@@ -46,7 +46,7 @@ Kurulum ve derleme gerektirmez; `index.html` dosyasını açmak yeterlidir.
 | `js/oteller.js` | Otellerin bilgileri, konumları ve modelleri |
 | `js/yeniyerler.js` | Endüstri mirası, İlk Kurşun Anıtı, Çeşme-Urla-Seferihisar yerleri ve hazır rotalar (`IZ.ROTALAR`) |
 | `js/gurur.js`, `js/izmirli.js`, `js/yurek.js` | Bayraklar, Atatürk Maskı ve özel günler; İzmirli öğeler; sinematik yolculuk |
-| `js/etkinlik.js`, `js/gunluk.js`, `js/test.js` | Keşfet paneli ve bülten formu; günlük bilmece; İzmirlilik testi |
+| `js/etkinlik.js`, `js/gunluk.js` | Keşfet paneli ve bülten formu; günlük bilmece |
 | `js/anit-ag.js`, `js/ataturk-bust.js` | Önceden hesaplanmış ağlar: Atatürk Anıtı ve büst |
 
 `araclar/onizleme.html?id=saat-kulesi,tur:cami` modelleri tek başına gösterir (sunucu açıkken).
