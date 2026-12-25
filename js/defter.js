@@ -108,7 +108,8 @@
     bildirimZaman = setTimeout(() => { bildirim.hidden = true; }, 4200);
   }
   function dugmeYaz() {
-    dugme.querySelector('span').textContent = sayi() + '/' + TOPLAM;
+    dugme.style.setProperty('--dolan', (sayi() ? Math.max(4, sayi() / TOPLAM * 100) : 0) + '%'); // tek yer bile çizgide görünür
+    dugme.title = 'Keşif defteri: ' + sayi() + '/' + TOPLAM + ' yer';
     dugme.setAttribute('aria-label', 'Keşif defteri: ' + sayi() + '/' + TOPLAM + ' yer');
   }
 

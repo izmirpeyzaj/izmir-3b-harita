@@ -898,14 +898,15 @@
   const oncekiKartEkle = IZ.gurur.kartEkle;
   IZ.gurur.kartEkle = (v, kutu) => { oncekiKartEkle(v, kutu); kartEkleListe(v, kutu); };
   function kartEkleListe(v, kutu) {
+    kutu = document.getElementById('kartEylem') || kutu; // başlığın hemen altı
     if (kutu.querySelector('.listeDugme')) return;
     const b = dugme('Listeme ekle', () => {
       if (!LISTEM.includes(v.id) && LISTEM.length >= EN_COK_LISTE) { canli.textContent = ''; IZ.kesfet.duyur(b, 'Liste dolu (30 yer)'); return; }
       listeYaz(LISTEM.includes(v.id) ? LISTEM.filter((x) => x !== v.id) : LISTEM.concat(v.id));
     }, 'kartIs listeDugme', 'arti');
     b.dataset.yer = v.id;
-    const is = [b, paylasDugmesi('Paylaş', v.ad, v.ad + ', ' + v.ilce, () => '#' + v.id, 'kartIs'), dugme('Listemi aç', () => listeAc(), 'kartIs listeAc', 'liste')], ilk = kutu.querySelector('a');
-    if (ilk) ilk.before(...is); else kutu.append(...is);
+    const is = [b, paylasDugmesi('Paylaş', v.ad, v.ad + ', ' + v.ilce, () => '#' + v.id, 'kartIs'), dugme('Listemi aç', () => listeAc(), 'kartIs listeAc', 'liste')];
+    kutu.append(...is);
     listeDugmesiYaz(b);
   }
   // Yer bağlantısıyla açılan kart bu dosyadan önce çizilir: düğmeler ona da eklenir

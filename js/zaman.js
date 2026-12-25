@@ -748,6 +748,7 @@
     }
   });
   function kartDugmesi(v, kutu) {
+    kutu = document.getElementById('kartEylem') || kutu;
     if (!(v.id in YERLER) || kutu.querySelector('.zamanDugme')) return;
     kutu.prepend(dugme('gururDugme zamanDugme', '', 'don', v.id === 'saat-kulesi' ? '1905\'te Konak' : v.id === 'konak-pier' ? '1905\'te Gümrük' : '1905\'te Kordon', () => baslat(YERLER[v.id], v.id)));
   }

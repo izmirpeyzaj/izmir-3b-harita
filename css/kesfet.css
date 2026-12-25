@@ -495,8 +495,8 @@ body.seyret > :not(#seyret, #sahne) { display: none !important; }
 .gListeYer b, .gListeYer small { display: block; } .gListeYer b { font-size: 14.5px; } .gListeYer small { color: var(--soluk); font-size: 12.5px; } .gListeYer:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .gListeIs { flex: none; display: grid; place-items: center; width: 40px; height: 44px; border-radius: 4px; } .gListeIs:hover:not(:disabled) { background: var(--panel2); } .gListeIs:disabled { opacity: 0.3; } .gListeIs .ikon { width: 17px; height: 17px; } .gListeIs span { display: none; }
 .gListeIs.asagi .ikon { transform: rotate(180deg); }
-#kartBaglantilar .kartIs { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 8px; font-size: 13.5px; font-weight: 600; border: 1px solid var(--kenar); border-radius: 4px; } #kartBaglantilar .kartIs:hover { background: var(--panel2); } #kartBaglantilar .kartIs .ikon { width: 17px; height: 17px; } #kartBaglantilar .kartIs[hidden] { display: none; }
-#kartBaglantilar .listeDugme[aria-pressed="true"] { color: var(--doluYazi); background: var(--dolu); border-color: var(--dolu); } #kartBaglantilar .listeAc { grid-column: 1 / -1; }
+#kartEylem .kartIs { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 8px; font-size: 13.5px; font-weight: 600; border: 1px solid var(--kenar); border-radius: 4px; } #kartEylem .kartIs:hover { background: var(--panel2); } #kartEylem .kartIs .ikon { width: 17px; height: 17px; } #kartEylem .kartIs[hidden] { display: none; }
+#kartEylem .listeDugme[aria-pressed="true"] { color: var(--doluYazi); background: var(--dolu); border-color: var(--dolu); } #kartEylem .listeAc { grid-column: 1 / -1; }
 #cikti { display: none; }
 @media print {
   @page { margin: 15mm; }
@@ -517,3 +517,21 @@ body.seyret > :not(#seyret, #sahne) { display: none !important; }
 
 /* Çok dar ekran (telefonda ekran yazısı büyütülmüşse) */
 @media (max-width: 340px) { #solBaslik h1 { font-size: 25px; } #solBaslik h1 span { display: none; } #solBaslik > #bultenZil { display: none; } #solBaslik > #profilDugme { right: 84px; } }
+
+/* Kartın başındaki ana eylemler */
+#kartEylem { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; } #kartEylem:empty { display: none; }
+#kartEylem .zamanDugme { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; color: #fff; background: #a8412a; border-radius: 4px; font: 700 16px/1.2 var(--baslik); } #kartEylem .zamanDugme:hover { background: #8f3521; } #kartEylem .zamanDugme .ikon { width: 18px; height: 18px; }
+/* Defter düğmesi: ilerleme çizgisi */
+#defterDugme { position: relative; } .defterCizgi { position: absolute; left: 12px; right: 12px; bottom: 4px; height: 3px; border-radius: 2px; background: linear-gradient(var(--kiremit), var(--kiremit)) 0 / var(--dolan, 0%) 100% no-repeat, var(--kenar); }
+/* Dik telefonda ışık seçimi: kapalıyken ok, açıkken adlar ve küçük önizlemeler */
+@media (max-width: 720px) and (min-height: 481px) {
+  body:not(.oyun) #modlar:not(.acik) > button[data-mod].secili { position: relative; height: 54px; padding-bottom: 9px; }
+  body:not(.oyun) #modlar:not(.acik) > button[data-mod].secili::after { content: ""; position: absolute; bottom: 6px; left: 50%; width: 6px; height: 6px; margin-left: -4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg) scale(0.9); }
+  body:not(.oyun) #modlar.acik > button:not([data-mod]) { display: none !important; }
+  #modlar.acik > button[data-mod] { flex-direction: row; justify-content: flex-start; gap: 10px; width: 156px; height: 46px; padding: 0 8px; font-weight: 600; }
+  #modlar.acik > button[data-mod] > span { display: inline !important; }
+  #modlar.acik > button[data-mod] > .ikon { display: none; }
+  #modlar.acik > button[data-mod]::before { content: ""; flex: none; width: 44px; height: 30px; border-radius: 3px; background: var(--onizle) center 62% / cover; box-shadow: 0 0 0 1px rgba(20, 38, 63, 0.25); }
+  #modlar > [data-mod="simdi"] { --onizle: linear-gradient(135deg, #8fb8d8 0 34%, #e79a5c 34% 67%, #1c2c4a 67%); }
+  #modlar > [data-mod="gunduz"] { --onizle: url(../gorsel/isik-gunduz.webp); } #modlar > [data-mod="gunbatimi"] { --onizle: url(../gorsel/isik-gunbatimi.webp); } #modlar > [data-mod="gece"] { --onizle: url(../gorsel/isik-gece.webp); }
+}

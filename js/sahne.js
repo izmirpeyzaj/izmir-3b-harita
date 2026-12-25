@@ -520,7 +520,7 @@
     b.addEventListener('click', () => {
       // Dik telefonda yalnız seçili ışık görünür; ona dokununca ötekiler açılır
       const cubuk = document.getElementById('modlar');
-      if (dikTelefon.matches && !cubuk.classList.contains('acik')) { cubuk.classList.add('acik'); return; }
+      if (dikTelefon.matches && !cubuk.classList.contains('acik')) { cubuk.classList.add('acik'); etiketKirli = true; return; }
       cubuk.classList.remove('acik');
       modKur(b.dataset.mod);
       modDugmeleri.forEach((x) => {
@@ -669,6 +669,7 @@
     return enIyi;
   }
   // gidis (isteğe bağlı, js/gunluk.js): { sure, yay } uçuşun saniyesi ve havadaki kavis yüksekliği
+  let ipucuGizle = () => {}; // kart açılınca kullanım ipucu kalkar
   function sec(id, gidis) {
     const y = yerBul(id);
     if (!y) return;
@@ -699,8 +700,11 @@
     if (darEkran.matches) solAyarla(false);
 
     // Yüksek yapılar kadraja sığsın diye hedef yukarı kayar, uzaklık boyla artar
-    const boy = y.veri.boy - 1.2, hedefNokta = y.grup.position.clone().setY((y.veri.kot || 0) + Math.max(3, boy * 0.4));
-    const uzaklik = y.veri.uzaklik ? y.veri.uzaklik * (camera.aspect < 1 ? 1.6 : 1) : Math.max(camera.aspect < 1 ? 58 : 46, boy * 2.3 + 14);
+    const boy = y.veri.boy - 1.2, hedefNokta = y.grup.position.clone().setY((y.veri.kot || 0) + Math.max(3, boy * (darEkran.matches ? 0.5 : 0.4)));
+    let uzaklik = y.veri.uzaklik ? y.veri.uzaklik * (camera.aspect < 1 ? 1.6 : 1) : Math.max(camera.aspect < 1 ? 58 : 46, boy * 2.3 + 14);
+    // Dar ekranda yapının tamamı üst menü ile kart arasına sığar
+    if (darEkran.matches && !y.veri.bakis) { bos = null; const b = bosAlan(); uzaklik = Math.max(uzaklik, (boy + 1.2) * 1.3 * window.innerHeight / (b.alt - b.ust) / (2 * Math.tan(camera.fov * Math.PI / 360))); }
+    ipucuGizle();
     const yon = acikYon(y, hedefNokta, y.veri.dis ? new THREE.Vector3(Math.sin((y.veri.donus || 0) + 0.35), 0.62, Math.cos((y.veri.donus || 0) + 0.35)).normalize() : camera.position.clone().sub(controls.target).normalize(), uzaklik);
     ucus = { t: 0, n0: controls.target.clone(), n1: hedefNokta, k0: camera.position.clone(), k1: hedefNokta.clone().addScaledVector(yon, uzaklik), sure: gidis && gidis.sure, yay: gidis && gidis.yay };
   }
@@ -754,6 +758,7 @@
     }
     const bag = document.getElementById('kartBaglantilar');
     bag.innerHTML = '';
+    document.getElementById('kartEylem').innerHTML = '';
     function baglanti(yazi, adres, sinif) {
       const a = document.createElement('a');
       a.href = adres;
@@ -1095,15 +1100,22 @@
   const sira = (y) => y.uzaklik * (y.acik ? 0.94 : 1) * (ONCELIK[y.veri.id] || 1);
   function etiketleriYerlestir() {
     const paneller = PANELLER.concat([...document.querySelectorAll('#topluluk .tKart')]).map((p) => p.getBoundingClientRect()).filter((r) => r.width).map((r) => kutuYap(r.left - 4, r.top - 4, r.right + 4, r.bottom + 4));
-    const yerlesen = [];
+    const yerlesen = [], en = window.innerWidth;
+    // Genel bakışta ekrana sığacak kadar, ilçe başına birkaç ad; yaklaşınca ya da süzgeç açıkken hepsi
+    const genel = !seciliIlgi && !seciliIlce && camera.position.distanceTo(controls.target) > 70, enCok = genel ? Math.max(5, Math.min(14, Math.round(en * window.innerHeight / 85000))) : 999, ilceSayi = new Map();
     // Kameraya yakın olan kalır; açık etiketlere küçük bir öncelik verilir ki sınırda yanıp sönmesinler
     yerler.filter((y) => y.ekranda).sort((a, b) => sira(a) - sira(b)).forEach((y) => {
       const k = kutuYap(y.ex - y.gen / 2, y.ey - (y.veri.kucuk ? 20 : 38), y.ex + y.gen / 2, y.ey);
-      y.sigar = !yerlesen.some(cakisir(k)) && (y === secili || !paneller.some(cakisir(k)));
+      const pay = y.acik ? 1 : 8, tasan = k.x0 < pay || k.x1 > en - pay; // açık etiketin payı küçüktür: kenarda yanıp sönmesin
+      y.sigar = (y === secili || !tasan) && !yerlesen.some(cakisir(k)) && (y === secili || !paneller.some(cakisir(k)));
       // Atatürk Maskı seçiliyken arkadaki etiketler yüzün üstüne gelmesin
       if (secili && secili.veri.bakis && y !== secili && y.uzaklik > secili.uzaklik && Math.abs(y.ex - secili.ex) < 280 && y.ey > secili.ey - 20) y.sigar = false;
       // Seçili yapının önü boş kalsın: küçük yerlerin adları üstüne gelmesin
       if (secili && y !== secili && y.veri.kucuk && Math.abs(y.ex - secili.ex) < 110 && y.ey > secili.ey && y.ey < secili.ey + 200) y.sigar = false;
+      if (y.sigar && y !== secili && genel) {
+        const n = ilceSayi.get(y.veri.ilce) || 0;
+        if (yerlesen.length >= enCok || n >= (en < 720 ? 3 : 5)) y.sigar = false; else ilceSayi.set(y.veri.ilce, n + 1);
+      }
       if (y.sigar) yerlesen.push(k);
     });
     yerler.forEach((y) => {
@@ -1132,10 +1144,19 @@
     y.grup.traverse((o) => { o.layers.mask = cizgide ? 1 : 0; });
   }
   // Dar ekranda kart açıkken görüntü yukarı, yatay telefonda sola kaydırılır: seçilen yapı kartın bıraktığı boşluğun ortasında kalır
-  let kadraj = 0, kadrajX = 0;
+  // Üst menü ile kart arasında kalan boşluk ölçülür; paneller değişince yenilenir
+  let kadraj = 0, kadrajX = 0, bos = null;
+  function bosAlan() {
+    if (bos) return bos;
+    const h = window.innerHeight, u = sol.getBoundingClientRect().bottom + 6, a = yatayTelefon.matches ? h : h - kart.offsetHeight;
+    return (bos = a - u < 130 ? { ust: Math.max(0, a - 130), alt: a } : { ust: u, alt: a });
+  }
+  const bosYenile = () => { bos = null; };
+  window.addEventListener('resize', bosYenile);
+  if (window.ResizeObserver) { const g = new ResizeObserver(bosYenile); g.observe(kart); g.observe(sol); }
   function kadrajGuncelle(dt, w, h) {
     const acik = darEkran.matches && !kart.hidden && !IZ.sahne.oyunAktif;
-    const istenen = acik && !yatayTelefon.matches ? h * 0.17 : 0, istenenX = acik && yatayTelefon.matches ? kart.offsetWidth / 2 : 0;
+    const b = acik && bosAlan(), istenen = acik ? h / 2 - (b.ust + b.alt) / 2 : 0, istenenX = acik && yatayTelefon.matches ? kart.offsetWidth / 2 : 0;
     if (kadraj === istenen && kadrajX === istenenX) return;
     const yaklas = (a, b) => (Math.abs(b - a) < 0.5 ? b : a + (b - a) * (1 - Math.exp(-dt * 6)));
     kadraj = yaklas(kadraj, istenen);
@@ -1231,6 +1252,7 @@
         if (y.veri.kucuk && y !== secili && y !== uzerinde && !seciliIlgi && kameraUzak > 78) y.ekranda = false;
         y.ex = ((v.x + 1) / 2) * w;
         y.ey = ((1 - v.y) / 2) * h;
+        if (y === secili && y.ekranda && y.gen < w - 16) y.ex = Math.min(w - y.gen / 2 - 8, Math.max(y.gen / 2 + 8, y.ex)); // seçilenin adı hep bütün görünür
         y.uzaklik = y === secili ? -1 : kameraUzak + (y.veri.kucuk ? 25 : 0);
       }
       if (y.grup.userData.guncelle && y.grup.visible && y.kadrajda) y.grup.userData.guncelle(t);
@@ -1340,6 +1362,7 @@
     requestAnimationFrame(() => { ipucu = b.textContent; });
     const gizle = () => { if (b.textContent === ipucu) b.hidden = true; };
     setTimeout(gizle, 12000);
+    ipucuGizle = gizle;
     modDugmeleri.forEach((x) => x.addEventListener('click', gizle));
     tuval.addEventListener('pointerdown', gizle, { once: true });
   })();
