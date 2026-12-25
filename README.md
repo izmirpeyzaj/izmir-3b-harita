@@ -1,6 +1,6 @@
 # İzmir 3B Şehir Haritası
 
-İzmir'in otuz ilçesinden 254 yeri; simge yapıları, müzeleri, otelleri, lezzet duraklarını, alışveriş ve eğlence yerlerini gösteren, tarayıcıda çalışan ayrıntılı 3B harita.
+İzmir'in otuz ilçesinden 274 yeri; simge yapıları, müzeleri, otelleri, lezzet duraklarını, alışveriş ve eğlence yerlerini gösteren, tarayıcıda çalışan ayrıntılı 3B harita.
 Kurulum ve derleme gerektirmez; `index.html` dosyasını açmak yeterlidir.
 
 ## Özellikler
@@ -44,6 +44,7 @@ Kurulum ve derleme gerektirmez; `index.html` dosyasını açmak yeterlidir.
 | `js/cografya.js`, `js/hatlar.js`, `js/cografya-dis.js` | Üretilen veri: arazi ve konumlar; yollar, raylar, duraklar, iskeleler; dış ilçeler |
 | `js/dis.js`, `js/yapilar-ilceler.js` | Merkezin dışındaki arazi ve yerleşimler; dış ilçelerin simge yapıları |
 | `js/oteller.js` | Otellerin bilgileri, konumları ve modelleri |
+| `js/yeniyerler.js` | Endüstri mirası, İlk Kurşun Anıtı, Çeşme-Urla-Seferihisar yerleri ve hazır rotalar (`IZ.ROTALAR`) |
 | `js/gurur.js`, `js/izmirli.js`, `js/yurek.js` | Bayraklar, Atatürk Maskı ve özel günler; İzmirli öğeler; sinematik yolculuk |
 | `js/etkinlik.js`, `js/gunluk.js`, `js/test.js` | Keşfet paneli ve bülten formu; günlük bilmece; İzmirlilik testi |
 | `js/anit-ag.js`, `js/ataturk-bust.js` | Önceden hesaplanmış ağlar: Atatürk Anıtı ve büst |
@@ -68,7 +69,7 @@ Yollar, raylar, duraklar ve iskeleler (`js/hatlar.js`) ayrı üretilir ve `cogra
 python araclar/hatlar.py
 ```
 
-Dış ilçeler (`js/cografya-dis.js`, `js/ilceler.js`): `python araclar/cografya_dis.py`. Atatürk Anıtı'nın modeli değişirse `node araclar/anit_pisir.js <puppeteer-core yolu>`. Oteller (`js/oteller.js`): `node araclar/oteller_yerlestir.js` yalnız otelleri boş yerlere oturtur, başka hiçbir şeyi kıpırdatmaz. Yer eklenince `node araclar/noscript_derle.js`. Açılış ve paylaşım görselleri: `araclar/acilis_gorseli.js`, `araclar/paylasim_gorseli.js`. Haftalık bülten: `araclar/BULTEN.md`. Ses kayıtları: `python araclar/ses_derle.py <mp3 klasörü> <ffmpeg>`; sesli anlatım: `python araclar/rehber_sesi.py <hikâyeler.json>` (ElevenLabs anahtarı ister).
+Dış ilçeler (`js/cografya-dis.js`, `js/ilceler.js`): `python araclar/cografya_dis.py`. Atatürk Anıtı'nın modeli değişirse `node araclar/anit_pisir.js <puppeteer-core yolu>`. `js/yeniyerler.js`'e yer eklenince `node araclar/oteller_yerlestir.js yeni` (dış ilçelerde kıyı ve ayak izi ölçümü `araclar/ayak-izi-dis.json`'dan okunur). Oteller (`js/oteller.js`): `node araclar/oteller_yerlestir.js` yalnız otelleri boş yerlere oturtur, başka hiçbir şeyi kıpırdatmaz. Yer eklenince `node araclar/noscript_derle.js`. Açılış ve paylaşım görselleri: `araclar/acilis_gorseli.js`, `araclar/paylasim_gorseli.js`. Haftalık bülten: `araclar/BULTEN.md`. Ses kayıtları: `python araclar/ses_derle.py <mp3 klasörü> <ffmpeg>`; sesli anlatım: `python araclar/rehber_sesi.py <hikâyeler.json>` (ElevenLabs anahtarı ister).
 
 Betik, simge yapıların koordinatlarını `araclar/koordinat.json`, katalogdaki yerleri `araclar/mekanlar.json`, yolları `araclar/osm_yollar.json` dosyasından okur.
 

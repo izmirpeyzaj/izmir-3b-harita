@@ -490,6 +490,24 @@
         const kurek = IZ.silindir(0.012, 0.012, 1.1, 5, '#b08d62', DUZ); kurek.rotation.x = -0.3; g.add(koy(kurek, 0.62, 0, 0.85));
         kisi(g, 0.42, 0.95, '#f2ede0', Math.PI); kisi(g, -0.4, 1.45, RENKLER[2], Math.PI); kisi(g, 0.05, 1.5, RENKLER[7], Math.PI - 0.3);
       },
+      bomba(g) {
+        // Altta tatlı tezgâhı; üstünde ikiye bölünmüş koca bir bomba: çıtır kabuk, içinden akan çikolata
+        const HAMUR = '#c98d4e', CIKO = '#6b3a20', parlak = { doku: 'duz', puruz: 0.18 };
+        g.add(koy(IZ.pahli(1.7, 0.42, 0.8, 0.04, '#8a4a3a', { doku: 'ahsap' }), 0, 0, 0), koy(IZ.kutu(1.78, 0.05, 0.88, '#f1ead9', DUZ), 0, 0.42, 0));
+        const yari = (x, don, egim) => {
+          const n = new THREE.Group(), kabuk = new THREE.Mesh(new THREE.SphereGeometry(0.46, 24, 12, 0, Math.PI), IZ.mat(HAMUR, { doku: 'siva' })), kesit = IZ.silindir(0.46, 0.46, 0.012, 24, '#e3b679', DUZ), ic = IZ.silindir(0.34, 0.34, 0.03, 22, CIKO, parlak);
+          kesit.rotation.x = ic.rotation.x = -Math.PI / 2; kabuk.castShadow = true;
+          n.add(kabuk, kesit, ic); // kabuk +z yarısı, kesit yüzü -z
+          n.scale.set(1, 0.8, 1); n.rotation.set(egim, don, 0); g.add(koy(n, x, 0.82, 0));
+        };
+        yari(0.34, Math.PI + 0.12, -0.12);
+        const tam = IZ.kure(0.4, HAMUR, { doku: 'siva' }); tam.scale.y = 0.8; g.add(koy(tam, -0.5, 0.78, -0.08));
+        for (let i = 0; i < 5; i++) { const a = -0.9 + i * 0.5; g.add(IZ.boru([[-0.5 + Math.sin(a) * 0.13, 1.085, -0.08 + Math.cos(a) * 0.13], [-0.5 + Math.sin(a + 0.12) * 0.29, 1.0, -0.08 + Math.cos(a + 0.12) * 0.29], [-0.5 + Math.sin(a - 0.05) * 0.385, 0.87, -0.08 + Math.cos(a - 0.05) * 0.385]], 0.008, '#8a5a30', DUZ)); }
+        for (const [x, z, r] of [[0.34, 0.2, 0.26], [0.12, 0.29, 0.13], [0.55, 0.3, 0.12]]) { const l = IZ.silindir(r, r * 1.12, 0.035, 18, CIKO, parlak); g.add(koy(l, x, 0.465, z)); }
+        for (const [x, y] of [[0.2, 0.16], [0.36, 0.05], [0.5, 0.22]]) g.add(koy(IZ.boru([[x, 0.485, 0.42], [x, 0.46, 0.455], [x, y + 0.06, 0.46], [x, y, 0.455]], 0.032, CIKO, parlak), 0, 0, 0), koy(IZ.kure(0.042, CIKO, parlak), x, y - 0.02, 0.455));
+        for (let i = 0; i < 8; i++) { const b = IZ.kure(0.075, HAMUR, { doku: 'siva' }); b.scale.y = 0.75; g.add(koy(b, (i < 4 ? -0.8 : -0.42) + (i % 2) * 0.13, 0.52, 0.2 + ((i >> 1) % 2) * 0.15)); }
+        kisi(g, 0, -0.62, '#f2ede0', 0); kisi(g, -0.62, 0.95, RENKLER[1], Math.PI - 0.2); kisi(g, 0.3, 1.05, RENKLER[5], Math.PI + 0.25);
+      },
       cigdem(g) {
         g.add(koy(IZ.kutu(0.9, 0.24, 0.5, '#3d6b4f', { doku: 'ahsap' }), 0, 0.22, 0));
         for (const x of [-0.28, 0.28]) teker(g, x, 0.27, 0.15);
@@ -529,6 +547,32 @@
         const sap = IZ.kutu(0.24, 0.014, 0.022, '#5b3a22', DUZ); sap.rotation.z = 0.3; g.add(koy(sap, 1.1, 0.16, 0.14));
         const termos = IZ.silindir(0.022, 0.026, 0.11, 7, '#2e7d6b', DUZ); g.add(koy(termos, -0.78, 0.02, 0.14));
         kedi(g, -0.48, 0.2, 0.6, '#c98a3a', true);
+      },
+      // Rıhtımda ayak sallayan ikili, suda bir yüzücü ile şamandırası
+      deniz(g) {
+        oturan(g, -0.16, 1.0, 0, '#d8c9a4', 0); oturan(g, 0.12, 1.0, 0, '#3f6c8f', 1); g.children.slice(-2).forEach((k) => { k.position.y = 0.13; });
+        g.add(koy(IZ.kutu(0.3, 0.012, 0.16, '#c5573f', DUZ), 0.44, 0.02, 0.2, 0.3), koy(IZ.kutu(0.3, 0.014, 0.05, '#ece6d6', DUZ), 0.44, 0.02, 0.2, 0.3));
+        for (const s of [0, 0.07]) g.add(koy(IZ.kutu(0.04, 0.018, 0.1, '#46566b', DUZ), -0.42 + s, 0.02, 0.18, 0.2));
+        const y = new THREE.Group();
+        y.add(koy(IZ.kure(0.075, '#c99c76', DUZ), 0, 0.05, 0), koy(IZ.kure(0.08, '#f0ead9', DUZ, true), 0, 0.06, -0.01), koy(IZ.kure(0.12, '#c99c76', DUZ, true), 0, -0.07, -0.08));
+        y.add(IZ.boru([[0.1, -0.03, 0], [0.2, 0.1, 0.12], [0.16, 0.02, 0.3]], 0.03, '#c99c76', DUZ), IZ.boru([[-0.1, -0.03, 0], [-0.2, 0, -0.14], [-0.22, -0.05, -0.26]], 0.03, '#c99c76', DUZ));
+        y.add(koy(IZ.kure(0.1, '#f08a2c', DUZ), 0.05, 0, -0.55), IZ.boru([[0, -0.04, -0.1], [0.03, -0.03, -0.45]], 0.008, '#ece6d6', DUZ));
+        g.add(koy(y, 0.2, -0.42, 1.7, 0.9));
+      },
+      // Çimde uçurtma uçuran kız, yanında yere yatmış bisiklet
+      ozgurluk(g) {
+        kisi(g, -0.1, 0.1, '#e3ddcf', 0.5);
+        const u = new THREE.Group(), renk = ['#c94f3d', '#f0ead9', '#3f6c8f', '#f0b545'], k = [[0, 0.34], [0.24, 0.06], [0, -0.34], [-0.24, 0.06]];
+        k.forEach((p, i) => { const q = k[(i + 1) % 4], s = new THREE.Shape([[0, 0.06], p, q].map((e) => new THREE.Vector2(e[0], e[1]))); u.add(new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: false }), IZ.mat(renk[i], DUZ))); });
+        u.add(IZ.boru([[0, -0.34, 0], [0.08, -0.55, 0], [-0.06, -0.78, 0.03], [0.07, -1.0, 0]], 0.009, '#ece6d6', DUZ));
+        [[0.05, -0.55], [-0.03, -0.77], [0.06, -0.98]].forEach(([x, y], i) => u.add(koy(IZ.kutu(0.13, 0.035, 0.012, renk[i], DUZ), x, y, 0)));
+        u.rotation.set(-0.35, 0, 0.3);
+        g.add(koy(u, 0.75, 2.75, 1.1), IZ.boru([[-0.02, 0.34, 0.16], [0.3, 1.35, 0.55], [0.75, 2.8, 1.1]], 0.006, '#ece6d6', DUZ));
+        const b = new THREE.Group();
+        teker(b, -0.2, 0, 0.12); teker(b, 0.2, 0, 0.12);
+        b.add(IZ.boru([[-0.2, 0.13, 0], [-0.07, 0.3, 0], [0.13, 0.31, 0], [0, 0.13, 0], [-0.07, 0.3, 0]], 0.013, '#c94f3d', DUZ), IZ.boru([[0.2, 0.13, 0], [0.12, 0.37, 0], [0.12, 0.38, 0.08]], 0.012, '#c94f3d', DUZ), koy(IZ.kutu(0.1, 0.025, 0.05, '#3b2f28', DUZ), -0.08, 0.31, 0));
+        b.rotation.x = 0.22;
+        g.add(koy(b, 0.45, 0, -0.1, 0.5));
       },
       kediler(g) {
         // Rıhtımda oltacı, kovası ve bekleyen heyet (yerel +z deniz)
@@ -653,6 +697,11 @@
         bilgi: 'Boyoz, Osmanlı döneminden beri yapılır ve Sefarad mutfağının İzmir\'e katkısı olarak anılır; coğrafi işareti vardır.'
       },
       {
+        id: 'bomba', ad: 'İzmir bombası', yer: k('celebi-bomba'), r: 1.3, boy: 1.5,
+        soz: ['Adı bomba, kendisi barışçıl. Yalnız beyaz gömlekle gelmeyin.', 'Isırmadan önce öne eğil; tecrübe konuşuyor.', 'Yarısını sana ayırdım derler, inanma.'],
+        bilgi: 'İzmir bombası, dışı ince ve çıtır, içi akışkan çikolata dolu bir kurabiyedir. Sıcakken, çikolatası akarken yenir. Ortaya çıktığı yer olarak Kıbrıs Şehitleri Caddesi\'nin ucundaki Çelebi bilinir; anlatılana göre bir aile dostunun ziyareti için doğaçlama yapılmıştır.'
+      },
+      {
         id: 'cigdem', ad: 'Çiğdem satıcısı', yer: k('karsiyaka-iskele'), r: 0.95, boy: 1.7,
         soz: ['Bir avuç dedin, külahın dibini gördün.', 'Çiçekçi değiliz ama çiğdemimiz taze.', 'Buçuk külah olur mu? Burada olur.'],
         bilgi: 'İzmir ağzında ay çekirdeğinin adı çiğdemdir. "35,5" ise Karşıyakalıların il plakası üzerinden şakasıdır.'
@@ -666,6 +715,16 @@
         id: 'cim', ad: 'Kordon çimi ahalisi', yer: k('ataturk-aniti'), r: 0.42, boy: 0.5, serit: true,
         soz: ['Beş dakika oturacaktık, güneş battı.', 'Yerimizi tut dedi, bir saattir çimi tutuyoruz.', 'İmbat gelsin diye üşümeyi göze aldık.'],
         bilgi: 'İmbat, yazın denizden karaya esen serin rüzgârdır; sahili iç kesimlerden 1-2 °C serin tutar.'
+      },
+      {
+        id: 'deniz', ad: 'Deniz', yer: k('cumhuriyet-agaci'), r: 0.45, boy: 0.7, kiyi: true,
+        soz: ['Adres tarifi burada başlar: "Denizi sağına al."', 'Bakmak bedava, ayak sallamak da.', 'Denizi görmeyen gün, eksik gündür.'],
+        bilgi: 'İzmirlilik araştırmasında "İzmir" deyince akla ilk gelenler en çok doğa ve iklimle ilgili (%54,6). Öne çıkan ilk kelime de deniz. (İZKA, saha çalışması 2022-2023)'
+      },
+      {
+        id: 'ozgurluk', ad: 'Özgürlük', yer: k('cumhuriyet-agaci'), r: 0.75, boy: 3,
+        soz: ['Kimse kimseye karışmaz, yalnız uçurtmaların ipi karışır.', 'Nasıl istersen öyle otur; çim herkesin.', 'Rüzgâr nereye, biz oraya.'],
+        bilgi: 'Aynı araştırmada boyoz, Saat Kulesi ve Kordon\'un yanında bir kelime daha öne çıkıyor: özgürlük. (İZKA, saha çalışması 2022-2023)'
       },
       {
         id: 'kediler', ad: 'Balıkçı kedileri', yer: k('pasaport'), r: 0.45, boy: 0.6, kiyi: true,
@@ -710,6 +769,7 @@
         if (araziKodu(x, y) === 0 || araziKodu(x, y) === 11) continue;
         const ry = denizYonu(x, y, 4), nx = Math.sin(ry), ny = -Math.cos(ry), uy = nx, ux = -ny;
         const suya = (px, py) => { let s = 0; while (s < 5 && araziKodu(px + nx * s, py + ny * s)) s += 0.05; return s; };
+        if (konanlar.some((q) => Math.hypot(x - q.x, y - q.y) < q.r + boy + 0.3)) continue;
         if (![-1, 0, 1].every((s) => Math.abs(suya(x + ux * s * boy, y + uy * s * boy) - ic) < 0.32)) continue;
         const engel = (px, py, r) => agaclar.some((q) => Math.hypot(px - q.x, py - q.y) < r + 0.12) || lambalar.some((l) => Math.hypot(px - l.x, py + l.z) < lambaPayi) ||
           yerKutulari.some(({ kutu: q }) => px > q.min.x - r && px < q.max.x + r && -py > q.min.z - r && -py < q.max.z + r) || (COG.iskeleler || []).some((q) => Math.hypot(px - q.x, py - q.y) < 3.5);

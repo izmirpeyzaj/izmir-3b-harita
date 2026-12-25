@@ -38,7 +38,7 @@
     ['sevinc-pastanesi', '1957\'den beri torpilimle ünlüyüm, üstelik kimseyi kayırmam.'],
     ['homeros', 'Kilometrelerce uzarım, yirmi kadar küçük göletim var. Mağaramda bir şairin yaşadığına inanılır.'],
     ['kestanepazari-camii', 'Altımda dükkânlar, üstümde büyük bir kubbe var. Kitabemi Evliya Çelebi de kaydetmiş.'],
-    ['alsancak-gari', '1858\'den beri yolcu uğurlarım. Aydın hattı benden başladı, ilk adım Punta\'ydı.'],
+    ['alsancak-gari', '1860\'tan beri yolcu uğurlarım. Aydın hattı benden başladı, ilk adım Punta\'ydı.'],
     ['guntekin', 'Taş bir bağ eviyim. İçimde ünlü bir roman yazıldığı söylenir, bugün raflarım çocuklar için dolu.'],
     ['konak-pier', 'Gümrük oldum, balık hali oldum, şimdi vitrinlerim var. Eiffel\'in çizdiği söylenir ama belgesi yok.'],
     ['funtastic-aquarium-izmir', 'Bir alışveriş merkezinin içinde iki milyon litreden çok su saklıyorum. Köpek balıkları dahil.'],

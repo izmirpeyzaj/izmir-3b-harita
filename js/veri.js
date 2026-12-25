@@ -123,7 +123,7 @@ IZ.YERLER = [
   },
   {
     id: 'alsancak-gari', ad: 'Alsancak Garı', kategori: 'tarihi', semt: 'Alsancak', yil: '1858',
-    aciklama: 'İzmir-Aydın demiryolunun başlangıç istasyonu olarak açılan tarihi gar. Osmanlı Demiryolu Şirketi (ORC) tarafından yapıldı ve 30 Ekim 1858\'de "Punta Garı" adıyla hizmete girdi; Türkiye\'nin en eski gar binalarından biri olarak anılır. 1935\'te TCDD\'nin şirketi satın almasıyla Alsancak Garı adını aldı. Geç Osmanlı üslubuna Ampir ve Barok öğeler katan taş binada vitraylı yüksek tavanlı bir salon, perondaki demir makas çatı ve yaklaşık 1890\'a tarihlenen, İzmir\'in ilk saat kulesi olduğu söylenen bir kule bulunur. Bugün İZBAN banliyö trenlerinin durağıdır; T2 Konak Tramvayı\'nın Alsancak Gar durağı hemen önündedir.',
+    aciklama: 'İzmir-Aydın demiryolunun başlangıç istasyonu olarak açılan tarihi gar. Osmanlı Demiryolu Şirketi (ORC) tarafından yapıldı ve "Punta Garı" adını taşıdı. Temeli 30 Ekim 1858\'de atıldı, ilk trenler 24 Aralık 1860\'ta kalktı; raylar 1862\'de Selçuk\'a, 1866\'da Aydın\'a vardı. Türkiye\'nin en eski garlarından biri olarak anılır. 1935\'te TCDD\'nin şirketi satın almasıyla Alsancak Garı adını aldı. Geç Osmanlı üslubuna Ampir ve Barok öğeler katan taş binada vitraylı yüksek tavanlı bir salon, perondaki demir makas çatı ve yaklaşık 1890\'a tarihlenen, İzmir\'in ilk saat kulesi olduğu söylenen bir kule bulunur. Bugün İZBAN banliyö trenlerinin durağıdır; T2 Konak Tramvayı\'nın Alsancak Gar durağı hemen önündedir.',
     web: 'https://tr.wikipedia.org/wiki/Alsancak_Gar%C4%B1', webTur: 'vikipedi',
     ilgi: ['tarih'],
     konum: [23, 71], boy: 6, alan: 7, hazir: false

@@ -150,13 +150,13 @@
     BILGI.map(([ad, tus, anlat]) => '<div><dt>' + ad + (tus ? ' <kbd>' + tus + '</kbd>' : '') + '</dt><dd>' + anlat + '</dd></div>').join('') + '</dl><button type="button">Devam et</button></div></div>';
 
   // ---------- Skor yarışı ----------
-  // Sunucu yok: skorlar bu tarayıcıda durur, arkadaşa giden bağlantı yalnız tutarı taşır (#taksi=12450)
+  // Sunucu yok: skorlar bu tarayıcıda durur, arkadaşa giden bağlantı yalnız tutarı ve kalkış ilçesinin sırasını taşır (#taksi=12450-5)
   const lira = (n) => Math.round(n).toLocaleString('tr') + '\u00a0₺'; // tutar satır sonunda bölünmez
   const DEPO = { skor: 'izmir-taksi-skorlar', ilce: 'izmir-taksi-ilce' };
-  let meydan = 0; // arkadaşın skoru; geçilene kadar oturum boyunca durur
+  let meydan = 0, meydanIlce = ''; // arkadaşın skoru ve kalktığı ilçe; geçilene kadar oturum boyunca durur
   const depoOku = (ad) => { try { return localStorage.getItem(ad); } catch (e) { return null; } };
   const depoYaz = (ad, deger) => { try { localStorage.setItem(ad, deger); } catch (e) { /* saklama kapalı */ } };
-  const ilceOku = () => { const i = depoOku(DEPO.ilce); return IZ.ILCELER.includes(i) ? i : ''; };
+  const ilceOku = () => { if (meydanIlce) return meydanIlce; const i = depoOku(DEPO.ilce); return IZ.ILCELER.includes(i) ? i : ''; };
   // Taksinin kalkabildiği ilçeler: yol ağı yalnız merkezdedir, dış ilçelere taksi gitmez
   const ilceYerleri = (ilce) => S.yerler.filter((y) => y.veri.hazir && !y.veri.dis && y.veri.ilce === ilce);
   const kalkisVar = (ilce) => ilceYerleri(ilce).length > 0;
@@ -182,7 +182,7 @@
   }
   const ekleOge = (kap, ad, sinif, metin) => { const e = document.createElement(ad); if (sinif) e.className = sinif; if (metin !== undefined) e.textContent = metin; kap.appendChild(e); return e; };
   async function meydanOku(b, para) {
-    const ilce = ilceOku(), metin = ('İzmir Taksi\'de ' + lira(para) + ' yaptım' + (ilce ? ' (' + ilce + ')' : '') + '. Geçebilir misin?').replace(/\u00a0/g, ' '), adres = IZ.kesfet.SITE + '#taksi=' + para;
+    const ilce = ilceOku(), metin = ('İzmir Taksi\'de ' + lira(para) + ' yaptım' + (ilce ? ' (' + ilce + ')' : '') + '. Geçebilir misin?').replace(/\u00a0/g, ' '), adres = IZ.kesfet.SITE + '#taksi=' + para + (kalkisVar(ilce) ? '-' + (IZ.ILCELER.indexOf(ilce) + 1) : '');
     if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
       try { await navigator.share({ title: 'İzmir Taksi', text: metin, url: adres }); return; } catch (e) { if (e.name === 'AbortError') return; }
     }
@@ -195,7 +195,7 @@
     g.select();
   }
   // Son ekrana eklenenler: sıralama, ilçe seçimi, meydan okuma
-  function skorCiz(para, { enler, hafta, yeni }) {
+  function skorCiz(para, { enler, hafta, yeni }, rakip) {
     const alt = kutu.querySelector('.oyunAlt'), kap = document.createElement('div');
     kap.className = 'tSkor';
     alt.before(kap);
@@ -217,19 +217,19 @@
     IZ.ILCELER.forEach((i) => { ekleOge(s, 'option', '', i).value = i; });
     s.value = ilceOku();
     const bilgi = ekleOge(kap, 'small', 'tIlceNot'), not = () => { bilgi.textContent = !s.value || kalkisVar(s.value) ? 'Sonraki tur buradan başlar.' : 'Bu ilçeye taksi gitmiyor, tur Konak\'tan başlar.'; };
-    s.addEventListener('change', () => { depoYaz(DEPO.ilce, s.value); not(); });
+    s.addEventListener('change', () => { meydanIlce = ''; depoYaz(DEPO.ilce, s.value); not(); });
     not();
     if (para > 0) {
       const m = document.createElement('button');
       m.type = 'button'; m.className = 'tMeydan';
-      ekleOge(m, 'span', '', 'Arkadaşına meydan oku');
+      ekleOge(m, 'span', '', rakip && para > rakip ? 'Şimdi sen ona meydan oku' : 'Arkadaşına meydan oku');
       m.addEventListener('click', () => meydanOku(m, para));
       alt.prepend(m);
     }
   }
   // Bağlantıyla gelen davet. Adres güvenilmezdir: yalnız 1-999999 arası tam sayı kabul edilir
   function davetBak() {
-    const e = /^#taksi=(\d{1,6})$/.exec(location.hash), n = e ? Number(e[1]) : 0;
+    const e = /^#taksi=(\d{1,6})(?:-(\d{1,2}))?$/.exec(location.hash), n = e ? Number(e[1]) : 0, ilce = (e && IZ.ILCELER[Number(e[2]) - 1]) || '';
     if (!n || S.oyunAktif) return;
     history.replaceState(null, '', location.pathname + location.search);
     IZ.oyun.bitir();
@@ -237,8 +237,9 @@
     kutu.hidden = false;
     kutu.innerHTML = '<div class="oyunUst"><b>İzmir Taksi</b><span></span><button id="oyunCik" aria-label="Kapat">×</button></div><p class="tDavet"></p><p>Müşteriyi al, süre bitmeden yetiştir. Tek tur yeter.</p><div class="oyunAlt"><button id="oyunTekrar">Direksiyona geç</button></div>';
     kutu.querySelector('.tDavet').textContent = 'Arkadaşın ' + lira(n) + ' yaptı, geçebilir misin?';
+    if (kalkisVar(ilce)) kutu.querySelectorAll('p')[1].textContent = 'Sen de ' + ilce + ' ilçesinden, onun kalktığı yerden başlayacaksın. Eşit şartlar, tek tur.';
     kutu.querySelector('#oyunCik').addEventListener('click', bitir);
-    kutu.querySelector('#oyunTekrar').addEventListener('click', () => { meydan = n; taksi(); });
+    kutu.querySelector('#oyunTekrar').addEventListener('click', () => { meydan = n; meydanIlce = kalkisVar(ilce) ? ilce : ''; kartGoruldu = false; taksi(); });
     kutu.querySelector('#oyunTekrar').focus({ preventScroll: true });
   }
 
@@ -1409,10 +1410,10 @@
         'Direksiyonda ' + (dk ? dk + ' dakika ' : '') + sn + ' saniye. En çok yolcu: ' + rekor.oku('taksi-teslim') + '.'
       ];
       if (rakip) satir.unshift(para > rakip ? 'Kazandın! Arkadaşını ' + lira(para - rakip) + ' farkla geçtin.' : para === rakip ? 'Berabere! Arkadaşın da ' + lira(rakip) + ' yapmıştı.' : 'Kaybettin. Arkadaşın ' + lira(rakip) + ' yapmıştı, ' + lira(rakip - para) + ' eksik kaldı.');
-      if (para > rakip) meydan = 0;
+      if (para > rakip) { meydan = 0; meydanIlce = ''; }
       sonEkrani('Taksimetre durdu', satir, taksi);
       if (rakip) kutu.querySelector('p').className = 'tSonuc ' + (para > rakip ? 'dogru' : para < rakip ? 'yanlis' : '');
-      skorCiz(para, skor);
+      skorCiz(para, skor, rakip);
       S.kareler.push(kare); // arkada taksinin çevresinde yavaşça döner
     }
 
@@ -1452,13 +1453,14 @@
     if (!kartGoruldu) {
       kartGoruldu = true;
       duraklat(true);
-      q('.tDurak b').textContent = 'Nasıl oynanır?'; q('.tDurak span').textContent = 'Müşteriyi al, süre bitmeden yetiştir. Süre sen başlayınca işler.'; q('.tDurak button').textContent = 'Başla';
+      q('.tDurak b').textContent = 'Nasıl oynanır?';  q('.tDurak span').textContent = 'Müşteriyi al, süre bitmeden yetiştir. Süre sen başlayınca işler.'; q('.tDurak button').textContent = 'Başla';
       // Kalkış ilçesi: süre işlemeden önce değiştirilebilir, taksi oraya taşınır
       const e = document.createElement('label'), sc = document.createElement('select');
       e.className = 'tKalkis';
       ekleOge(e, 'span', '', 'Nereden başlayalım?');
       IZ.ILCELER.filter(kalkisVar).forEach((i) => { ekleOge(sc, 'option', '', i).value = i; });
       sc.value = kalkisVar(ilceOku()) ? ilceOku() : 'Konak';
+      sc.disabled = !!meydanIlce; // meydan okumada kalkış yeri arkadaşınkiyle aynıdır
       sc.addEventListener('change', () => {
         depoYaz(DEPO.ilce, sc.value);
         const i = kalkisNoktasi(sc.value);
@@ -1471,6 +1473,15 @@
       });
       e.append(sc);
       q('.tDurak dl').before(e);
+      // Rekoru olan, oynamadan da arkadaşına meydan okuyabilir
+      const enIyi = rekor.oku('taksi');
+      if (enIyi > 0 && !rakip) {
+        const m = document.createElement('button');
+        m.type = 'button'; m.className = 'tMeydan';
+        ekleOge(m, 'span', '', 'Rekorunla meydan oku: ' + lira(enIyi));
+        m.addEventListener('click', (ev) => { ev.stopPropagation(); meydanOku(m, enIyi); });
+        q('.tDurak dl').after(m);
+      }
     }
     // Sınama kapısı: içerik tek tek tetiklenebilsin
     o.dene = { mistik: mistikBasla, lezzet: lezzetEtki, bindir, indir, musteri: musteriKoy, bekleyen, hikayeSec, kameraDegis, gorev: (g) => { if (gorev) gorevBitir(false); gorevSira = [g]; gorevBasla(); return gorev; }, gorevIlerle, takip, durum: () => ({ etkin: etkin && etkin.id, gorev: gorev && gorev.g.id, miknatis, tul: !oge.tul.hidden }) };

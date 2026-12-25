@@ -234,14 +234,17 @@
 
   // ---------- Arayüz ----------
   // İlçe ve ilgi alanı süzgeçleri: dışarıda kalan yerler haritada ve listede gizlenir
-  let seciliIlgi = null, seciliIlce = '';
-  const ilceSecim = document.getElementById('ilceSec'), turListe = document.getElementById('turListe');
+  let seciliIlgi = null, seciliIlce = '', seciliRota = null;
+  const ilceSecim = document.getElementById('ilceSec'), rotaSecim = document.getElementById('rotaSec'), turListe = document.getElementById('turListe');
   const cipler = document.getElementById('cipler');
   const ilceUyar = (v) => !seciliIlce || v.ilce === seciliIlce;
-  const suzgecUyar = (v) => ilceUyar(v) && (!seciliIlgi || v.ilgi.includes(seciliIlgi));
+  const suzgecUyar = (v) => (seciliRota ? seciliRota.yerler.includes(v.id) : true) && ilceUyar(v) && (!seciliIlgi || v.ilgi.includes(seciliIlgi));
   function ilgiSec(anahtar) { suzgecSec(seciliIlgi === anahtar ? null : anahtar, seciliIlce); }
-  function suzgecSec(ilgi, ilce) {
+  // Hazır rota (js/yeniyerler.js) öteki süzgeçlerin yerine geçer
+  function suzgecSec(ilgi, ilce, rota) {
     turDurdur();
+    seciliRota = rota || null;
+    rotaSecim.value = rota ? rota.id : '';
     // Seçilen ilçede o ilgi alanından yer yoksa alan süzgeci kalkar
     if (ilgi && !IZ.YERLER.some((v) => (!ilce || v.ilce === ilce) && v.ilgi.includes(ilgi))) ilgi = null;
     seciliIlgi = ilgi;
@@ -283,6 +286,14 @@
   });
   ilceSecim.addEventListener('change', () => { suzgecSec(seciliIlgi, ilceSecim.value); if (seciliIlce) ilceyeGit(seciliIlce, true); });
 
+  (IZ.ROTALAR || []).forEach((r) => rotaSecim.add(new Option(r.ad, r.id)));
+  rotaSecim.addEventListener('change', () => {
+    const r = IZ.ROTALAR.find((q) => q.id === rotaSecim.value);
+    if (r) ara.value = '';
+    suzgecSec(null, '', r);
+    if (r) yerlereGit(yerler.filter((y) => r.yerler.includes(y.veri.id)), true);
+  });
+
   const liste = document.getElementById('liste');
   const ara = document.getElementById('ara');
   const listeDurum = document.getElementById('listeDurum');
@@ -292,20 +303,21 @@
     const ilk = e.key === 'Enter' && ara.value.trim() && liste.querySelector('button[data-id]');
     if (ilk) { ara.blur(); sec(ilk.dataset.id); }
   });
-  function ilceyeGit(ilce, panelKalsin) {
-    const g = yerler.filter((y) => y.veri.ilce === ilce);
+  function ilceyeGit(ilce, panelKalsin) { yerlereGit(yerler.filter((y) => y.veri.ilce === ilce), panelKalsin); }
+  function yerlereGit(g, panelKalsin) {
     const orta = new THREE.Vector3();
     g.forEach((y) => orta.add(y.grup.position));
     orta.divideScalar(g.length).setY(0);
+    const yayilim = Math.max(...g.map((y) => y.grup.position.distanceTo(orta)));
     const yon = camera.position.clone().sub(controls.target).normalize();
     if (yon.y < 0.55) { yon.y = 0.55; yon.normalize(); }
     turDurdur();
     kartiKapat();
-    ucus = { t: 0, n0: controls.target.clone(), n1: orta, k0: camera.position.clone(), k1: orta.clone().addScaledVector(yon, 85) };
+    ucus = { t: 0, n0: controls.target.clone(), n1: orta, k0: camera.position.clone(), k1: orta.clone().addScaledVector(yon, THREE.MathUtils.clamp(yayilim * 2.4, 85, 260)) };
     if (darEkran.matches && !panelKalsin) solAyarla(false);
   }
   let listelenen = []; // listede o an görünen yerler, sırasıyla: süzgeçli tur bunları gezer
-  const suzgecVar = () => !!(seciliIlgi || seciliIlce || ara.value.trim());
+  const suzgecVar = () => !!(seciliRota || seciliIlgi || seciliIlce || ara.value.trim());
   function listeyiCiz() {
     // Yeniden çizimde kaydırma yeri ve klavye odağı korunur
     const kaydirma = liste.scrollTop, odak = liste.contains(document.activeElement) ? document.activeElement.dataset.id : null;
@@ -314,6 +326,7 @@
     const sade = (s) => s.toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/̇/g, '').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/[öô]/g, 'o').replace(/ü/g, 'u').replace(/[âà]/g, 'a').replace(/[îì]/g, 'i').replace(/[ûù]/g, 'u').replace(/\s+/g, ' ');
     const aranan = sade(ara.value.trim());
     const gorunen = yerler.filter((y) => y.grup.visible && (!aranan || sade(y.veri.ad + ' ' + (y.veri.arama || '') + ' ' + (y.veri.semt || '') + ' ' + y.veri.ilce + ' ' + y.veri.ilgi.map((i) => IZ.ILGILER[i].ad).join(' ')).includes(aranan)));
+    if (seciliRota) gorunen.sort((a, b) => seciliRota.yerler.indexOf(a.veri.id) - seciliRota.yerler.indexOf(b.veri.id)); // rota kendi sırasıyla
     if (!gorunen.length) {
       const li = document.createElement('li');
       li.className = 'bos';
@@ -324,6 +337,11 @@
     turListe.hidden = !suzgecVar() || gorunen.length < 2;
     turListe.querySelector('span').textContent = gorunen.length + ' yeri sırayla gez';
     listeDurum.textContent = suzgecVar() ? gorunen.length + ' yer listeleniyor' : '';
+    if (seciliRota) {
+      const li = liste.appendChild(document.createElement('li'));
+      li.className = 'rotaNot';
+      li.textContent = seciliRota.anlat;
+    }
     let sonIlce = null;
     gorunen.forEach((y) => {
       if (y.veri.ilce !== sonIlce) {
@@ -1095,7 +1113,7 @@
 
   // Dışa açılanlar: hata ayıklama ve oyunlar (js/oyun.js) için
   IZ.sahne = {
-    scene, camera, controls, sec, yerler, renderer, D, araziKodu, kartiKapat, turDurdur,
+    scene, camera, controls, sec, yerler, renderer, D, araziKodu, kiyiUzakligi: B.kiyiUzakligi, kartiKapat, turDurdur,
     ilceyeGit, kareler: [], tiklamaYakala: null, kameraSerbest: false, oyunAktif: false, gokyuzu, goruntu, listeyiCiz, yerSecildi: null, izmirli, secili: () => secili && secili.veri,
     zamanOlcegi: 1, tasitlar, binalar: sehir.binalar, hatlar: zemin.hatlar, duraklar: zemin.donat, tepeKotu: B.tepeKotu,
   };

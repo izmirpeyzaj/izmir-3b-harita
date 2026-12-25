@@ -4,7 +4,7 @@ const fs = require('fs'), vm = require('vm'), yol = require('path');
 const kok = yol.join(__dirname, '..'), dosya = yol.join(kok, 'index.html');
 global.window = global;
 global.IZ = {};
-['mekanlar', 'veri', 'oteller'].forEach((d) => vm.runInThisContext(fs.readFileSync(yol.join(kok, 'js', d + '.js'), 'utf8')));
+['mekanlar', 'veri', 'oteller', 'yeniyerler'].forEach((d) => vm.runInThisContext(fs.readFileSync(yol.join(kok, 'js', d + '.js'), 'utf8')));
 const kac = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const ilkCumle = (s) => (/^.*?[^\d\s]{3,}[.!?](?=\s|$)/.exec(s) || [s])[0];
 const satir = [];

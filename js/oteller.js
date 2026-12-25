@@ -172,6 +172,7 @@
     };
     return K;
   }
+  IZ.modelKurucu = kurucu; // js/yeniyerler.js de kullanır
 
   // ---------- Modeller ----------
   const M = {};

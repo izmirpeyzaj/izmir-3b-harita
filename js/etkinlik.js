@@ -999,7 +999,7 @@
   }
   // İzmirlilik: haritaya serpiştirilmiş şehir alışkanlıkları (js/izmirli.js) tek listede
   function izmirlilik(kap) {
-    kap.append(el('p', '', 'Gevrek, çiğdem, imbat ve iki lakap: bir İzmirliyi İzmirli yapan şeyler. Hepsi haritada da var.'));
+    kap.append(el('p', '', 'Deniz, özgürlük, gevrek, çiğdem ve iki lakap: bir İzmirliyi İzmirli yapan şeyler. Hepsi haritada da var.'));
     const l = kap.appendChild(el('ul', 'izmirlilik'));
     S.izmirli.ogeler.forEach((o) => {
       const li = l.appendChild(el('li')), gece = !S.izmirli.gorunur(o);

@@ -46,7 +46,7 @@
     { id: 'marti', k: 'deniz', s: 'Vapurun güvertesinde gevreğinizden bir parça uzattınız. Yanınıza ilk kim gelir?', c: ['Martı', 'Kaptan', 'Flamingo', 'Kumru'], a: 'Martı. Körfezin en dakik yolcusudur, turnikeden de geçmez.', yer: 'karsiyaka-iskele' },
     { id: 'kordon', k: 'deniz', s: 'Kordon\'da gün batımını izliyorsunuz. Güneş hangi yöne iner?', c: ['Körfeze, karşı kıyının ardına', 'Kadifekale\'nin arkasına', 'Bornova Ovası\'na', 'Alsancak Garı\'nın üstüne'], a: 'Kordon batıya bakar. Çimlere oturan herkes aynı filme bilet almış olur, bedava.', yer: 'birinci-kordon' },
     // Ulaşım
-    { id: 'punta', k: 'ulasim', s: 'Alsancak Garı 1858\'de hangi adla açıldı?', c: ['Punta Garı', 'Körfez Garı', 'Pagos Garı', 'Efes Garı'], a: 'Punta, Alsancak\'ın eski adlarındandır. Gar, İzmir\'den Aydın\'a giden hattın başıydı.', yer: 'alsancak-gari' },
+    { id: 'punta', k: 'ulasim', s: 'Alsancak Garı\'nın ilk adı neydi?', c: ['Punta Garı', 'Körfez Garı', 'Pagos Garı', 'Efes Garı'], a: 'Punta, Alsancak\'ın eski adlarındandır. Gar, İzmir\'den Aydın\'a giden hattın başıydı.', yer: 'alsancak-gari' },
     { id: 'basmane', k: 'ulasim', s: '1866\'da açılan Basmane Garı\'ndan kalkan ilk hat nereye gidiyordu?', c: ['Kasaba\'ya, yani Turgutlu\'ya', 'Bandırma\'ya', 'Denizli\'ye', 'Çeşme\'ye'], a: 'İzmir-Kasaba hattı. Turgutlu\'nun eski adı Kasaba\'dır.', yer: 'basmane-gari' },
     { id: 'pasaport', k: 'deniz', s: 'Pasaport İskelesi adını nereden alır?', c: ['Oradaki eski pasaport dairesinden', 'Pasaport şeklindeki binasından', 'Bir vapurun adından', 'İlk kaptanın lakabından'], a: 'Bir zamanlar pasaport işleri burada görülürdü. Bugün Karşıyaka\'ya geçmek için kart yeter.', yer: 'pasaport' },
     { id: 'vapur', k: 'deniz', s: 'Körfezde ilk düzenli vapur seferleri hangi yılda başladı?', c: ['1884', '1784', '1934', '1964'], a: 'Hamidiye Şirketi 1884\'te başlattı. Gevreğin yarısını martıya verme geleneği kayıtlara geçmemiş.', yer: 'karsiyaka-iskele' },
@@ -164,6 +164,42 @@
     K.olay('test-bitti', { yuzde });
   }
 
+  // ---------- Seni İzmirli yapan ne? ----------
+  // Doğrusu yok: cevap araştırmanın sonucuyla yan yana konur. Cevap yalnız bu tarayıcıda durur.
+  // Kaynak: İzmir Kalkınma Ajansı, İzmirlilik ve İzmir'de Yaşam Araştırması (30 ilçe, 26.816 kişi, 2022-2023)
+  const NEDEN = [['yasam', 'Burada yaşamak', 75.6], ['dogum', 'Burada doğmak', 21.9], ['kayit', 'Nüfus kaydımın burada olması', 2.5]];
+  function nedenSor() {
+    const kap = el('section', 'testNeden'), bas = el('h4', '', 'Seni İzmirli yapan ne?');
+    const cizNeden = (sec, yeni) => {
+      kap.textContent = '';
+      kap.append(bas);
+      if (!NEDEN.some(([k]) => k === sec)) {
+        kap.append(el('p', '', 'Bunun yanlış cevabı yok. Seç, araştırmaya katılanlar ne demiş gör.'));
+        const l = el('div', 'testSiklar');
+        NEDEN.forEach(([k, ad]) => { const b = el('button', 'testSik'); b.type = 'button'; b.append(el('span', '', ad)); b.addEventListener('click', () => { K.yaz('localStorage', 'izmir-neden', k); K.olay('neden-izmirli', { k }); cizNeden(k, true); }); l.append(b); });
+        kap.append(l);
+        return;
+      }
+      const l = el('ul', 'testOran');
+      NEDEN.forEach(([k, ad, oran]) => {
+        const li = el('li', k === sec ? 'secili' : ''), c = el('i');
+        c.style.setProperty('--oran', oran + '%');
+        li.append(el('span', '', ad), el('b', '', '%' + String(oran).replace('.', ',')), c);
+        if (k === sec) li.append(el('small', '', 'Senin cevabın'));
+        l.append(li);
+      });
+      const soz = el('p', '', 'Kendini İzmirli sayanların dörtte üçü aynı şeyi söylüyor: İzmirli doğulmaz, burada yaşaya yaşaya olunur.');
+      soz.tabIndex = -1;
+      const degis = el('button', 'testDegis', 'Cevabımı değiştir');
+      degis.type = 'button';
+      degis.addEventListener('click', () => { cizNeden(null); kap.querySelector('button').focus(); });
+      kap.append(l, soz, el('p', 'kesfetKaynak', 'Kaynak: İzmir Kalkınma Ajansı, İzmirlilik ve İzmir\'de Yaşam Araştırması. 30 ilçe, 26.816 kişi, 2022-2023.'), degis);
+      if (yeni) soz.focus({ preventScroll: true });
+    };
+    cizNeden(K.oku('localStorage', 'izmir-neden'));
+    return kap;
+  }
+
   // ---------- Sonuç kartı ----------
   function kartCiz(dik, dogru) {
     const W = dik ? 1080 : 1200, H = dik ? 1920 : 630, c = document.createElement('canvas'), g = c.getContext('2d');
@@ -240,7 +276,7 @@
       dugme('Yatay indir', 'indir', async (b) => { K.indir(await K.tuvalBlob(yatay), 'ne-kadar-izmirliyim.jpg'); K.duyur(b, 'İndirildi'); olay('yatay'); }),
       dugme('Yeni sorularla dene', 'donSag', () => { oyun = { sorular: sec(), i: 0, bitti: false }; ciz(true); })
     );
-    govde.append(bas, el('p', 'kesfetGiris', soz + ' (' + dogru + '/' + SAYI + ' doğru)'), resimler, is);
+    govde.append(bas, el('p', 'kesfetGiris', soz + ' (' + dogru + '/' + SAYI + ' doğru)'), resimler, is, nedenSor());
     const yanlislar = oyun.sorular.filter((s) => s.secim !== s.q.c[0]);
     if (yanlislar.length) {
       const d = el('details', 'katlanir'), ul = el('ul', 'testKacan');
