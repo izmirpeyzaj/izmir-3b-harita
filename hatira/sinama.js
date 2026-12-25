@@ -52,7 +52,7 @@ async function uyeOl(p, ad, ek) {
   { // Sitenin örnek anıları: etiketli gelir, tarihi ve sayısı yoktur, gerçek hatıranın altında kalır, panelden silinen geri gelmez
     const o = (await iste('/ozet'))[1], n = require('./ornekler').length; assert.equal(o.son.length, n); assert(o.son.every((x) => x.ornek === 1 && !x.ay && !x.ad)); assert.deepEqual(o.sayilar, {});
     assert.equal(new Set(require('./ornekler').map((x) => x[0])).size, n); for (const [, , m] of require('./ornekler')) assert.equal(require('./suzgec').denetle(m, [], new Set()), null, m);
-    assert.equal((await iste('/yer?id=saat-kulesi'))[1].liste[0].ornek, 1); assert.equal((await iste('/sil', { id: 'ornek-saat', silme: '' }))[1].tamam, false, 'örneği ziyaretçi silememeli'); await olmali(iste('/yonetim/ornek', { tamam: true }), 401);
+    await olmali(iste('/dokun', { id: 'ornek-saat' }), 404, 'örnek anı işaret almaz'); assert.equal((await iste('/yer?id=saat-kulesi'))[1].liste[0].ornek, 1); assert.equal((await iste('/sil', { id: 'ornek-saat', silme: '' }))[1].tamam, false, 'örneği ziyaretçi silememeli'); await olmali(iste('/yonetim/ornek', { tamam: true }), 401);
     const g = await olmali(iste('/gonder', h('Gerçek hatıra üstte durmalı'), { ...ali, ...ip('5.5.5.1') }), 200); await iste('/yonetim/karar', { id: g.id, karar: 'onayli' }, yon); assert.equal((await iste('/ozet'))[1].son[0].id, g.id); assert.equal((await iste('/ozet'))[1].son[0].ornek, undefined); await iste('/yonetim/karar', { id: g.id, karar: 'sil' }, yon);
     await olmali(iste('/yonetim/karar', { id: 'ornek-saat', karar: 'sil' }, yon), 200); assert.equal((await iste('/yer?id=saat-kulesi'))[1].liste.length, 0); assert.equal((await iste('/yonetim/ornek', { tamam: true }, yon))[1].silinen, n - 1); assert.equal((await iste('/ozet'))[1].son.length, 0);
   }
@@ -64,6 +64,16 @@ async function uyeOl(p, ad, ek) {
     for (const [a, c] of [['2001:db8:1:2::1', 200], ['2001:db8:1:2:ffff::9', 200]]) await olmali(oy({}, ip(a)), c); for (let i = 0; i < 18; i++) await oy({}, ip('2001:db8:1:2::' + i)); await olmali(oy({}, ip('2001:db8:1:2:abcd::1')), 429, 'aynı evin IPv6 adresleri tek sayılmalı');
     for (let i = 1; i <= 20; i++) await oy({}, ip('2001:db8::' + i)); await olmali(oy({}, ip('2001:db8::99')), 429, 'kısa yazılmış IPv6');
     await olmali(iste('/yonetim/yoklama', { is: 'sifirla' }), 401); await olmali(iste('/yonetim/yoklama', { is: 'kapat' }, yon), 200); assert.equal((await iste('/yoklama'))[1].acik, false); await olmali(oy({}, ip('7.7.7.8')), 403); await iste('/yonetim/yoklama', { is: 'ac' }, yon); await iste('/yonetim/yoklama', { is: 'sifirla' }, yon); assert.deepEqual((await iste('/yoklama'))[1].n, [0, 0]);
+  }
+
+  { // İçime dokundu: üyeliksiz, geri alınır, örnekte ve onaysızda olmaz, hatırayla birlikte silinir
+    const d = (v, e) => iste('/dokun', v, { ...ip('6.6.6.1'), ...e }), g = await olmali(iste('/gonder', h('Dokunulacak bir hatıra'), ip('6.6.6.9')), 200), son = async () => (await iste('/ozet'))[1].son.find((x) => x.id === g.id);
+    await olmali(d({ id: g.id }), 404, 'onaysıza işaret'); await iste('/yonetim/karar', { id: g.id, karar: 'onayli' }, yon); assert.equal((await son()).dokunan, undefined);
+    const a = await olmali(d({ id: g.id }), 200); assert.equal(a.n, 1); assert.equal((await son()).dokunan, 1); assert.equal((await iste('/yer?id=' + (await son()).yer))[1].liste.find((x) => x.id === g.id).dokunan, 1);
+    assert.equal((await olmali(d({ id: g.id, geri: 'uydurma' }), 200)).n, 1, 'başkasının işareti geri alınamamalı'); assert.equal((await olmali(d({ id: g.id, geri: a.anahtar }), 200)).n, 0); assert.equal((await olmali(d({ id: g.id, geri: a.anahtar }), 200)).n, 0);
+    for (let i = 0; i < 19; i++) await olmali(d({ id: g.id }), 200); await olmali(d({ id: g.id }), 429, 'aynı bağlantı sayıyı şişirememeli'); await olmali(d({ id: g.id }, ip('6.6.6.2')), 200); assert.equal((await son()).dokunan, 20);
+    await olmali(d({ id: g.id }, { Origin: 'https://kotu.example' }), 403); await olmali(d({ id: 'yok' }), 404); await olmali(d({ id: g.id, geri: null }), 200);
+    await iste('/yonetim/karar', { id: g.id, karar: 'sil' }, yon); assert.equal((await olmali(d({ id: g.id, geri: 'x' }), 200)).n, 0, 'hatıra silinince işaretleri de gitmeli');
   }
 
   // Hatıra defteri

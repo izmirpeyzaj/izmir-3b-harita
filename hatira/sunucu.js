@@ -37,6 +37,13 @@ function sayfali(sec, nereden, sira, boy) {
   let say, al; // ilk istekte hazırlanır: tablolar o zamana dek kurulmuş olur
   return (sayfa, deger) => { say = say || vt.prepare('SELECT count(*) AS n ' + nereden); al = al || vt.prepare(`SELECT ${sec} ${nereden} ORDER BY ${sira} LIMIT ${boy} OFFSET :atla`); const toplam = say.get(deger).n, sayfalar = Math.max(1, Math.ceil(toplam / boy)), s = Math.min(Math.max(1, Math.floor(Number(sayfa)) || 1), sayfalar); return { toplam, sayfa: s, sayfalar, liste: al.all({ ...deger, atla: (s - 1) * boy }) }; };
 }
+class Hata extends Error { constructor(kod, ileti) { super(ileti); this.kod = kod; } }
+// Sınırlar yalnız bellekte: { sayı, bitiş }
+const sayac = new Map();
+setInterval(() => { const t = Date.now(); sayac.forEach((v, k) => { if (v.bit < t) sayac.delete(k); }); }, 60000).unref();
+const sayi = (k) => { const v = sayac.get(k); return v && v.bit > Date.now() ? v.n : 0; };
+const say = (k, sure) => { const v = sayac.get(k); if (v && v.bit > Date.now()) v.n++; else sayac.set(k, { n: 1, bit: Date.now() + sure }); };
+const dokun = require('./dokun')({ vt, Hata, sayi, say });
 const S = {
   ekle: vt.prepare('INSERT INTO hatira (id, yer, ad, metin, zaman, silme, uye, gizli, takildi) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'),
   ayni: vt.prepare('SELECT 1 FROM hatira WHERE metin = ? LIMIT 1'),
@@ -46,8 +53,8 @@ const S = {
     UNION ALL SELECT 'foto', CAST(f.uye AS TEXT), f.anahtar, '', f.zaman, 0, 'foto', f.uye, u.ad, u.engel, u.yonetici FROM foto f JOIN uye u ON u.id = f.uye WHERE f.durum = 'bekliyor')
     WHERE (:ara = '' OR instr(aranir(metin), :ara) OR instr(aranir(yer), replace(:ara, ' ', '-')) OR ((:sahip = 1 OR gizli = 0) AND instr(aranir(uyeAd), :ara)))`, 'zaman DESC, id', 20),
   takilanHatira: vt.prepare("SELECT * FROM hatira WHERE id = ? AND durum = 'bekliyor'"), hatiraYayinla: vt.prepare("UPDATE hatira SET metin = ?, durum = 'onayli', karar = ?, takildi = '' WHERE id = ?"), hatiraBul: vt.prepare('SELECT uye FROM hatira WHERE id = ?'),
-  son: vt.prepare("SELECT id, yer, ad, metin, zaman, ornek FROM hatira WHERE durum = 'onayli' ORDER BY ornek, zaman DESC, rowid LIMIT 40"), // örnekler hep gerçeklerin altında
-  yer: vt.prepare("SELECT id, yer, ad, metin, zaman, ornek FROM hatira WHERE durum = 'onayli' AND yer = ? ORDER BY ornek, zaman DESC LIMIT 100"),
+  son: vt.prepare("SELECT id, yer, ad, metin, zaman, ornek, (SELECT count(*) FROM dokunan d WHERE d.hatira = hatira.id) AS dokunan FROM hatira WHERE durum = 'onayli' ORDER BY ornek, zaman DESC, rowid LIMIT 40"), // örnekler hep gerçeklerin altında
+  yer: vt.prepare("SELECT id, yer, ad, metin, zaman, ornek, (SELECT count(*) FROM dokunan d WHERE d.hatira = hatira.id) AS dokunan FROM hatira WHERE durum = 'onayli' AND yer = ? ORDER BY ornek, zaman DESC LIMIT 100"),
   sayilar: vt.prepare("SELECT yer, count(*) AS n FROM hatira WHERE durum = 'onayli' AND ornek = 0 GROUP BY yer"), ornekSil: vt.prepare('DELETE FROM hatira WHERE ornek = 1'),
   // sahip = 1: gizlenen adda arama yalnız site sahibine açık
   liste: sayfali('h.id, h.yer, h.ad, h.metin, h.zaman, h.uye, h.gizli, h.ornek, u.ad AS uyeAd', "FROM hatira h LEFT JOIN uye u ON u.id = h.uye WHERE h.durum = :durum AND (h.durum <> 'bekliyor' OR h.takildi = '') AND (:ara = '' OR instr(aranir(h.metin), :ara) OR instr(aranir(h.ad), :ara) OR instr(aranir(h.yer), replace(:ara, ' ', '-')) OR (:sahip = 1 AND h.gizli = 1 AND instr(aranir(coalesce(u.ad, '')), :ara)))", 'h.zaman DESC, h.id', 20),
@@ -65,12 +72,6 @@ setInterval(temizlik, GUN / 4).unref();
 const ozet = (s) => createHash('sha256').update(s).digest();
 const ANAHTAR_OZET = ozet(ANAHTAR), TUZ = randomBytes(16).toString('hex'); // tuz her açılışta değişir, IP geri bulunamaz
 
-// Sınırlar yalnız bellekte: { sayı, bitiş }
-const sayac = new Map();
-setInterval(() => { const t = Date.now(); sayac.forEach((v, k) => { if (v.bit < t) sayac.delete(k); }); }, 60000).unref();
-const sayi = (k) => { const v = sayac.get(k); return v && v.bit > Date.now() ? v.n : 0; };
-const say = (k, sure) => { const v = sayac.get(k); if (v && v.bit > Date.now()) v.n++; else sayac.set(k, { n: 1, bit: Date.now() + sure }); };
-
 const temiz = (s, satirli) => String(s == null ? '' : s).normalize('NFC')
   .replace(/\r\n?/g, '\n').replace(satirli ? /[^\S\n]+/g : /\s+/g, ' ')
   .replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, '')
@@ -81,7 +82,6 @@ let yasaklar = yasakOku();
 let kapali = new Set(); // site sahibinin panelden kapattığı kurallar
 const suz = (m) => denetle(m, yasaklar, kapali);
 
-class Hata extends Error { constructor(kod, ileti) { super(ileti); this.kod = kod; } }
 const bulten = require('./bulten')({ vt, Hata, ozet, sayi, say, kok: KAYNAK[0] + '/hatira-api', rastgele: () => randomBytes(24).toString('base64url') });
 // Üye adlarında kurallar hep açıktır
 const uye = require('./uye')({ vt, Hata, ozet, sayi, say, temiz, suz: (m) => denetle(m, yasaklar), bulten, sayfali, rastgele: () => randomBytes(24).toString('base64url') });
@@ -114,7 +114,7 @@ const govde = (q, form, enCok = 8192) => new Promise((tamam, ret) => {
   q.on('end', () => { if (form) return tamam(Object.fromEntries(new URLSearchParams(Buffer.concat(p).toString('utf8')))); try { const n = JSON.parse(Buffer.concat(p).toString('utf8')); if (!n || typeof n !== 'object') throw 0; tamam(n); } catch (e) { ret(new Hata(400, 'İstek okunamadı.')); } });
   q.on('error', ret);
 });
-const disari = (h) => ({ id: h.id, yer: h.yer, ad: h.ad, metin: h.metin, ...(h.ornek ? { ornek: 1 } : { ay: new Date(h.zaman).toISOString().slice(0, 7) }) });
+const disari = (h) => ({ id: h.id, yer: h.yer, ad: h.ad, metin: h.metin, ...(h.ornek ? { ornek: 1 } : { ay: new Date(h.zaman).toISOString().slice(0, 7), ...(h.dokunan && { dokunan: h.dokunan }) }) });
 
 // Üye olmayan da adsız gönderebilir; silme anahtarı yalnız onun tarayıcısında durur
 function gonder(b, u, kim) {
@@ -277,6 +277,7 @@ const sunucu = http.createServer(async (q, r) => {
     if (is === 'GET /ozet') { const s = {}; S.sayilar.all().forEach((x) => { s[x.yer] = x.n; }); return bitir(200, { sayilar: s, son: S.son.all().map(disari) }, { 'Cache-Control': 'public, max-age=30' }); }
     if (is === 'GET /yoklama') return bitir(200, yoklama.durum(), { 'Cache-Control': 'public, max-age=15' });
     if (is === 'POST /yoklama') return bitir(200, yoklama.oy(await govde(q), kim));
+    if (is === 'POST /dokun') return bitir(200, dokun(await govde(q), kim));
     if (is === 'GET /yer') return bitir(200, { liste: S.yer.all(String(u.searchParams.get('id') || '').slice(0, 60)).map(disari) }, { 'Cache-Control': 'public, max-age=30' });
     if (is === 'GET /uye/ben') { const u = uye.kim(q); return bitir(200, u ? { uye: { ad: u.ad, yonetici: !!u.yonetici, engel: uye.engelli(u) ? uye.engelYazi(u) : '', uyari: u.uyari ? 1 : undefined, foto: (foto.uyenin(u.id) || {}).anahtar, fotoBekliyor: (foto.uyenin(u.id) || {}).durum === 'bekliyor' || undefined, bekleyen: u.yonetici && !uye.engelli(u) ? S.bekleyen.get().n + takilanSayi() + sohbet.bildirilenSayi() : undefined }, hatiralar: S.uyeninkiler.all(u.id).map((x) => x.id) } : { uye: null }); }
     if (is === 'POST /uye/kod') return bitir(200, await uye.kodIste(await govde(q), kim));

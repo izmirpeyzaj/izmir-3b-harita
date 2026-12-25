@@ -26,6 +26,36 @@
   let sayilar = {}, ornekler = new Set(), seciliYer = '';
   const AY = new Intl.DateTimeFormat(document.documentElement.lang === 'en' ? 'en' : 'tr', { month: 'long', year: 'numeric' });
 
+  // Tek işaret: "İçime dokundu". Üyelik istemez, geri alınır; örnek anılarda ve kendi hatıranızda çıkmaz
+  const DOKUNDUM = 'izmir-dokundum';
+  const dokunduklarim = () => { try { const o = JSON.parse(oku('localStorage', DOKUNDUM) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } };
+  const benimMi = (h) => benim().some((x) => x.id === h.id) || !!(IZ.uyelik && IZ.uyelik.benim(h.id));
+  function dokunma(h) {
+    const kutu = el('div', 'dokunma'), sayi = el('small', 'dokunSayi');
+    let n = h.dokunan || 0;
+    sayi.setAttribute('role', 'status');
+    const yazSayi = () => { sayi.textContent = n ? n + ' kişinin içine dokundu' : ''; };
+    if (!h.ornek && !benimMi(h)) {
+      let anahtar = dokunduklarim()[h.id];
+      if (anahtar && !n) n = 1; // liste kısa süre önbellekte kalır
+      const b = dugme('İçime dokundu', 'nazar', async () => {
+        b.disabled = true;
+        try {
+          const c = await iste('/dokun', anahtar ? { id: h.id, geri: anahtar } : { id: h.id }), o = dokunduklarim();
+          anahtar = c.anahtar; h.dokunan = n = c.n;
+          if (anahtar) o[h.id] = anahtar; else delete o[h.id];
+          yaz('localStorage', DOKUNDUM, JSON.stringify(Object.fromEntries(Object.entries(o).slice(-500))));
+          ciz(); if (anahtar && IZ.ses && IZ.ses.tikla) IZ.ses.tikla();
+        } catch (e) { sayi.textContent = e.message; }
+        b.disabled = false; b.focus({ preventScroll: true });
+      }, 'dokun'), ciz = () => { b.setAttribute('aria-pressed', String(!!anahtar)); yazSayi(); };
+      ciz(); kutu.append(b);
+    } else yazSayi();
+    kutu.append(sayi);
+    if (!benimMi(h)) kutu.append(dugme('Benim de bir hatıram var', '', () => IZ.hatira.yaz('', h.yer), 'benimDe'));
+    return kutu;
+  }
+
   function satir(h, yerli) {
     const li = el('li', 'hatira'), alt = el('div', 'hatiraAlt'), kendi = benim().find((x) => x.id === h.id) || (IZ.uyelik && IZ.uyelik.benim(h.id) ? { id: h.id } : null);
     li.append(el('p', h.ornek ? '' : 'ceviriYok', h.metin));
@@ -37,7 +67,7 @@
       b.disabled = true;
       try { await iste('/sil', { id: kendi.id, silme: kendi.silme }); benimYaz(benim().filter((x) => x.id !== h.id)); li.remove(); } catch (e) { b.disabled = false; K.duyur(b, 'Silinemedi, yeniden deneyin'); }
     }));
-    li.append(alt);
+    li.append(alt, dokunma(h));
     return li;
   }
 
@@ -205,7 +235,7 @@
       const h = c.liste[0], s = S.secili();
       if (!h || !s || s.id !== v.id || govde.querySelector('.kartHatira')) return;
       const q = el('figure', 'kartHatira'), kim = el('figcaption', h.ornek ? 'ornekAni' : '', h.ornek ? 'Örnek anı, siteden' : h.ad || 'İsimsiz bir İzmirli');
-      q.append(el('blockquote', h.ornek ? '' : 'ceviriYok', h.metin), kim);
+      q.append(el('blockquote', h.ornek ? '' : 'ceviriYok', h.metin), kim, dokunma(h));
       kutu.before(q);
     }).catch(() => { /* kart alıntısız kalır */ });
     kutu.prepend(dugme(n ? 'Hatıralar (' + n + ')' : 'Bir hatıra bırak', 'defter', () => { seciliYer = v.id; hemenYaz = !n; K.ac('hatiralar'); }, 'hatiraDugme'));

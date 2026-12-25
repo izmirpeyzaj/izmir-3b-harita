@@ -41,8 +41,8 @@
     // Telefona eklenebilirlik; file:// ile açılınca tarayıcı manifest'i reddettiği için yalnız sunucuda bağlanır
     if (location.protocol !== 'file:') document.head.insertAdjacentHTML('beforeend', '<link rel="manifest" href="manifest.webmanifest">');
   </script>
-  <link rel="stylesheet" href="css/stil.css?s=84">
-  <link rel="stylesheet" href="css/kesfet.css?s=84">
+  <link rel="stylesheet" href="css/stil.css?s=85">
+  <link rel="stylesheet" href="css/kesfet.css?s=85">
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://izmir.cloud/#site","url":"https://izmir.cloud/","name":"İzmir 3B Şehir Haritası","inLanguage":"tr","publisher":{"@id":"https://oncu.cc/#kurulus"}},{"@type":"WebApplication","@id":"https://izmir.cloud/#uygulama","url":"https://izmir.cloud/","name":"İzmir 3B Şehir Haritası","description":"İzmir'in otuz ilçesinin üç boyutlu, etkileşimli haritası; haftalık etkinlikler, yıllık takvim, test ve oyunlarla.","applicationCategory":"TravelApplication","operatingSystem":"Web","browserRequirements":"JavaScript ve WebGL gerekir","inLanguage":"tr","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"},"image":"https://izmir.cloud/gorsel/paylasim.jpg","isPartOf":{"@id":"https://izmir.cloud/#site"},"creator":{"@id":"https://oncu.cc/#kurulus"},"about":{"@type":"City","name":"İzmir","sameAs":"https://tr.wikipedia.org/wiki/%C4%B0zmir"}},{"@type":"Organization","@id":"https://oncu.cc/#kurulus","name":"oncu.cc","url":"https://oncu.cc"}]}</script>
   <!-- Umami ziyaret takibi (analiz.oncu.cc). Yalnızca izmir.cloud'da çalışır: yerelde ve github.io'da veri göndermez. -->
   <script defer src="https://analiz.oncu.cc/script.js" data-website-id="a20539ab-d864-488f-87e1-fde8fe6a7c7e" data-domains="izmir.cloud"></script>
@@ -453,6 +453,7 @@
     <symbol id="i-donSag" viewBox="0 0 24 24"><path d="M19 5v5h-5M18.5 10a7.5 7.5 0 1 0 .8 4.5"/></symbol>
     <symbol id="i-kuzey" viewBox="0 0 24 24"><path d="m12 3 5.5 17L12 16l-5.5 4zM12 3v13"/></symbol>
     <symbol id="i-dis" viewBox="0 0 24 24"><path d="M9 6h9v9M18 6 6 18"/></symbol>
+    <symbol id="i-nazar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.8"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></symbol>
     <symbol id="i-onay" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
     <symbol id="i-canta" viewBox="0 0 24 24"><path d="M6 9.5a6 6 0 0 1 12 0V20H6zM9.5 6V3.5h5V6M6 14.5h12M10 14.5v2h4v-2"/></symbol>
     <symbol id="i-nazar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.6"/></symbol>
@@ -630,7 +631,7 @@
     })();
     // Dosyalar değişince tarayıcı önbelleğini atlatmak için bu sayıyı artırın (stil.css bağlantısındakiyle birlikte).
     // Hepsi klasik betiktir: sayfa çift tıklanarak (file://) açıldığında da çalışır.
-    var SURUM = 84;
+    var SURUM = 85;
     // Görünüm dili: ?dil=en ya da ?dil=tr, yoksa son seçim, yoksa Türkçe. Çeviri dosyaları yalnız İngilizcede yüklenir.
     var DIL = (function () {
       var adreste = /[?&]dil=(en|tr)\b/.exec(location.search), secim = adreste && adreste[1];
