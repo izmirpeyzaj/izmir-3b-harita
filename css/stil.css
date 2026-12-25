@@ -80,6 +80,17 @@ body.hazir #yukleniyor::before { opacity: 0; }
 #yuklemeCubugu.uzun i, #yuklemeCubugu.uzun svg { transition: transform 7s cubic-bezier(0.2, 0.5, 0.4, 1); }
 #yuklemeCubugu svg { position: absolute; bottom: 100%; left: 0; width: 64px; height: 36px; color: #f8f3e8; transform: translateX(calc(var(--oran) * (100vw - 64px))); transition: transform 0.3s; }
 
+/* Açılış filmi (js/film.js): yükleme ekranının ve haritanın üstünde, oynamaya başlayınca belirir */
+#film { position: fixed; inset: 0; z-index: 40; overflow: hidden; }
+#film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.35s; }
+#film.oynuyor video { opacity: 1; }
+#film.eriyor { opacity: 0; pointer-events: none; transition: opacity 0.8s; }
+.filmAlt { position: absolute; right: max(20px, env(safe-area-inset-right)); bottom: max(60px, calc(env(safe-area-inset-bottom) + 24px)); display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
+.filmAlt p { margin: 0; padding: 0 8px; color: #f8f3e8; font-size: 15px; text-shadow: 0 1px 4px #0c192d; }
+.filmAlt button { min-width: 88px; min-height: 48px; padding: 0 20px; color: #f8f3e8; background: rgba(12, 25, 45, 0.86); border: 1px solid rgba(248, 243, 232, 0.55); border-radius: 4px; font: 600 16px/1 var(--govde, inherit); }
+.filmAlt button:hover { background: #14263f; border-color: #f8f3e8; }
+.filmAlt button:focus-visible { outline: 3px solid #f3c9a4; outline-offset: 2px; }
+
 /* Sol panel */
 #sol { top: 16px; left: 16px; width: 304px; max-height: calc(100% - 256px); display: flex; flex-direction: column; overflow: hidden; z-index: 4; }
 #solBaslik { position: relative; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 68px; padding: 8px 8px 8px 16px; color: #f8f3e8; background: #14263f; overflow: hidden; }

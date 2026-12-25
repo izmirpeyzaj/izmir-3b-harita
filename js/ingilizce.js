@@ -46,6 +46,10 @@
     'Küçük harita': 'Mini map',
     'Keşfet': 'Explore',
     'Harita yükleniyor…': 'Loading the map…',
+    'Harita hazırlanıyor…': 'Getting the map ready…',
+    'Açılış filmi': 'Opening film',
+    'Açılışı izle': 'Watch the opening',
+    'Film yüklenemedi. Bağlantınızı denetleyip yeniden deneyin.': 'The film could not be loaded. Check your connection and try again.',
     '3B Şehir Haritası': '3D City Map',
     'Liste': 'List',
     // Oyunlar ve Neresi? ipuçları

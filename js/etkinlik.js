@@ -242,7 +242,14 @@
   // "İzmir'in Yüreği" yolculuğu (js/yurek.js) yüklüyse panelin en başında durur
   const yurek = dugme("İzmir'in Yüreği", 'ileri', () => { kapa(); IZ.yurek.baslat(); }, 'yurekDugme');
   yurek.append(el('small', '', 'Denizi, gevreği, martısı ve Atatürk sevgisiyle kısa bir yolculuk'));
-  panel.append(ust, yurek, sekmeler, govde, durum);
+  const filmAc = dugme('Açılışı izle', 'oynat', () => {
+    const oyna = () => { if (S.oyunAktif) return; kapa(); IZ.film.izle(); };
+    if (IZ.film) { oyna(); return; }
+    const s = document.createElement('script');
+    s.src = 'js/film.js?s=' + (IZ.SURUM || ''); s.onload = oyna; s.onerror = () => { s.remove(); duyur('Film yüklenemedi. Bağlantınızı denetleyip yeniden deneyin.'); };
+    document.head.append(s);
+  }, 'filmDugme');
+  panel.append(ust, yurek, filmAc, sekmeler, govde, durum);
   let acikBolum = null;
   const gizliBolum = [];
 

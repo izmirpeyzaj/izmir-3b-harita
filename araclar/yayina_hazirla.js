@@ -7,7 +7,7 @@ const fs = require('fs'), yol = require('path'), { createHash } = require('crypt
 
 const KOK = yol.resolve(__dirname, '..');
 const TEK = ['index.html', 'gizlilik.html', 'manifest.webmanifest', 'robots.txt', 'sitemap.xml'];
-const KLASOR = ['css', 'js', 'gorsel', 'ses', 'vendor'];
+const KLASOR = ['css', 'js', 'gorsel', 'ses', 'video', 'vendor'];
 const DOGRULAMA = /^([a-f0-9]{32}\.txt|yandex_[a-f0-9]+\.html)$/; // arama motorlarının site doğrulama dosyaları
 const ATLA = /^vendor\/(addons\/|three\.module\.min\.js)/;         // sayfanın yüklemediği geliştirme dosyaları
 const ANAHTAR = /sk_[a-f0-9]{30,}|sk-[A-Za-z0-9_-]{30,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_\w{20,}|BEGIN [A-Z ]*PRIVATE KEY/;

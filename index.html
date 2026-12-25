@@ -41,8 +41,8 @@
     // Telefona eklenebilirlik; file:// ile açılınca tarayıcı manifest'i reddettiği için yalnız sunucuda bağlanır
     if (location.protocol !== 'file:') document.head.insertAdjacentHTML('beforeend', '<link rel="manifest" href="manifest.webmanifest">');
   </script>
-  <link rel="stylesheet" href="css/stil.css?s=86">
-  <link rel="stylesheet" href="css/kesfet.css?s=86">
+  <link rel="stylesheet" href="css/stil.css?s=87">
+  <link rel="stylesheet" href="css/kesfet.css?s=87">
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://izmir.cloud/#site","url":"https://izmir.cloud/","name":"İzmir 3B Şehir Haritası","inLanguage":"tr","publisher":{"@id":"https://oncu.cc/#kurulus"}},{"@type":"WebApplication","@id":"https://izmir.cloud/#uygulama","url":"https://izmir.cloud/","name":"İzmir 3B Şehir Haritası","description":"İzmir'in otuz ilçesinin üç boyutlu, etkileşimli haritası; haftalık etkinlikler, yıllık takvim, test ve oyunlarla.","applicationCategory":"TravelApplication","operatingSystem":"Web","browserRequirements":"JavaScript ve WebGL gerekir","inLanguage":"tr","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"},"image":"https://izmir.cloud/gorsel/paylasim.jpg","isPartOf":{"@id":"https://izmir.cloud/#site"},"creator":{"@id":"https://oncu.cc/#kurulus"},"about":{"@type":"City","name":"İzmir","sameAs":"https://tr.wikipedia.org/wiki/%C4%B0zmir"}},{"@type":"Organization","@id":"https://oncu.cc/#kurulus","name":"oncu.cc","url":"https://oncu.cc"}]}</script>
   <!-- Umami ziyaret takibi (analiz.oncu.cc). Yalnızca izmir.cloud'da çalışır: yerelde ve github.io'da veri göndermez. -->
   <script defer src="https://analiz.oncu.cc/script.js" data-website-id="a20539ab-d864-488f-87e1-fde8fe6a7c7e" data-domains="izmir.cloud"></script>
@@ -635,7 +635,7 @@
     })();
     // Dosyalar değişince tarayıcı önbelleğini atlatmak için bu sayıyı artırın (stil.css bağlantısındakiyle birlikte).
     // Hepsi klasik betiktir: sayfa çift tıklanarak (file://) açıldığında da çalışır.
-    var SURUM = 86;
+    var SURUM = 87;
     // Görünüm dili: ?dil=en ya da ?dil=tr, yoksa son seçim, yoksa Türkçe. Çeviri dosyaları yalnız İngilizcede yüklenir.
     var DIL = (function () {
       var adreste = /[?&]dil=(en|tr)\b/.exec(location.search), secim = adreste && adreste[1];
@@ -663,6 +663,7 @@
       if (DIL === 'en') { dosyalar.unshift('js/ingilizce.js'); dosyalar.splice(-1, 0, 'js/ingilizce-yerler.js'); }
       function hata(e) {
         console.error(e);
+        if (IZ.film) IZ.film.kapat(false);
         document.getElementById('yuklemeYazi').textContent = 'Harita yüklenemedi. Bağlantınızı denetleyip sayfayı yenileyin.';
       }
       window.addEventListener('error', function (e) { if (!document.body.classList.contains('hazir')) hata(e.error || e.message); });
@@ -691,6 +692,13 @@
         document.head.appendChild(s);
       }
       var cubuk = document.getElementById('yuklemeCubugu');
+      // Açılış filmi (js/film.js): oturumda bir kez. Bir yere ya da özelliğe giden bağlantıda, azaltılmış harekette, veri tasarrufunda, yavaş ağda ve 10 Kasım'da istenmez.
+      var filmli = (function () {
+        var ag = navigator.connection || {}, bugun = new Date(Date.now() + 108e5).toISOString().slice(5, 10);
+        try { if (sessionStorage.getItem('izmir-film')) return false; } catch (e) { return false; }
+        return location.hash.length < 2 && !/[?&](tarih|gun|saat)=/.test(location.search) && !matchMedia('(prefers-reduced-motion: reduce)').matches && !ag.saveData && !/2g|3g/.test(ag.effectiveType || '') && bugun !== '11-10';
+      })();
+      if (filmli) sirayla(['js/film.js'], 0, null, function () { if (IZ.film && !document.body.classList.contains('hazir')) IZ.film.ac({ isik: document.documentElement.dataset.isik }); });
       onyukle(dosyalar, 'high');
       // Sahne betiği sayfayı birkaç saniye meşgul eder: önce açılış görseli çizilsin, vapur da yolu o sırada kendi başına alsın
       function gorselHazir(sonra) {
@@ -717,7 +725,12 @@
         gorselHazir(function () {
           if (sahneBasladi) return;
           sahneBasladi = true;
-          sirayla(dosyalar.slice(-1), 0, function () {}, sahneBitti);
+          // Sahne betiği sayfayı meşgul edeceği için film önce oynamaya başlasın; en çok 1,2 saniye
+          var son = Date.now() + 1200;
+          (function basla() {
+            if (IZ.film && IZ.film.suruyor && !IZ.film.oynuyor && Date.now() < son) { setTimeout(basla, 40); return; }
+            sirayla(dosyalar.slice(-1), 0, function () {}, sahneBitti);
+          })();
         });
       });
       function sahneBitti() {

@@ -34,9 +34,10 @@
   scene.fog = new THREE.Fog('#bfe6f7', 330, 760);
 
   const camera = new THREE.PerspectiveCamera(40, 1, 1, 1200);
-  camera.position.set(-88, 58, -12);
+  const DAR_KAYMA = window.innerWidth * 5 <= window.innerHeight * 4 ? 24.5 : 0; // dik ekranda ilk bakış güneye kayar ki Saat Kulesi kadrajda kalsın (açılış filminin son karesi)
+  camera.position.set(-88, 58, -12 + DAR_KAYMA);
   const controls = new window.OrbitControls(camera, tuval);
-  controls.target.set(0, 0, -22);
+  controls.target.set(0, 0, -22 + DAR_KAYMA);
   controls.enableDamping = true;
   controls.maxPolarAngle = Math.PI / 2.15;
   controls.minDistance = 10;
@@ -782,7 +783,7 @@
   }
 
   // Gezinme: kapat, tüm harita, önceki/sonraki, otomatik tur
-  const BAS_KAMERA = new THREE.Vector3(-88, 58, -12), BAS_HEDEF = new THREE.Vector3(0, 0, -22);
+  const BAS_KAMERA = new THREE.Vector3(-88, 58, -12 + DAR_KAYMA), BAS_HEDEF = new THREE.Vector3(0, 0, -22 + DAR_KAYMA);
 
   // ---------- Gezinme: klavye, ekran düğmeleri, küçük harita ----------
   // Ok tuşları ya da WASD kaydırır, Q/E döndürür, + ve - yakınlaştırır. Ekran düğmeleri aynı işi yapar.
@@ -1184,7 +1185,7 @@
   // ---------- Döngü ----------
   const saat = new THREE.Clock();
   const v = new THREE.Vector3();
-  let kareSayisi = 0;
+  let kareSayisi = 0, filmYakin = 0, filmOran = 0; // geniş ekranda film kırpılarak dolar: harita aynı yakınlıkla başlayıp açılır
   let istek = 0, calisiyor = false, baglamYok = false;
   // Döngüyü başlatır ya da kaldığı yerden sürdürür; durduğu süre sahne saatine eklenmez
   function surdur() {
@@ -1200,6 +1201,9 @@
     if (baglamYok) return;
     const gecen = saat.getDelta(), dt = Math.min(gecen, 0.05);
     const t = saat.elapsedTime;
+    // Film haritayı örterken çizim durur: video takılmaz, pil harcanmaz
+    if (kareSayisi > 12 && IZ.film && IZ.film.oynuyor) { istek = requestAnimationFrame(kare); return; }
+    if (filmYakin) { filmYakin = Math.max(0, filmYakin - Math.min(gecen, 0.1) / 2.2); camera.zoom = 1 + filmOran * filmYakin * filmYakin * (3 - 2 * filmYakin); camera.updateProjectionMatrix(); }
 
     gokyuzu.guncelle(dt, t);
     const isik = gokyuzu.isik;
@@ -1334,7 +1338,10 @@
   // Adres çubuğundaki #yer-kimliği ile doğrudan bir yere açılır
   let acilisYeri = '';
   try { acilisYeri = decodeURIComponent(location.hash.slice(1)); } catch (e) { /* bozuk adres */ }
-  if (!yerBul(acilisYeri) && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  function suzulKur() {
+    if (yerBul(acilisYeri) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // Film oynadıysa kamera zaten yerindedir, süzülüş yinelenmez
+    if (IZ.film && IZ.film.oynuyor) { document.body.classList.add('acilis'); IZ.film.kapanis = (oynadi, oran) => { if (oran > 1.02) { filmYakin = 1; filmOran = oran - 1; } setTimeout(perdeAc, 500); }; return; }
     const kure1 = new THREE.Spherical().setFromVector3(BAS_KAMERA.clone().sub(BAS_HEDEF));
     ucus = { t: 0, n0: BAS_HEDEF.clone(), n1: BAS_HEDEF.clone(), kure0: new THREE.Spherical(kure1.radius * 0.86, 1.349, kure1.theta), kure1 };
     document.body.classList.add('acilis');
@@ -1353,10 +1360,11 @@
   goruntu.hazirla().catch(() => {}).then(() => {
     saat.getDelta();
     calisiyor = true;
+    suzulKur();
     kare();
     document.body.classList.add('hazir');
     kalaniKur();
-    setTimeout(perdeAc, 9000);
+    setTimeout(() => { if (!(IZ.film && IZ.film.suruyor)) perdeAc(); }, 9000);
     if (yerBul(acilisYeri)) sec(acilisYeri);
   });
 

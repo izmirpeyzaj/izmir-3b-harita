@@ -172,15 +172,15 @@
   document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('button, a, [role=button], summary') && !S.taksi) tikla('tik'); }, true);
 
   // ---------- Açma, kapama, kısma ----------
-  let kisik = false, uyanik = false;
+  let kisik = false, uyanik = false, sus = !!(IZ.film && IZ.film.suruyor); // açılış filmi kendi müziğiyle oynar
   function duzey() {
     if (!b) return;
     const t = b.currentTime;
-    ana.gain.setTargetAtTime(ayar.acik ? 1 : 0, t, 0.05);
+    ana.gain.setTargetAtTime(ayar.acik && !sus ? 1 : 0, t, 0.05);
     kanal.muzik.gain.setTargetAtTime(duzeyMuzik(), t, 0.25);
     kanal.ortam.gain.setTargetAtTime(ayar.ortam * (kisik ? 0.35 : 1), t, 0.25);
     kanal.menu.gain.setTargetAtTime(ayar.menu, t, 0.05);
-    if (ayar.muzik && ayar.acik) muzikBasla(); else muzikDur();
+    if (ayar.muzik && ayar.acik && !sus) muzikBasla(); else muzikDur();
   }
   function uyandir() {
     if (!kur()) return;
@@ -224,6 +224,7 @@
   IZ.ses = {
     ayar, ayarla, uyandir, hazir, cal, tikla,
     kis(d) { kisik = d; duzey(); },
+    sustur(d) { sus = d; duzey(); },
     yenile: duzey,
     get baglam() { return kur(); }, get cikis() { return kanal.oyun; }, get hazirMi() { return !!tampon.motor; },
     parcaSec, get parca() { return calar ? { id: calar.dataset.id, an: calar.currentTime, caliyor: !calar.paused } : null; }
