@@ -318,20 +318,42 @@
   }
   let listelenen = []; // listede o an görünen yerler, sırasıyla: süzgeçli tur bunları gezer
   const suzgecVar = () => !!(seciliRota || seciliIlgi || seciliIlce || ara.value.trim());
+  // Aramada Türkçe harfler sadeleşir: "IZMIR", "izmir", "İzmir" ve "ızmır" aynı sonucu verir. Sözcük başından eşleşir ("han" Hanım'ı da bulur, "orhan"ı bulmaz).
+  const sade = (s) => s.toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/̇/g, '').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/[öô]/g, 'o').replace(/ü/g, 'u').replace(/[âà]/g, 'a').replace(/[îì]/g, 'i').replace(/[ûù]/g, 'u').replace(/\s+/g, ' ');
+  const sozBasi = (metin, soz) => (' ' + metin).replace(/[^a-z0-9]+/g, ' ').includes(' ' + soz);
+  let aramaMetni = null;
+  function aramadakiler(soz) {
+    aramaMetni = aramaMetni || new Map(yerler.map((y) => { const v = y.veri; return [y, [sade([v.ad, v.arama, (IZ.OTEKI_ADLAR || {})[v.id], [].concat((IZ.ESANLAM || {})[v.id] || []).join(' '), v.semt, v.ilce].filter(Boolean).join(' ') + ' ' + v.ilgi.map((i) => IZ.ILGILER[i].ad).join(' ')), sade(v.aciklama || '')]]; }));
+    const gor = yerler.filter((y) => y.grup.visible), sozler = sade(soz).replace(/[^a-z0-9]+/g, ' ').trim().split(' '), bul = (i) => gor.filter((y) => sozler.every((s) => sozBasi(aramaMetni.get(y)[i], s)));
+    const ilk = bul(0);
+    return ilk.length ? ilk : bul(1); // adında, semtinde yoksa anlatısında aranır
+  }
+  function semttekiler(soz) { const s = sade(soz); return s.length < 3 ? [] : (IZ.SEMTLER || []).filter(([ad]) => sozBasi(sade(ad), s)).slice(0, 3); }
   function listeyiCiz() {
     // Yeniden çizimde kaydırma yeri ve klavye odağı korunur
     const kaydirma = liste.scrollTop, odak = liste.contains(document.activeElement) ? document.activeElement.dataset.id : null;
     liste.innerHTML = '';
-    // Aramada Türkçe harfler sadeleşir: "IZMIR", "izmir", "İzmir" ve "ızmır" aynı sonucu verir.
-    const sade = (s) => s.toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/̇/g, '').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/[öô]/g, 'o').replace(/ü/g, 'u').replace(/[âà]/g, 'a').replace(/[îì]/g, 'i').replace(/[ûù]/g, 'u').replace(/\s+/g, ' ');
-    const aranan = sade(ara.value.trim());
-    const gorunen = yerler.filter((y) => y.grup.visible && (!aranan || sade(y.veri.ad + ' ' + (y.veri.arama || '') + ' ' + (y.veri.semt || '') + ' ' + y.veri.ilce + ' ' + y.veri.ilgi.map((i) => IZ.ILGILER[i].ad).join(' ')).includes(aranan)));
+    const aranan = ara.value.trim();
+    const gorunen = aranan ? aramadakiler(aranan) : yerler.filter((y) => y.grup.visible), semtler = aranan ? semttekiler(aranan) : [];
     if (seciliRota) gorunen.sort((a, b) => seciliRota.yerler.indexOf(a.veri.id) - seciliRota.yerler.indexOf(b.veri.id)); // rota kendi sırasıyla
-    if (!gorunen.length) {
-      const li = document.createElement('li');
+    semtler.forEach(([ad, ilce, id]) => {
+      const li = liste.appendChild(document.createElement('li')), b = li.appendChild(document.createElement('button')), yakin = yerBul(id);
+      if (!yakin) { li.remove(); return; }
+      b.type = 'button';
+      b.className = 'semtSonuc';
+      b.dataset.id = id;
+      b.append(IZ.ikon('tumu'), ad + ', ' + ilce);
+      b.appendChild(document.createElement('small')).textContent = yakin.veri.ad;
+      b.addEventListener('click', () => sec(id));
+    });
+    if (!gorunen.length && !semtler.length) {
+      const li = liste.appendChild(document.createElement('li')), b = document.createElement('button');
       li.className = 'bos';
-      li.textContent = 'Eşleşen yer yok.';
-      liste.appendChild(li);
+      li.appendChild(document.createElement('span')).textContent = 'Eşleşen yer yok.';
+      b.type = 'button';
+      b.textContent = 'Aramayı ve süzgeçleri temizle';
+      b.addEventListener('click', () => { ara.value = ''; suzgecSec(null, ''); ara.focus(); });
+      li.appendChild(b);
     }
     listelenen = gorunen.map((y) => y.veri.id);
     turListe.hidden = !suzgecVar() || gorunen.length < 2;
@@ -527,8 +549,11 @@
     kartEkleri(y.veri);
     if (IZ.rehber && !IZ.sahne.oyunAktif) IZ.rehber.kart(y.veri); // hikâye ve sesli anlatım (js/hikaye.js)
     ilceHaritasiniGuncelle(y.veri.ilce);
-    if (kart.hidden) kartGenislet(false);
+    const yeniAcildi = kart.hidden, odak = document.activeElement;
+    if (yeniAcildi) kartGenislet(false);
     kart.hidden = false;
+    // Klavyeyle açılan kart odağı alır, kapanınca geldiği yere verir
+    if (yeniAcildi && klavyede && turZaman === null && !IZ.sahne.oyunAktif) { kartAcan = odak && odak !== document.body ? odak : null; document.getElementById('kartAd').focus({ preventScroll: true }); }
     document.getElementById('kartGovde').scrollTop = 0;
     listedeIsaretle();
     etiketKirli = true;
@@ -596,7 +621,6 @@
     const g = (COG.gercek || {})[v.id];
     if (g) {
       baglanti('Yol tarifi', 'https://www.google.com/maps/dir/?api=1&destination=' + g[0] + ',' + g[1]);
-      baglanti('OpenStreetMap', 'https://www.openstreetmap.org/?mlat=' + g[0] + '&mlon=' + g[1] + '#map=17/' + g[0] + '/' + g[1]);
     }
     IZ.gurur.kartEkle(v, bag); // "Fuarı yaşa", "9 Eylül 1922" (js/gurur.js)
   }
@@ -703,6 +727,9 @@
   function solAyarla(acik) {
     sol.classList.toggle('kapali', !acik);
     listeDugme.setAttribute('aria-expanded', String(acik));
+    // Telefonda arama da bu düğmenin içindedir: adı ve simgesi bunu söyler
+    listeDugme.querySelector('span').textContent = !darEkran.matches ? 'Liste' : acik ? 'Kapat' : 'Ara';
+    listeDugme.querySelector('use').setAttribute('href', darEkran.matches && !acik ? '#i-ara' : '#i-ok');
     etiketKirli = true;
   }
   solAyarla(!darEkran.matches);
@@ -730,19 +757,36 @@
   tutamac.addEventListener('pointercancel', () => { cekis = null; kart.style.transform = ''; });
   tutamac.addEventListener('click', () => { if (!cekildi) kartGenislet(!kart.classList.contains('genis')); cekildi = false; });
 
+  // Son işlem klavyeyle mi yapıldı? (odak yalnız o zaman taşınır, fareyle gezenin önüne çıkmaz)
+  let klavyede = false, kartAcan = null;
+  window.addEventListener('keydown', (e) => { if (/^(Tab|Enter| |Arrow.*|Page.*|Escape)$/.test(e.key)) klavyede = true; }, true);
+  window.addEventListener('pointerdown', () => { klavyede = false; }, true);
+  const odakVer = (o) => { const h = o && o.isConnected && o.offsetParent ? o : o && o.dataset && o.dataset.id ? liste.querySelector('button[data-id="' + o.dataset.id + '"]') : null; (h && h.offsetParent ? h : listeDugme).focus({ preventScroll: true }); };
+  // Defter ve Hakkında: klavyeyle açılınca odak içeri girer, kapanınca açan düğmeye döner
+  ['defter', 'hakkinda'].forEach((id) => {
+    const p = document.getElementById(id);
+    let acan = null;
+    if (!p) return;
+    p.tabIndex = -1;
+    new MutationObserver(() => {
+      if (!p.hidden) { if (klavyede && !p.contains(document.activeElement)) { acan = document.activeElement; p.focus({ preventScroll: true }); } } else { if (acan && (document.activeElement === document.body || p.contains(document.activeElement))) odakVer(acan); acan = null; }
+    }).observe(p, { attributes: true, attributeFilter: ['hidden'] });
+  });
   function kartiKapat() {
     if (IZ.rehber) IZ.rehber.sus();
+    const icte = klavyede && kart.contains(document.activeElement);
     kart.hidden = true;
+    if (icte) { odakVer(kartAcan); kartAcan = null; }
     secili = null;
     listedeIsaretle();
     etiketKirli = true;
     history.replaceState(null, '', location.pathname + location.search);
   }
   function komsu(adim) {
-    const g = yerler.filter((y) => y.grup.visible);
+    const g = suzgecVar() && listelenen.length > 1 ? listelenen.map(yerBul) : yerler.filter((y) => y.grup.visible);
     if (!g.length) return;
     const i = g.indexOf(secili);
-    sec(g[(i + adim + g.length) % g.length].veri.id);
+    sec(g[i < 0 ? (adim > 0 ? 0 : g.length - 1) : (i + adim + g.length) % g.length].veri.id);
   }
   const turDugme = document.getElementById('tur');
   let turZaman = null, turYerleri = [], turSira = -1, turBekle = 7;
@@ -778,7 +822,7 @@
     if (!turYerleri.length) return;
     turSira = -1;
     turZaman = 0;
-    controls.autoRotate = true;
+    controls.autoRotate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     controls.autoRotateSpeed = 1.2;
     turAdim();
   }
@@ -797,8 +841,11 @@
   window.addEventListener('keydown', (e) => {
     if (IZ.sahne.kameraSerbest) return; // uçuş ve vapur oyunları kendi tuşlarını dinler
     const oyunda = IZ.sahne.oyunAktif;
+    if (e.ctrlKey || e.metaKey || e.altKey) return; // tarayıcının kendi kısayolları (büyütme, geri) çalışsın
     if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-    if (e.key === 'Escape') { turDurdur(); kartiKapat(); }
+    // Klavyeyle bir panelin içinde gezene harita kısayolları karışmaz: oklar paneli kaydırır
+    if (e.key !== 'Escape' && klavyede && e.target.closest && e.target.closest('#sol, #kart, #oyun, #defter, #kesfet, #hakkinda, #kaliteMenu, #sesMenu, #profilMenu, dialog') && !/^Page/.test(e.key)) return;
+    if (e.key === 'Escape') { if (!document.querySelector('dialog[open], #hakkinda:not([hidden]), #defter:not([hidden]), #kesfet:not([hidden]), #sesMenu:not([hidden]), #kaliteMenu:not([hidden])')) { turDurdur(); kartiKapat(); } }
     else if (e.key === 'PageDown' && !oyunda) { turDurdur(); komsu(1); e.preventDefault(); }
     else if (e.key === 'PageUp' && !oyunda) { turDurdur(); komsu(-1); e.preventDefault(); }
     else if (GEZ_TUS[e.key]) { gezTus[GEZ_TUS[e.key]] = true; turDurdur(); e.preventDefault(); }

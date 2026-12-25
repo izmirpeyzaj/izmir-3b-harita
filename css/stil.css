@@ -1003,7 +1003,7 @@ body:has(:is(#oyun, #defter, #hakkinda):not([hidden])) .yDavet { display: none; 
   #turListe { margin: 0 12px 8px; }
   #modlar { top: 8px; right: 8px; flex-direction: row; z-index: 6; }
   #modlar > button { width: 44px; height: 44px; padding: 0; }
-  #modlar > button span { display: none; }
+  #modlar > button > span:not(.pResim) { display: none; }
   #modlar > :is(#kaliteDugme, #sesDugme, #dilDugme) { margin: 0; }
   #kaliteDugme::before { display: none; }
   #kaliteMenu, #sesMenu { top: calc(100% + 8px); right: 0; max-height: calc(100vh - 76px); max-height: calc(100dvh - 76px); overflow-y: auto; }
