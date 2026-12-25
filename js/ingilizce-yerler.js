@@ -314,7 +314,7 @@
     'beydag-baraji': 'Beydağ Dam',
     'buca-golet': 'Buca Gölet'
   };
-  const KONU = { tarih: 'history architecture', muze: 'museum art', yeme: 'food drink restaurant cafe', alisveris: 'shopping mall market', eglence: 'fun sport nightlife entertainment', doga: 'nature seaside beach park', cocuk: 'children kids family', otel: 'hotel accommodation' };
+  const KONU = { tarih: 'history architecture', muze: 'museum art', yeme: 'food drink restaurant cafe', alisveris: 'shopping mall market', eglence: 'fun sport nightlife entertainment', doga: 'nature seaside park', cocuk: 'children kids family', otel: 'hotel accommodation' };
   IZ.YERLER.forEach((v) => {
     const c = YERLER[v.id];
     if (!c) return;

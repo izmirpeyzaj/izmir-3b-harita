@@ -638,6 +638,8 @@
       var dugme = document.getElementById('dilDugme'), oneri = document.getElementById('dilOneri');
       function sec(dil) {
         oneri.hidden = true;
+        // İlk gelişte dil değiştiren yabancı da şehri gün batımında görsün
+        try { if (document.documentElement.dataset.ilkgece) localStorage.removeItem('izmir-geldi'); } catch (e) { /* saklama kapalı */ }
         try { localStorage.setItem('izmir-dil', dil); } catch (e) { /* saklama kapalı */ }
         if (dil !== (secim === 'en' ? 'en' : 'tr')) location.href = location.pathname + '?dil=' + dil + location.hash;
       }

@@ -581,7 +581,7 @@ IZ.YERLER = [
 ];
 
 // İlgi alanı kataloğundaki yerler (js/mekanlar.js, araclar/mekanlar.json dosyasından üretilir)
-(IZ.MEKANLAR || []).forEach((m) => IZ.YERLER.push(Object.assign({ kategori: IZ.TUR_KATEGORI[m.tur] || 'kultur', boy: 4, kucuk: true }, m)));
+(IZ.MEKANLAR || []).forEach((m) => IZ.YERLER.push(Object.assign({ kategori: m.tur === 'sokak' && m.ilgi[0] === 'yeme' ? 'yeme' : IZ.TUR_KATEGORI[m.tur] || 'kultur', boy: 4, kucuk: true }, m)));
 
 // İlçeler: liste ve tur bu sırayla ilerler. Aşağıda adı geçmeyen yerler Konak'tadır.
 IZ.ILCELER = ['Konak', 'Çiğli', 'Karşıyaka', 'Bayraklı', 'Bornova', 'Buca', 'Gaziemir', 'Karabağlar', 'Balçova', 'Narlıdere',

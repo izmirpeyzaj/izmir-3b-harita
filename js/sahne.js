@@ -303,12 +303,11 @@
   });
   ilceSecim.addEventListener('change', () => { suzgecSec(seciliIlgi, ilceSecim.value); if (seciliIlce) ilceyeGit(seciliIlce, true); });
 
-  (IZ.ROTALAR || []).forEach((r) => rotaSecim.add(new Option(r.ad, r.id)));
   // Adım adım keşif rotaları (js/gunluk.js) sonradan yüklenir; menü ilk açıldığında eklenir
   function kesifRotalari() {
     if (!IZ.gunluk || !IZ.gunluk.rotalar || rotaSecim.querySelector('optgroup')) return;
     const g = document.createElement('optgroup');
-    g.label = 'Keşif rotaları';
+    g.label = IZ.cevir ? IZ.cevir('Keşif rotaları') : 'Keşif rotaları';
     IZ.gunluk.rotalar().forEach((r) => g.append(new Option(r.ad, 'kesif:' + r.id)));
     rotaSecim.append(g);
   }
@@ -811,6 +810,7 @@
   listeDugme.addEventListener('click', () => {
     const acik = sol.classList.contains('kapali');
     solAyarla(acik);
+    if (acik && darEkran.matches) ara.focus();
     if (!darEkran.matches) try { localStorage.setItem(LISTE_ACIK, acik ? '1' : '0'); } catch (e) { /* saklama kapalı */ }
   });
   // Harita sürüklenirken ikincil paneller çekilir
@@ -1243,7 +1243,14 @@
     const b = document.getElementById('bildirim');
     if (!b) return;
     if (ilkGece) b.dataset.gece = '1';
-    b.textContent = ilkGece ? (dikTelefon.matches ? 'İzmir\'de şu an gece. Görmek için sağdaki ışık düğmesine dokunun.' : 'İzmir\'de şu an gece. Görmek için Şimdi\'ye dokunun.') : darEkran.matches || DOKUNMATIK ? 'Tek parmak: kaydır · İki parmak: yakınlaş ve döndür' : 'Sürükle: kaydır · Sağ tuş: döndür · Tekerlek: yakınlaş · Ok tuşları da çalışır';
+    b.textContent = ilkGece ? 'İzmir\'de şu an gece.' : darEkran.matches || DOKUNMATIK ? 'Tek parmak: kaydır · İki parmak: yakınlaş ve döndür' : 'Sürükle: kaydır · Sağ tuş: döndür · Tekerlek: yakınlaş · Ok tuşları da çalışır';
+    if (ilkGece) {
+      const g = document.createElement('button');
+      g.type = 'button';
+      g.textContent = 'Şimdiki hâlini göster';
+      g.addEventListener('click', () => { b.hidden = true; document.getElementById('modlar').classList.add('acik'); document.querySelector('#modlar button[data-mod="simdi"]').click(); });
+      b.append(' ', g);
+    }
     b.hidden = false;
     let ipucu = null; // ekranda duran yazı (İngilizce görünümde çevrilmiş olabilir)
     requestAnimationFrame(() => { ipucu = b.textContent; });

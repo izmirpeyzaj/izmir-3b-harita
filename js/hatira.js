@@ -140,6 +140,9 @@
         son.append(IZ.ikon('onay'), p);
         f.replaceWith(son);
         document.querySelectorAll('.hatiraBos').forEach((e) => { e.hidden = true; });
+        // Yazan kendi hatırasını hemen görür; kayıt onaylanana kadar yalnız bu sayfada durur
+        const ul = document.querySelector('.hatiralar');
+        if (ul) { const li = el('li', 'hatira bekleyen'), alt = el('div', 'hatiraAlt'); alt.append(el('b', '', 'Onay bekliyor, yalnız siz görüyorsunuz'), el('small', 'ceviriYok', adi[yer.value] || '')); li.append(el('p', 'ceviriYok', yazi), alt); ul.prepend(li); }
         son.focus();
         if (IZ.ses && IZ.ses.tikla) IZ.ses.tikla('rozet');
       } catch (x) { hata.textContent = x.message; gonder.disabled = false; }

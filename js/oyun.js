@@ -567,7 +567,7 @@
           toplanan++;
           mesaj = 2.5;
           $('oyunMetin').className = 'dogru';
-          $('oyunMetin').textContent = 'Simit alındı: ' + s.ad;
+          $('oyunMetin').textContent = 'Gevrek alındı: ' + s.ad;
         } else if (d < enUzak) { enUzak = d; enYakin = s; }
       });
       $('oyunPuan').textContent = toplanan + '/' + ADET + ' gevrek · ' + sureYaz(sure);

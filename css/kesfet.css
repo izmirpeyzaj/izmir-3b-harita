@@ -439,3 +439,10 @@ body.seyret > :not(#seyret, #sahne) { display: none !important; }
   #liste { overflow: visible; flex: none; }
 }
 #liste button { scroll-margin-top: 48px; }
+
+/* Rota paneli: "Sıradaki durak" düğmesi her pencere boyunda görünür kalır */
+#gunluk[data-gorunum="rota"] .oyunAlt { position: sticky; bottom: 0; padding: 8px 0 4px; background: var(--panel); }
+@media (min-width: 721px) { #gunluk[data-gorunum="rota"] { max-height: calc(100% - 32px); padding-bottom: 8px; } }
+#liste .semtSonuc .ikon { margin-left: 0; }
+.hatira.bekleyen { border-left-style: dashed; }
+#bildirim button { min-height: 44px; margin: -8px -6px -8px 2px; padding: 0 8px; pointer-events: auto; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
