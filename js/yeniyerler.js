@@ -33,8 +33,8 @@
   IZ.YENIYERLER = [
     {
       id: 'ilk-kursun-aniti', ad: 'İlk Kurşun Anıtı (Hasan Tahsin)', kategori: 'anit', tur: 'anit', ilce: 'Konak', semt: 'Konak Meydanı', yil: '1974', gercek: [38.4194, 27.1284], alan: 2.0,
-      aciklama: 'Konak Meydanı\'ndaki bu anıt, gazeteci Hasan Tahsin\'in anısına dikildi. 15 Mayıs 1919\'da Yunan birlikleri İzmir\'e çıktığında Hasan Tahsin o günün kargaşasında hayatını kaybetti. İşgale karşı ilk kurşunu onun attığı kabul edilir, ama tarihçiler bu konuda aynı görüşte değildir. Heykeltıraş Turgut Pura\'nın eseri olan anıt, 15 Mayıs 1974\'te açıldı. Heykelin bir elinde silah, öbür elinde bayrak var. Kaidenin iki yanındaki kabartmalar Kurtuluş Savaşı\'nın insanlarını anlatır. Her 15 Mayıs\'ta burada anma töreni yapılır.',
-      web: 'https://en.wikipedia.org/wiki/First_Bullet_Monument', webTur: 'vikipedi', ilgi: ['tarih']
+      aciklama: 'Konak Meydanı\'ndaki bu anıt, asıl adı Osman Nevres olan gazeteci Hasan Tahsin\'in anısına dikildi. Hasan Tahsin, Yunan birliklerinin İzmir\'e çıktığı 15 Mayıs 1919\'da, işgalin ilk gününde Yunan askerlerince öldürüldü. İşgale karşı ilk kurşunu onun attığı kabul edilir; tarihçiler bu konuda aynı görüşte değildir. Heykeltıraş Turgut Pura\'nın eseri olan anıt, 15 Mayıs 1974\'te açıldı. Heykelin bir elinde silah, öbür elinde bayrak var. Kaidenin iki yanındaki kabartmalar Kurtuluş Savaşı\'nın insanlarını anlatır. Her 15 Mayıs\'ta burada anma töreni yapılır.',
+      web: 'https://ktb.gov.tr/EN-118989/hasan-tahsin-recep.html', webTur: 'resmi', ilgi: ['tarih']
     },
     {
       id: 'izmir-elektrik-fabrikasi', ad: 'İzmir Elektrik Fabrikası', kategori: 'tarihi', tur: 'fabrika', ilce: 'Konak', semt: 'Umurbey (eski Darağaç), Alsancak liman arkası', yil: '1928', gercek: [38.4396, 27.156], alan: 3.2,
@@ -63,7 +63,7 @@
     },
     {
       id: 'camlik-buharli-lokomotif-muzesi', ad: 'Çamlık Buharlı Lokomotif Müzesi', kategori: 'kultur', tur: 'acikmuze', ilce: 'Selçuk', semt: 'Çamlık', yil: '1997 (kuruluşu 1991)', gercek: [37.8843, 27.3817], alan: 3.2, dis: true,
-      aciklama: 'Selçuk\'un Çamlık köyündeki bu açık hava müzesi, buharlı trenleri sevenler için bir cennet. Eski İzmir-Aydın hattının üzerinde kurulan müzede, Almanya\'dan Amerika\'ya pek çok ülkede yapılmış otuz dolayında buharlı lokomotif var. Bir bölümü, lokomotifleri çevirmeye yarayan büyük döner köprünün etrafına dizilmiş. Atatürk\'ün kullandığı salon vagonu da burada. Müze, üç aylık bakımın ardından Temmuz 2026\'da yeniden ziyarete açıldı.',
+      aciklama: 'Selçuk\'un Çamlık köyündeki bu açık hava müzesi eski İzmir-Aydın hattının üzerinde kuruldu. Müzede Almanya\'dan Amerika\'ya pek çok ülkede yapılmış otuz dolayında buharlı lokomotif var. Bir bölümü, lokomotifleri çevirmeye yarayan büyük döner köprünün etrafına dizilmiş. Atatürk\'ün kullandığı salon vagonu da burada. Müze, üç aylık bakımın ardından Temmuz 2026\'da yeniden ziyarete açıldı.',
       web: 'https://en.wikipedia.org/wiki/%C3%87aml%C4%B1k_Railway_Museum', webTur: 'vikipedi', ilgi: ['muze', 'tarih', 'cocuk']
     },
     {
@@ -74,6 +74,7 @@
     {
       id: 'ilica-plaji', ad: 'Ilıca Plajı ve Termal Suları', kategori: 'doga', tur: 'plaj', ilce: 'Çeşme', semt: 'Ilıca', gercek: [38.3092, 26.3725], alan: 3.0, dis: true,
       aciklama: 'Ilıca, adını sıcak su kaynaklarından alır. Bu kaynakların bir kısmı denizin içindedir; termal su dipten yükselip deniz suyuna karışır. Yalnızca Ilıca Koyu\'nda 250\'den fazla sıcak su kaynağı belirlenmiştir. Plajın kumu ince ve açık renkli, denizi turkuazdır. Su uzun süre sığ kalır, kıyıdan epeyce açığa kadar yürüyebilirsiniz. Semt, 19. yüzyılın sonlarında İzmirlilerin yazlık yeri olarak büyümeye başladı. Bugün de geniş kumsalıyla çocuklu ailelerin rahat ettiği bir kıyıdır.',
+      ulasim: 'Fahrettin Altay\'daki ilçe terminalinden Çeşme yönüne otobüs kalkar; terminale metroyla gelinir. Ilıca\'ya uğrayan seferi seçin. Sefer saatlerine yola çıkmadan bakın.',
       web: 'https://tr.wikipedia.org/wiki/Ilıca,_Çeşme', webTur: 'vikipedi', ilgi: ['doga', 'cocuk', 'eglence']
     },
     {
@@ -83,12 +84,13 @@
     },
     {
       id: 'alacati-ot-festivali', ad: 'Alaçatı Pazarı ve Ot Festivali', kategori: 'alisveris', tur: 'koy', ilce: 'Çeşme', semt: 'Alaçatı', yil: '2010', gercek: [38.2837, 26.3753], alan: 2.6, dis: true,
-      aciklama: 'Ege mutfağının kalbi biraz da otlarda atar. Alaçatı\'da cumartesi günleri kurulan pazarda çevreden gelen üreticiler sebze, meyve ve yöre otlarını tezgâha dizer. Mevsimine göre enginar, şevketi bostan ve deniz börülcesi bulursunuz. Bu kültürü yaşatmak için 2010\'da Alaçatı Ot Festivali doğdu. Festivalde sokaklar tezgâhlarla dolar, aşçılar ot yemekleri pişirir, söyleşilerde bitkiler tanıtılır. Amaçlardan biri de unutulmaya yüz tutmuş ot yemeklerini yeniden sofraya taşımaktır.',
+      aciklama: 'Alaçatı\'da cumartesi günleri kurulan pazarda çevreden gelen üreticiler sebze, meyve ve yöre otlarını tezgâha dizer. Mevsimine göre enginar, şevketi bostan ve deniz börülcesi bulursunuz. Bu kültürü yaşatmak için 2010\'da Alaçatı Ot Festivali doğdu. Festivalde sokaklar tezgâhlarla dolar, aşçılar ot yemekleri pişirir, söyleşilerde bitkiler tanıtılır. Amaçlardan biri de unutulmaya yüz tutmuş ot yemeklerini yeniden sofraya taşımaktır.',
       web: 'https://www.visitizmir.org/en/Destination/22873', webTur: 'site', ilgi: ['yeme', 'alisveris', 'eglence']
     },
     {
       id: 'cesme-marina', ad: 'Çeşme Marina', kategori: 'eglence', tur: 'yatlimani', ilce: 'Çeşme', semt: 'Çeşme merkez', yil: '2010', gercek: [38.3216, 26.3013], alan: 3.0, dis: true,
       aciklama: 'Çeşme Marina, ilçe merkezinin kıyısında 2010\'da açıldı. Denizde 400, karada 100 tekne alacak büyüklükte planlandı. Tasarımında, Fransa\'daki ünlü kıyı yerleşimi Port Grimaud\'ya da imza atan Atelier Xavier Bohl ile Ayyapı Mimarlık çalıştı. Rıhtım boyunca yürürken bir yanda yelkenli direklerini, öbür yanda kafeleri ve dükkânları görürsünüz. Marina yalnız yazın değil, on iki ay açık kalacak biçimde kuruldu. Çeşme Kalesi de yakındadır; ikisini aynı yürüyüşte gezebilirsiniz.',
+      ulasim: 'Fahrettin Altay\'daki ilçe terminalinden Çeşme yönüne otobüs kalkar; terminale metroyla gelinir. Sefer saatlerine yola çıkmadan bakın.',
       web: 'https://www.yeniasir.com.tr/izmir/2010/07/28/cesme_marinayi_yildirim_acacak', webTur: 'site', ilgi: ['eglence', 'alisveris', 'yeme']
     },
     {
@@ -104,6 +106,7 @@
     {
       id: 'urla-sanat-sokagi', ad: 'Urla Sanat Sokağı', kategori: 'kultur', tur: 'koy', ilce: 'Urla', semt: 'Urla merkez', gercek: [38.322, 26.765], alan: 2.6, dis: true,
       aciklama: 'Urla\'nın merkezindeki bu taş döşeli sokakta sanatçılar hem üretir hem de yaptıklarını satar. Zafer Caddesi üzerindeki sokak bugün Sanat Sokağı adıyla tanınır. Eski evlerinin bir bölümü koruma altındadır; birçoğu onarılarak atölye, galeri ve kafeye dönüşmüştür. Kapılardan içeri bakarken seramikle, resimle ve el işleriyle karşılaşırsınız. Çok yakındaki Malgaca Pazarı da Urla\'nın en eski çarşı köşelerindendir. Burası içinden geçip gidilen bir yol değil, yavaş yavaş gezilecek bir yerdir.',
+      ulasim: 'Metroyla Fahrettin Altay\'a, oradan ESHOT otobüsüyle Urla\'ya gidilir. Sefer saatlerine yola çıkmadan bakın.',
       web: 'https://dergipark.org.tr/tr/pub/dae/issue/73099/1138651', webTur: 'site', ilgi: ['alisveris', 'eglence', 'tarih']
     },
     {
@@ -119,16 +122,19 @@
     {
       id: 'necati-cumali-evi', ad: 'Necati Cumalı Anı ve Kültür Evi', kategori: 'kultur', tur: 'ev', ilce: 'Urla', semt: 'Urla merkez', gercek: [38.3231, 26.764], alan: 2.3, dis: true,
       aciklama: 'Şair ve yazar Necati Cumalı\'nın ailesi, mübadeleyle gelip Urla\'ya yerleşti. Cumalı bu kasabada büyüdü, sonra bir süre Urla ve İzmir\'de avukatlık yaptı. Burada tanıdığı insanlar ve gördüğü davalar şiirlerine, öykülerine ve oyunlarına sızdı. Bahçe içindeki bu taş ev, ailesinin bağışıyla onun anısına ayrıldı. İçeride kişisel eşyaları, fotoğrafları ve eserleri sergilenir; alt katta bir de kitaplık odası vardır. Ev, Cumalı\'nın adını taşıyan caddenin üzerindedir.',
+      ulasim: 'Metroyla Fahrettin Altay\'a, oradan ESHOT otobüsüyle Urla\'ya gidilir. Sefer saatlerine yola çıkmadan bakın.',
       web: 'https://tr.wikipedia.org/wiki/Necati_Cumalı', webTur: 'vikipedi', ilgi: ['muze', 'tarih']
     },
     {
       id: 'seferihisar-cittaslow', ad: 'Seferihisar, Sakin Şehir', kategori: 'kultur', tur: 'koy', ilce: 'Seferihisar', semt: 'Seferihisar merkez', yil: '2009', gercek: [38.1968, 26.8405], alan: 2.6, dis: true,
       aciklama: 'Seferihisar, 2009\'da Cittaslow ağına katılarak Türkiye\'nin ilk sakin şehri oldu. Simgesi salyangoz olan bu ağ, kentlerin kendi hızını, yerel üretimini ve doğasını korumasını önemser. Burada hayat biraz da mandalina kokar. Seferihisar mandalinası, 2019\'da coğrafi işaretle tescillenen satsuma tipi bir meyvedir; bahçeleri Sığacık\'tan Ürkmez\'e uzanır. Çarşıda acele etmeden dolaşın, mevsimindeyse bir mandalina soyun. Sakin şehir olmanın ne demek olduğunu en güzel böyle anlarsınız.',
+      ulasim: 'Metroyla Fahrettin Altay\'a, oradan ESHOT otobüsüyle Seferihisar\'a gidilir. Sefer saatlerine yola çıkmadan bakın.',
       web: 'https://goturkiye.com/seferihisar', webTur: 'site', ilgi: ['yeme', 'doga', 'alisveris']
     },
     {
       id: 'akkum', ad: 'Akkum Plajı', kategori: 'doga', tur: 'plaj', ilce: 'Seferihisar', semt: 'Sığacık', gercek: [38.1907, 26.7727], alan: 2.9, dis: true,
       aciklama: 'Akkum, Sığacık\'a en yakın ve en sevilen plajdır. Geniş bir koyun içinde, turkuaz bir denize bakar. Koyda esen rüzgâr burayı rüzgâr sörfüne uygun kılar; dalış yapanlar da bu suları sever. Büyük Akkum\'un biraz kuzeyinde Küçük Akkum adlı ikinci bir kumsal vardır. Eylülde deniz, yaz aylarına göre biraz daha ılıktır; kalabalık sevmiyorsanız bunu aklınızda tutun. Plajda engelli ziyaretçiler için rampa ve ayrılmış şezlonglar da düşünülmüştür.',
+      ulasim: 'Metroyla Fahrettin Altay\'a, oradan ESHOT otobüsüyle Seferihisar\'a gidilir. Seferihisar\'dan Sığacık\'a minibüs vardır. Sefer saatlerine yola çıkmadan bakın.',
       web: 'https://www.visitizmir.org/de/Destinasyon/22552', webTur: 'site', ilgi: ['doga', 'eglence', 'cocuk']
     }
   ];

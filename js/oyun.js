@@ -60,7 +60,7 @@
     kutu.innerHTML = '<div class="oyunUst"><b>Oyunlar</b><span></span><button id="oyunCik" aria-label="Kapat">×</button></div>' +
       '<button class="oyunSecenek" id="oyunTaksi"><b>İzmir Taksi</b><small>Müşteriyi al, yetiştir. Drift, nitro, gevrek ve biraz da efsane; süre bitene kadar.</small></button>' +
       '<button class="oyunSecenek" id="oyunNeresi"><b>Neresi?</b><small>İpucunu okuyun, haritada doğru yapıya dokunun. 10 soru ya da herkese aynı günün beşi.</small></button>' +
-      '<button class="oyunSecenek" id="oyunMarti"><b>Martı uçuşu</b><small>Körfezin üstünde uçun, yapıların tepesindeki 20 simidi toplayın.</small></button>' +
+      '<button class="oyunSecenek" id="oyunMarti"><b>Martı uçuşu</b><small>Körfezin üstünde uçun, yapıların tepesindeki 20 gevreği toplayın.</small></button>' +
       '<button class="oyunSecenek" id="oyunKaptan"><b>Vapur kaptanı</b><small>Vapuru iskeleler arasında sürün, 3 dakikada en çok yolcuyu taşıyın.</small></button>' +
       '<button class="oyunSecenek" id="oyunVatman"><b>Tramvay ve İZBAN</b><small>Konak, Karşıyaka tramvayını ya da İZBAN\'ı gerçek durak sırasıyla sürün; platformda durun, kırmızıda bekleyin.</small></button>' +
       '<button class="oyunSecenek" id="oyunBisiklet"><b>Kordon\'da bisiklet</b><small>Gün batımında Konak\'tan Alsancak\'a sakin bir sürüş. Süre yok; gevrek toplayın, zil çalın.</small></button>';
@@ -570,14 +570,14 @@
           $('oyunMetin').textContent = 'Simit alındı: ' + s.ad;
         } else if (d < enUzak) { enUzak = d; enYakin = s; }
       });
-      $('oyunPuan').textContent = toplanan + '/' + ADET + ' simit · ' + sureYaz(sure);
+      $('oyunPuan').textContent = toplanan + '/' + ADET + ' gevrek · ' + sureYaz(sure);
       if (mesaj > 0) mesaj -= dt;
       else if (enYakin) {
         const p = enYakin.g.position;
         const aci = Math.atan2(p.z - konum.z, p.x - konum.x) - yon;
         const dy = p.y - konum.y;
         $('oyunMetin').className = '';
-        $('oyunMetin').innerHTML = '<span id="oyunOk">➤</span> En yakın simit ' + uzakYaz(enUzak) + (dy > 2.5 ? ' · yüksel ▲' : dy < -2.5 ? ' · alçal ▼' : '');
+        $('oyunMetin').innerHTML = '<span id="oyunOk">➤</span> En yakın gevrek ' + uzakYaz(enUzak) + (dy > 2.5 ? ' · yüksel ▲' : dy < -2.5 ? ' · alçal ▼' : '');
         $('oyunOk').style.transform = 'rotate(' + aci + 'rad)';
       }
       if (toplanan >= ADET) {
@@ -586,7 +586,7 @@
         const yeni = !eski || sure < eski;
         if (yeni) rekor.yaz('marti', Math.round(sure * 10) / 10);
         tuslar.hidden = true;
-        sonEkrani('Martı uçuşu bitti', ['20 simit ' + sureYaz(sure) + ' sürede toplandı.', yeni ? 'Yeni rekor!' + (eski ? ' Önceki: ' + sureYaz(eski) + '.' : '') : 'En iyi süreniz: ' + sureYaz(eski) + '.'], marti);
+        sonEkrani('Martı uçuşu bitti', ['20 gevrek ' + sureYaz(sure) + ' sürede toplandı.', yeni ? 'Yeni rekor!' + (eski ? ' Önceki: ' + sureYaz(eski) + '.' : '') : 'En iyi süreniz: ' + sureYaz(eski) + '.'], marti);
       }
     });
 

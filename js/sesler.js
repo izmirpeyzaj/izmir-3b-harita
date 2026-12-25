@@ -5,7 +5,9 @@
   const oku = (ad, ilk) => { try { const d = localStorage.getItem('izmir-ses-' + ad); return d === null ? ilk : Number(d); } catch (e) { return ilk; } };
   const yaz = (ad, d) => { try { localStorage.setItem('izmir-ses-' + ad, String(d)); } catch (e) { /* saklama kapalı */ } };
   // Kullanıcının düzeyleri 0..1; acik bütün sesi açıp kapatır
-  const ayar = { acik: oku('acik', 1), muzik: oku('muzik', 0.5), ortam: oku('ortam', 0.6), menu: oku('menu', 0.6) };
+  // Veri tasarrufu açıksa ya da bağlantı yavaşsa ses kapalı başlar; kayıtlar ancak açılınca iner
+  const ag = navigator.connection || {}, tutumlu = ag.saveData || /2g|3g/.test(ag.effectiveType || '');
+  const ayar = { acik: oku('acik', tutumlu ? 0 : 1), muzik: oku('muzik', 0.5), ortam: oku('ortam', 0.6), menu: oku('menu', 0.6) };
   let b = null, ana, kanal = {}, tampon = {}, hazirSoz = null;
 
   function kur() {
@@ -212,6 +214,7 @@
     PARCALAR.forEach((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.ad; parcaKutu.append(o); });
     parcaKutu.addEventListener('change', () => parcaSec(parcaKutu.value));
     dugme.addEventListener('click', () => { menu.hidden = !menu.hidden; dugme.setAttribute('aria-expanded', String(!menu.hidden)); });
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { menu.hidden = true; dugme.setAttribute('aria-expanded', 'false'); dugme.focus({ preventScroll: true }); e.stopImmediatePropagation(); } }, true);
     menu.querySelector('[data-ses=acik]').addEventListener('click', () => ayarla('acik', ayar.acik ? 0 : 1));
     menu.querySelectorAll('input').forEach((i) => i.addEventListener('input', () => ayarla(i.dataset.ses, i.value / 100)));
     document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !menu.contains(e.target) && !dugme.contains(e.target)) { menu.hidden = true; dugme.setAttribute('aria-expanded', 'false'); } });

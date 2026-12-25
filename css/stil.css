@@ -63,10 +63,15 @@ a { color: inherit; }
 #liste, #kartGovde, #defter, #hakkinda, #oyun, #cipler { scrollbar-width: thin; scrollbar-color: var(--kenar) transparent; }
 
 /* Açılış ekranı: haritanın ilk karesi (gorsel/acilis*.webp); ilerleme çubuğu rıhtıma yaklaşan vapurdur */
-#yukleniyor { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; justify-content: flex-end; color: #f8f3e8; background: #1d5f8f url(../gorsel/acilis.webp) center / cover; transition: opacity 0.9s 0.1s, visibility 0s 1s; }
-@media (max-aspect-ratio: 4/5) { #yukleniyor { background-image: url(../gorsel/acilis-dar.webp); } }
-#yukleniyor::before { content: ""; position: absolute; inset: 40% 0 0; background: linear-gradient(#0c192d00, #0c192dcc 78%); }
-body.hazir #yukleniyor { opacity: 0; visibility: hidden; pointer-events: none; }
+#yukleniyor { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; justify-content: flex-end; color: #f8f3e8; transition: visibility 0s 3.2s; }
+.acilisResim { position: absolute; inset: 0; background: #14263f center / cover; transition: opacity 0.9s 0.1s; }
+#yukleniyor::before { transition: opacity 0.8s 2.2s; content: ""; position: absolute; inset: 40% 0 0; background: linear-gradient(#0c192d00, #0c192dcc 78%); }
+body.hazir #yukleniyor { visibility: hidden; pointer-events: none; }
+body.hazir :is(.acilisResim, .acilisYazi, #yuklemeCubugu, #yuklemeYazi) { opacity: 0; }
+body.hazir #yukleniyor::before { opacity: 0; }
+/* Fotoğraf erir, şehrin adı canlı görüntünün üstünde bir süre daha durur */
+.acilisYazi { transition: opacity 0.8s 2.2s; }
+#yuklemeCubugu, #yuklemeYazi { transition: opacity 0.5s; }
 .acilisYazi { position: relative; padding: 0 clamp(24px, 5vw, 72px) 64px; }
 .acilisAd { margin: 0; font: 400 clamp(76px, 13vw, 168px)/1 var(--baslik); letter-spacing: -0.02em; }
 #yuklemeYazi { margin: 14px 0 0; font-size: 17px; }
@@ -383,7 +388,7 @@ body.ucus #oyun { top: 16px; }
 
   #modlar { top: 126px; right: 8px; flex-direction: column; z-index: 3; }
   #modlar > button { width: 44px; height: 44px; padding: 0; }
-  #modlar > button span { display: none; }
+  #modlar > button > span:not(.pResim) { display: none; }
   #modlar > #kaliteDugme { margin: 5px 0 0; }
   #kaliteDugme::before { width: 28px; height: 1px; margin: -50px 0 0; }
   #kaliteMenu, #sesMenu { top: 0; right: calc(100% + 8px); }
@@ -1013,7 +1018,7 @@ body:has(:is(#oyun, #defter, #hakkinda):not([hidden])) .yDavet { display: none; 
   #turListe { margin: 0 12px 8px; }
   #modlar { top: 8px; right: 8px; flex-direction: row; z-index: 6; }
   #modlar > button { width: 44px; height: 44px; padding: 0; }
-  #modlar > button span { display: none; }
+  #modlar > button > span:not(.pResim) { display: none; }
   #modlar > :is(#kaliteDugme, #sesDugme, #dilDugme) { margin: 0; }
   #kaliteDugme::before { display: none; }
   #kaliteMenu, #sesMenu { top: calc(100% + 8px); right: 0; max-height: calc(100vh - 76px); max-height: calc(100dvh - 76px); overflow-y: auto; }
@@ -1070,7 +1075,7 @@ body:has(:is(#oyun, #defter, #hakkinda):not([hidden])) .yDavet { display: none; 
   #bultenZil.yeni:not(:hover, :focus-visible) { animation: zilYan 9s 3s infinite; }
   #bultenZil.yeni i { animation: zilRozet 9s 3s infinite; }
 }
-@keyframes zilYan { 0%, 7%, 14%, 100% { color: var(--kiremit); background: transparent; } 3.5%, 10.5% { color: #fff; background: #a8412a; } }
+@keyframes zilYan { 0%, 7%, 14%, 100% { color: var(--kiremit); background: var(--panel); } 3.5%, 10.5% { color: #fff; background: #a8412a; } }
 @keyframes zilRozet { 0%, 7%, 14%, 100% { transform: none; } 3.5%, 10.5% { transform: scale(1.25); } }
 /* Dik telefonda başlıkta, Liste düğmesinin solunda durur (js/etkinlik.js taşır) */
 #solBaslik > #bultenZil { position: absolute; inset: 0 80px 0 auto; margin: auto 0; z-index: 1; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1px solid var(--kenar); border-radius: 4px; background: var(--panel); }

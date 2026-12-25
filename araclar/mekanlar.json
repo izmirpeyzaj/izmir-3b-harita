@@ -485,7 +485,7 @@
    "eglence"
   ],
   "kaynak": "https://tr.wikipedia.org/wiki/Kordon_(%C4%B0zmir)",
-  "aciklama": "Kordon, Konak'ta Cumhuriyet Meydanı ile Alsancak Limanı arasında körfez kıyısı boyunca uzanan cadde ve kamusal kıyı şerididir. Kökeni 1868'de yapımına başlanan İzmir rıhtımına dayanıyor; bugünkü geniş yeşil alanlar 1990'ların sonundaki dolgunun parka dönüştürülmesiyle oluştu. Çimlerde oturmak, yürüyüş ve bisiklet yollarında dolaşmak ve gün batımında körfez manzarasını izlemek en yaygın etkinlikler. Alsancak ve Pasaport vapur iskeleleri Kordon üzerinde; akşamüstü saatleri en canlı zaman."
+  "aciklama": "Kordon, Konak'ta Cumhuriyet Meydanı ile Alsancak Limanı arasında körfez kıyısı boyunca uzanan cadde ve kamusal kıyı şerididir. Kökeni 1869'da yapımına başlanan İzmir rıhtımına dayanıyor; bugünkü geniş yeşil alanlar 1990'ların sonundaki dolgunun parka dönüştürülmesiyle oluştu. Çimlerde oturmak, yürüyüş ve bisiklet yollarında dolaşmak ve gün batımında körfez manzarasını izlemek en yaygın etkinlikler. Alsancak ve Pasaport vapur iskeleleri Kordon üzerinde; akşamüstü saatleri en canlı zaman."
  },
  {
   "id": "goztepe-sahili",
@@ -519,7 +519,7 @@
    "tarih"
   ],
   "kaynak": "https://www.wikidata.org/wiki/Q49583606",
-  "aciklama": "Konak'ta Varyant'ın eteğinde, Mithatpaşa Caddesi ile Halil Rifat Paşa Caddesi arasındaki yamaçta yer alan Bahribaba Parkı, körfeze bakan teraslarıyla kent merkezindeki eski yeşil alanlardan biri. Ağaçlık yürüyüş yolları ve oturma alanları Konak ile Karataş arasında kısa bir mola imkânı sunuyor. Hemen yakınındaki Kent Tarihi Parkı, Ümran Baradan Oyun ve Oyuncak Müzesi ve Tarihi Asansör ile birlikte yürüyerek gezilebiliyor. Konak Tramvayı'nın Karantina durağından birkaç dakikalık yürüyüşle ulaşılıyor."
+  "aciklama": "Konak'ta Varyant'ın eteğinde, Mithatpaşa Caddesi ile Halil Rifat Paşa Caddesi arasındaki yamaçta yer alan Bahribaba Parkı, körfeze bakan teraslarıyla kent merkezindeki eski yeşil alanlardan biri. Ağaçlık yürüyüş yolları ve oturma alanları Konak ile Karataş arasında kısa bir mola imkânı sunuyor. Hemen yakınındaki Kent Tarihi Parkı, Ümran Baradan Oyun ve Oyuncak Müzesi ve Tarihi Asansör ile birlikte yürüyerek gezilebiliyor. Konak metro istasyonundan kısa bir yürüyüşle ulaşılıyor."
  },
  {
   "id": "karsiyaka-sahili",
@@ -1302,7 +1302,7 @@
   "lat": 38.4215,
   "lon": 27.1477,
   "web": null,
-  "aciklama": "Rum Ortodoks inançlı Ermeniler tarafından 1886'da yapımına başlanan kilise 1887'de ibadete açıldı ve adını İzmir'in ilk piskoposu Vukolos'tan alır. 1922 yangınından zarar görmeden kurtuldu ve 1927'de kentin ilk arkeoloji müzesine ev sahipliği yaptı. 1990'daki yangından sonra kullanılamaz hâle gelen yapı, İzmir Büyükşehir Belediyesi'nce 2008-2010'da restore edilerek kültür merkezi oldu. Ek binalarında Basın Müzesi ve Hanife Çetiner-Esin Yılmaz Anı Evi bulunur; 2014'ten beri ara ara ayin yapılır.",
+  "aciklama": "Rum Ortodoks cemaatinin 1886'da yapımına başladığı kilise 1887'de ibadete açıldı; adını İzmir'in ilk piskoposu Vukolos'tan alır. 1922 yangınından zarar görmeden kurtuldu ve 1927'de kentin ilk arkeoloji müzesine ev sahipliği yaptı. 1990'daki yangından sonra kullanılamaz hâle gelen yapı, İzmir Büyükşehir Belediyesi'nce 2008-2010'da restore edilerek kültür merkezi oldu. Ek binalarında Basın Müzesi ve Hanife Çetiner-Esin Yılmaz Anı Evi bulunur; 2014'ten beri ara ara ayin yapılır.",
   "ilgi": [
    "tarih",
    "muze"
@@ -1709,7 +1709,7 @@
   "ad": "Kaynaklar Dere Cafe",
   "tur": "kahvalti",
   "ilce": "Buca",
-  "semt": "Kaynaklar",
+  "semt": "Kaynaklar köyü",
   "yil": null,
   "lat": 38.3634,
   "lon": 27.2842,

@@ -246,6 +246,19 @@
         kalite = ad;
         uygula();
       },
+      // Çizim hedefi değişiyorsa (parıltılı <-> parıltısız) bütün malzemeler yeni bir gölgelendirici ister. Hepsi arka planda derlenir,
+      // geçiş ondan sonra olur; yoksa telefonda harita saniyelerce donar.
+      kaliteGec: async function (ad) {
+        if (!KALITE[ad] || !!(KALITE[ad].parilti && hdrVar) === !!h) { this.kaliteSec(ad); return; }
+        const hedef = h ? null : new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), once = new Set(renderer.info.programs), eski = renderer.getRenderTarget();
+        renderer.setRenderTarget(hedef);
+        renderer.compile(scene, camera);
+        renderer.setRenderTarget(eski);
+        const yeni = renderer.info.programs.filter((p) => !once.has(p)), bas = performance.now();
+        while (performance.now() - bas < 12000 && yeni.some((p) => p.isReady && !p.isReady())) await new Promise((r) => setTimeout(r, 120));
+        if (hedef) hedef.dispose();
+        this.kaliteSec(ad);
+      },
       boyut: function (w, y) { en = w; boy = y; uygula(); },
       // Sahne malzemelerini ana iş parçacığını bekletmeden derler. Hedef, çizimdekiyle aynı olmalı: renk uzayı programa girer.
       hazirla: async function () {
