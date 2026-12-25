@@ -132,7 +132,8 @@
         K.olay('hatira');
         const son = el('div', 'bultenTamam'), p = el('p');
         son.tabIndex = -1;
-        p.append(el('b', '', 'Hatıranız deftere düştü.'), el('span', '', ' Okunduktan sonra burada ve yerin kartında görünecek. Teşekkürler!'));
+        if (n.bekliyor) p.append(el('b', '', n.neden), ' ', el('span', '', 'Hatıranız yöneticiye gitti; olduğu gibi ya da bazı kelimeleri yıldızlanarak yayımlanabilir.'));
+        else p.append(el('b', '', 'Hatıranız deftere düştü.'), el('span', '', ' Okunduktan sonra burada ve yerin kartında görünecek. Teşekkürler!'));
         son.append(IZ.ikon('onay'), p);
         f.replaceWith(son);
         son.focus();

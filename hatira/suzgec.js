@@ -55,4 +55,21 @@ function denetle(metin, yasaklar = [], kapali = new Set()) {
 const ILETI = { kufur: 'Bu söz burada olmaz. Daha güzel anlatabilirsiniz.', reklam: 'Reklam yazılamaz.', eposta: 'E-posta adresi paylaşılamaz.', web: 'Web adresi paylaşılamaz.', telefon: 'Telefon numarası paylaşılamaz.', yasak: 'Yazınızda bu sitede kullanılmayan bir söz var.' };
 // Aramada büyük/küçük harf ve Türkçe harf ayrımı yapılmaz ("ı" da "i" sayılır)
 const aranir = (s) => sade(String(s == null ? '' : s).normalize('NFC').toLocaleLowerCase('tr')).replace(/ı/g, 'i').trim();
-module.exports = { denetle, KURALLAR, duzle, aranir, ILETI };
+// Yıldızlanacak kelimeleri önerir: yazı süzgeçten geçene dek takılan en kısa kelime dizisi bulunup işaretlenir.
+// Kelimeler boşlukla ayrılır; dönen sayılar onların sırasıdır. Son karar yöneticinindir.
+const parcala = (m) => m.split(/(\s+)/);
+const yildizla = (m, sira) => { const s = new Set(sira); return parcala(m).map((k, i) => (i % 2 || !k || !s.has(i / 2) ? k : '***')).join(''); };
+function maskeOner(metin, suz) {
+  const n = Math.ceil(parcala(metin).length / 2), sec = [], p = parcala(metin);
+  const parca = (a, b) => suz(p.slice(a * 2, b * 2 + 1).map((k, i) => (i % 2 || !sec.includes(a + i / 2) ? k : '***')).join(''));
+  for (let tur = 0; tur < 40 && parca(0, n - 1); tur++) {
+    let a = 0, b = n - 1;
+    for (let x = 0, y = b; x <= y;) { const o = (x + y) >> 1; if (parca(0, o)) { b = o; y = o - 1; } else x = o + 1; }
+    for (let x = 0, y = b; x <= y;) { const o = (x + y) >> 1; if (parca(o, b)) { a = o; x = o + 1; } else y = o - 1; }
+    const yeni = []; for (let i = a; i <= b; i++) if (!sec.includes(i)) yeni.push(i);
+    if (!yeni.length) break;
+    sec.push(...yeni);
+  }
+  return sec.sort((a, b) => a - b);
+}
+module.exports = { denetle, parcala, yildizla, maskeOner, KURALLAR, duzle, aranir, ILETI };

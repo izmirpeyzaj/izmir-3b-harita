@@ -26,6 +26,7 @@
   .kural input { appearance: none; flex: none; position: relative; width: 44px; height: 26px; min-height: 0; margin: 0; padding: 0; border: 1px solid #6b7480; border-radius: 13px; background: #6b7480; cursor: pointer; } .kural input::after { content: ''; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff; } .kural input:checked { background: #2c6e49; border-color: #2c6e49; } .kural input:checked::after { left: 20px; } .kural input:focus-visible { outline: 3px solid #2f6fb0; outline-offset: 2px; } .kural input:disabled { opacity: .6; cursor: default; }
   .kirmizi { color: #a8412a; border-color: #a8412a; } .satir { display: flex; gap: 8px; margin-bottom: 14px; } .satir input { flex: 1; min-width: 0; } .satir > button { align-self: center; margin: 0; } .satir > p { margin: auto 0; } .gizli { opacity: .65; } .etiket { margin-left: 8px; padding: 2px 8px; font-size: 13px; background: #ede5d3; border-radius: 10px; }
   select { min-height: 44px; padding: 0 8px; font: inherit; border: 1px solid #b9b2a2; border-radius: 4px; background: #fff; } dialog { max-width: 420px; width: calc(100% - 32px); padding: 20px; color: inherit; background: #f8f3e8; border: 0; border-radius: 6px; } dialog::backdrop { background: rgba(12,25,45,.5); } dialog label { display: block; margin: 12px 0 6px; font-weight: 600; } dialog .tik { display: flex; gap: 8px; align-items: center; font-weight: 400; } dialog .tik input { width: 22px; min-height: 22px; } dialog select { width: 100%; }
+  .kelimeler { display: flex; flex-wrap: wrap; gap: 6px; max-height: 45vh; overflow-y: auto; margin: 12px 0; padding: 2px; } .kelimeler button { min-height: 40px; padding: 0 10px; font-weight: 400; } .kelimeler [aria-pressed=true] { color: #fff; background: #a8412a; border-color: #a8412a; text-decoration: line-through; } .takilan { background: #f3d9cf; } mark { padding: 0 2px; color: inherit; background: #f6cdbd; border-radius: 2px; } #maskele { max-width: 560px; } #onizleme { margin: 0 0 14px; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; background: #fffdf7; border: 1px solid #ddd5c3; border-radius: 4px; } #maskele button:disabled { opacity: .5; cursor: default; }
   form label { display: block; margin-bottom: 6px; font-weight: 600; } form button { margin-top: 12px; } #ileti:empty { display: none; } #ileti { color: #a8412a; font-weight: 600; }
 </style>
 </head>
@@ -44,9 +45,13 @@
   <label for="neden">Neden (yalnız yöneticiler görür)</label><input id="neden" maxlength="120">
   <label class="tik"><input id="temizle" type="checkbox">Sohbetteki bütün iletilerini de sil</label>
   <div class="is"><button value="tamam" class="ana">Engelle</button><button value="">Vazgeç</button></div></form></dialog>
+<dialog id="maskele" aria-labelledby="maskeBaslik"><form method="dialog"><h2 id="maskeBaslik">Hangi kelimeler yıldızlansın?</h2>
+  <p class="yardim">Kelimeye dokununca yıldızlanır, yeniden dokununca geri gelir. Süzgecin takıldıkları seçili gelir.</p>
+  <div id="kelimeler" class="kelimeler"></div><b>Böyle görünecek:</b><p id="onizleme" aria-live="polite"></p>
+  <div class="is"><button value="tamam" class="ana" id="maskeTamam">Yıldızla ve yayınla</button><button value="">Vazgeç</button></div></form></dialog>
 <script nonce="NONCE">
   const $ = (id) => document.getElementById(id), KOK = location.pathname.replace(/\/yonetim\/?$/, '');
-  let bolum = 'hatira', alt = {}, ara = {}, sayfa = {}, sahip = false, ozet = {};
+  let bolum = '', alt = {}, ara = {}, sayfa = {}, sahip = false, ozet = {};
   async function iste(yol, veri) {
     const y = await fetch(KOK + yol, { method: veri ? 'POST' : 'GET', headers: veri ? { 'Content-Type': 'application/json' } : {}, body: veri && JSON.stringify(veri) });
     const n = await y.json().catch(() => ({}));
@@ -63,7 +68,7 @@
     b.addEventListener('click', async () => { b.disabled = true; $('ileti').textContent = $('bilgi').textContent = ''; try { if (await islem() !== false) await ciz(); } catch (e) { $('ileti').textContent = e.message; } b.disabled = false; });
     return b;
   }
-  const kart = (ust, metin, isler, sinif) => { const a = el('article', null, sinif), u = el('small'), i = el('div', null, 'is'); u.append(...ust); i.append(...isler.filter(Boolean)); a.append(u); if (metin != null) a.append(el('p', metin)); a.append(i); $('liste').append(a); };
+  const kart = (ust, metin, isler, sinif) => { const a = el('article', null, sinif), u = el('small'), i = el('div', null, 'is'); u.append(...ust); i.append(...isler.filter(Boolean)); a.append(u); if (metin != null) a.append(metin.nodeType ? metin : el('p', metin)); a.append(i); $('liste').append(a); };
   function engelle(ad, kim) {
     const d = $('engel');
     $('engelBaslik').textContent = ad + ' yazamasın'; $('neden').value = ''; $('sure').value = 'gun'; $('temizle').checked = false; d.returnValue = '';
@@ -71,6 +76,25 @@
       d.addEventListener('close', () => { if (d.returnValue !== 'tamam') return tamam(false); iste('/yonetim/uye', { ...kim, is: 'engelle', sure: $('sure').value, neden: $('neden').value, temizle: $('temizle').checked }).then(() => tamam(), ret); }, { once: true });
       d.showModal();
     });
+  }
+  // Kelimeler sunucudakiyle aynı biçimde, boşluklardan ayrılır; sunucuya yalnız sıraları gider
+  function maskele(x) {
+    const d = $('maskele'), p = x.metin.split(/(\s+)/), sec = new Set(x.oneri);
+    const tazele = () => { $('onizleme').textContent = p.map((k, i) => (i % 2 || !k || !sec.has(i / 2) ? k : '***')).join(''); $('maskeTamam').disabled = !sec.size; };
+    $('kelimeler').replaceChildren(...p.flatMap((k, i) => {
+      if (i % 2 || !k) return [];
+      const b = el('button', k); b.type = 'button'; b.setAttribute('aria-pressed', sec.has(i / 2));
+      b.addEventListener('click', () => { if (!sec.delete(i / 2)) sec.add(i / 2); b.setAttribute('aria-pressed', sec.has(i / 2)); tazele(); });
+      return [b];
+    }));
+    tazele(); d.returnValue = '';
+    return new Promise((tamam, ret) => {
+      d.addEventListener('close', () => { if (d.returnValue !== 'tamam') return tamam(false); iste('/yonetim/takilan', { tur: x.tur, id: x.id, is: 'maskele', kelimeler: [...sec] }).then(() => tamam(), ret); }, { once: true });
+      d.showModal();
+    });
+  }
+  function isaretli(x) { // takılan kelimeler yazının içinde boyanır
+    const s = el('p'); x.metin.split(/(\s+)/).forEach((k, i) => s.append(i % 2 || !x.oneri.includes(i / 2) ? k : el('mark', k))); return s;
   }
   const yerBag = (id) => { const a = el('a', id); a.href = '/#' + id; a.target = '_blank'; a.rel = 'noopener'; return a; };
   // Adını gizleyen üyenin adını yalnız site sahibi görür
@@ -93,7 +117,8 @@
     k.append(o, el('span', 'Sayfa ' + n.sayfa + ' / ' + n.sayfalar), i); $('liste').append(k);
   }
   // Kurallar kapatılınca silinmez; anahtar yeniden açılınca olduğu gibi sürer
-  const KURAL = [['kufur', 'Küfür ve hakaret', 'Yaygın küfürler'], ['reklam', 'Reklam', 'Bahis, takipçi satışı, WhatsApp, Telegram gibi sözler'], ['eposta', 'E-posta adresi', 'ali@… ya da "ali (at) …" gibi yazımlar'], ['web', 'Web adresi', 'Bağlantılar ve site adları'], ['telefon', 'Telefon numarası', 'Aralıklı ya da yazıyla yazılanlar da'], ['yasak', 'Eklediğiniz kelimeler', 'Aşağıdaki liste; kapatınca liste silinmez'], ['sustur', 'Üst üste deneyeni sustur', 'Bir saatte üç kez yasak yazan, bir saat yazamaz']];
+  const KURAL = [['kufur', 'Küfür ve hakaret', 'Yaygın küfürler'], ['reklam', 'Reklam', 'Bahis, takipçi satışı, WhatsApp, Telegram gibi sözler'], ['eposta', 'E-posta adresi', 'ali@… ya da "ali (at) …" gibi yazımlar'], ['web', 'Web adresi', 'Bağlantılar ve site adları'], ['telefon', 'Telefon numarası', 'Aralıklı ya da yazıyla yazılanlar da'], ['yasak', 'Eklediğiniz kelimeler', 'Aşağıdaki liste; kapatınca liste silinmez'], ['sustur', 'Üst üste deneyeni sustur', 'Sohbette bir saatte üç kez yasak yazan, bir saat yazamaz'], ['haber', 'Takılan olunca e-posta gelsin', 'Site sahibine, en çok saatte bir']];
+  const TAKILDI = { kufur: 'Küfür', reklam: 'Reklam', eposta: 'E-posta adresi', web: 'Web adresi', telefon: 'Telefon numarası', yasak: 'Yasaklı kelime' };
   function kuralCiz(k) {
     const f = el('fieldset', null, 'kurallar'); f.append(el('legend', 'Neler yasak?'));
     KURAL.forEach(([id, ad, not]) => {
@@ -101,15 +126,26 @@
       i.type = 'checkbox'; i.setAttribute('role', 'switch'); i.checked = k[id]; i.disabled = !sahip;
       i.addEventListener('change', async () => {
         i.disabled = true; $('ileti').textContent = $('bilgi').textContent = '';
-        try { await iste('/yonetim/yasak', { is: 'kural', ad: id, deger: i.checked }); d.textContent = i.checked ? 'Açık' : 'Kapalı'; $('bilgi').textContent = ad + (i.checked ? ': yasak yeniden açıldı.' : ': yasak kapatıldı.'); }
+        try { await iste('/yonetim/yasak', { is: 'kural', ad: id, deger: i.checked }); d.textContent = i.checked ? 'Açık' : 'Kapalı'; $('bilgi').textContent = ad + (i.checked ? ': açıldı.' : ': kapatıldı.'); }
         catch (h) { i.checked = !i.checked; $('ileti').textContent = h.message; }
         i.disabled = false; i.focus();
       });
       y.append(el('span', ad, 'kuralAd'), el('small', not)); l.append(i, y, d); f.append(l);
     });
-    f.append(el('p', sahip ? 'Sohbet ve hatıralarda hemen geçerli olur. Daha önce yazılanlara dokunmaz.' : 'Bunları yalnız site sahibi değiştirebilir.', 'yardim')); $('liste').append(f);
+    f.append(el('p', sahip ? 'Hemen geçerli olur, daha önce yazılanlara dokunmaz. Kurala takılan yazı yayımlanmaz, Takılanlar bölümünde kararınızı bekler.' : 'Bunları yalnız site sahibi değiştirebilir.', 'yardim')); $('liste').append(f);
   }
   const BOLUM = {
+    takilan: { ad: 'Takılanlar', rozet: () => ozet.takilan, async ciz() {
+      $('liste').append(el('p', 'Süzgece takılan sohbet iletileri ve hatıralar. Siz karar verene dek kimse görmez; sohbet iletileri 30 gün sonra kendiliğinden silinir.', 'yardim ekle')); aramaKutusu('Yazı, ad ya da yer ara');
+      const n = await iste('/yonetim/takilan' + sorgu({})), karar = (x, is, ek) => iste('/yonetim/takilan', { tur: x.tur, id: x.id, is, ...ek });
+      return [n, 'Süzgece takılan yazı yok.', (x) => {
+        const kim = x.uye ? kimAdi(x) || 'İsimsiz üye' : 'İsimsiz, üye değil', hedef = x.tur === 'sohbet' ? { mesaj: x.id } : { hatira: x.id }, cezali = x.uye && x.yonetici !== 2 && (!x.yonetici || sahip);
+        kart([x.tur === 'sohbet' ? 'Sohbet' : 'Hatıra', ' · ', el('b', kim), ' · ' + zaman(x.zaman), x.yer && ' · ', x.yer && yerBag(x.yer), el('span', TAKILDI[x.takildi] || x.takildi, 'etiket takilan'), sakli(x), x.engelli && el('span', 'Şu an yazamıyor', 'etiket')].filter(Boolean), isaretli(x), [
+          dug('Yıldızla ve yayınla…', () => maskele(x), 'ana'), dug('Olduğu gibi yayınla', () => confirm('Yazı hiç değiştirilmeden herkese görünecek. Yayınlansın mı?') && karar(x, 'yayinla')), dug('Reddet', () => karar(x, 'reddet')),
+          x.uye && dug('Reddet ve uyar', () => karar(x, 'reddet', { uyar: true })), cezali && dug('Reddet ve engelle…', async () => { if (await engelle(kim, hedef) === false) return false; await karar(x, 'reddet').catch((h) => { if (h.kod !== 404) throw h; }); }, 'kirmizi'),
+          cezali && x.engelli && dug('Engeli kaldır', () => iste('/yonetim/uye', { ...hedef, is: 'ac' }))]);
+      }];
+    } },
     hatira: { ad: 'Hatıralar', rozet: () => ozet.bekleyen, alt: [['bekliyor', 'Bekleyen'], ['onayli', 'Yayında'], ['red', 'Reddedilen']], async ciz(d) {
       aramaKutusu('Hatıra, ad ya da yer ara');
       const n = await iste('/yonetim/liste' + sorgu({ durum: d })), karar = (h, k) => () => iste('/yonetim/karar', { id: h.id, karar: k });
@@ -121,8 +157,8 @@
       const n = await iste('/yonetim/sohbet' + sorgu({ tur: d })), u = el('div', null, 'satir');
       u.append(el('p', n.acik ? 'Sohbet açık.' : 'Sohbet kapalı; kimse yazamaz.'), dug(n.acik ? 'Sohbeti kapat' : 'Sohbeti aç', () => iste('/yonetim/ayar', { sohbet: !n.acik }), n.acik ? '' : 'ana'));
       $('liste').append(u); aramaKutusu('İleti, ad ya da yer ara');
-      return [n, d === 'son' ? 'Henüz ileti yok.' : 'Bildirilen ileti yok.', (m) => kart([el('b', kimAdi(m)), ' · ' + zaman(m.zaman) + (m.yer ? ' · ' + m.yer : '') + (m.n ? ' · ' + m.n + ' bildirim' : ''), m.durum !== 'acik' && el('span', 'Yayından kalktı', 'etiket'), sakli(m)].filter(Boolean), m.metin, [
-        (m.n || m.durum !== 'acik') && dug('Sorun yok', () => iste('/yonetim/mesaj', { id: m.id, is: 'geri' }), 'ana'), dug('Sil', () => iste('/yonetim/mesaj', { id: m.id, is: 'sil' })), dug('Sil ve engelle…', async () => { if (await engelle(kimAdi(m), { mesaj: m.id }) === false) return false; await iste('/yonetim/mesaj', { id: m.id, is: 'sil' }); }, 'kirmizi')], m.durum === 'acik' ? '' : 'gizli')];
+      return [n, d === 'son' ? 'Henüz ileti yok.' : 'Bildirilen ileti yok.', (m) => kart([el('b', kimAdi(m)), ' · ' + zaman(m.zaman) + (m.yer ? ' · ' + m.yer : '') + (m.n ? ' · ' + m.n + ' bildirim' : ''), m.durum !== 'acik' && el('span', m.durum === 'bekliyor' ? 'Takılanlarda bekliyor' : 'Yayından kalktı', 'etiket'), sakli(m)].filter(Boolean), m.metin, [
+        (m.n || m.durum === 'gizli') && dug('Sorun yok', () => iste('/yonetim/mesaj', { id: m.id, is: 'geri' }), 'ana'), dug('Sil', () => iste('/yonetim/mesaj', { id: m.id, is: 'sil' })), dug('Sil ve engelle…', async () => { if (await engelle(kimAdi(m), { mesaj: m.id }) === false) return false; await iste('/yonetim/mesaj', { id: m.id, is: 'sil' }); }, 'kirmizi')], m.durum === 'acik' ? '' : 'gizli')];
     } },
     uye: { ad: 'Üyeler', alt: [['', 'Hepsi'], ['1', 'Engelliler']], async ciz(d) {
       aramaKutusu(sahip ? 'Ad ya da e-posta ara' : 'Ad ara');
@@ -162,7 +198,7 @@
     n.hidden = false; a.hidden = !b.alt;
   }
   const secili = () => alt[bolum] !== undefined ? alt[bolum] : BOLUM[bolum].alt ? BOLUM[bolum].alt[0][0] : '';
-  async function ozetAl() { ozet = await iste('/yonetim/ozet'); sahip = ozet.sahip; $('giris').hidden = true; ustCiz(); document.title = (ozet.bekleyen + ozet.bildirilen ? '(' + (ozet.bekleyen + ozet.bildirilen) + ') ' : '') + 'izmir.cloud yönetim paneli'; }
+  async function ozetAl() { ozet = await iste('/yonetim/ozet'); sahip = ozet.sahip; if (!bolum) bolum = ozet.takilan ? 'takilan' : 'hatira'; $('giris').hidden = true; ustCiz(); document.title = ((r) => r ? '(' + r + ') ' : '')(ozet.bekleyen + ozet.bildirilen + ozet.takilan) + 'izmir.cloud yönetim paneli'; }
   let tur = 0;
   async function ciz() {
     const t = ++tur;
@@ -194,7 +230,7 @@
     } catch (h) { $('ileti').textContent = h.message; }
     $('girisDugme').disabled = false;
   });
-  setInterval(() => { if (!$('bolumler').hidden && !document.hidden && !$('engel').open) ozetAl().catch(() => {}); }, 30000);
+  setInterval(() => { if (!$('bolumler').hidden && !document.hidden && !$('engel').open && !$('maskele').open) ozetAl().catch(() => {}); }, 30000);
   ciz();
 </script>
 </body>

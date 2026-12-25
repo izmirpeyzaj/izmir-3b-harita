@@ -11,7 +11,10 @@ module.exports = ({ vt, Hata, ozet, sayi, say, rastgele, temiz, suz, bulten, say
       zaman INTEGER NOT NULL, engel INTEGER NOT NULL DEFAULT 0, neden TEXT NOT NULL DEFAULT '', yonetici INTEGER NOT NULL DEFAULT 0);
     CREATE TABLE IF NOT EXISTS oturum (anahtar TEXT PRIMARY KEY, uye INTEGER NOT NULL, bitis INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS engelli (posta TEXT PRIMARY KEY, engel INTEGER NOT NULL, neden TEXT NOT NULL);`);
+  // uyari = 1: yönetici uyardı, üye henüz görmedi
+  if (!vt.prepare('PRAGMA table_info(uye)').all().some((k) => k.name === 'uyari')) vt.exec('ALTER TABLE uye ADD COLUMN uyari INTEGER NOT NULL DEFAULT 0');
   const S = {
+    uyari: vt.prepare('UPDATE uye SET uyari = ? WHERE id = ?'), sahipPosta: vt.prepare('SELECT posta FROM uye WHERE yonetici = 2'),
     posta: vt.prepare('SELECT * FROM uye WHERE posta = ?'), id: vt.prepare('SELECT * FROM uye WHERE id = ?'), ad: vt.prepare('SELECT 1 FROM uye WHERE adk = ?'),
     ekle: vt.prepare('INSERT INTO uye (posta, ad, adk, zaman, engel, neden) VALUES (?, ?, ?, ?, ?, ?)'), sil: vt.prepare('DELETE FROM uye WHERE id = ?'),
     engel: vt.prepare('UPDATE uye SET engel = ?, neden = ? WHERE id = ?'), yonetici: vt.prepare('UPDATE uye SET yonetici = ? WHERE id = ?'),
@@ -93,6 +96,7 @@ module.exports = ({ vt, Hata, ozet, sayi, say, rastgele, temiz, suz, bulten, say
     kodIste, gir, kim, yazabilen, sil, engelle, engelli, engelYazi, temizle, bul: (id) => S.id.get(Number(id) || 0),
     cik: (q) => { const o = anahtar(q); if (o) S.oturumKapat.run(kisa(o)); return { 'Set-Cookie': cerez('', 0) }; },
     engelAc: (u) => { S.engel.run(0, '', u.id); S.engelBirak.run(kisa(u.posta), 0); }, yoneticiYap: (u, v) => S.yonetici.run(v ? 1 : 0, u.id),
+    uyar: (u, v) => S.uyari.run(v ? 1 : 0, u.id), sahipPosta: () => (S.sahipPosta.get() || {}).posta,
     // yonetici: 0 üye, 1 yönetici, 2 site sahibi (tek kişi)
     sahipVar: () => !!S.sahip.get(), sahipYap: (u) => { S.sahipSil.run(); S.yonetici.run(2, u.id); },
     liste: (ara, yalnizEngelli, sayfa, sahip) => { const a = adAnahtari(ara), k = ara.toLowerCase(); return S.liste(sayfa, { hepsi: ara ? 0 : 1, ad: a || '-', posta: k, parca: sahip ? k : '', engelli: yalnizEngelli ? 1 : 0, t: Date.now() }); },

@@ -54,7 +54,7 @@ async function uyeOl(p, ad, ek) {
   for (const x of (await iste('/yonetim/liste', null, yon))[1].liste) await iste('/yonetim/karar', { id: x.id, karar: 'sil' }, yon);
   const ilk = await olmali(iste('/gonder', h('Dedemle ilk vapura\nburada bindik. <b>ğüşıöç</b>', { ad: 'Başkası' }), ayse), 200);
   assert.equal((await iste('/ozet'))[1].son.length, 0, 'onaysız hatıra görünmemeli');
-  for (const [v, c] of [[h('kısa'), 400], [h('a b '.repeat(130)), 400], [h('Şuraya bakın www.ornek.com çok iyi'), 400], [h('Beni arayın 0532 123 45 67 lütfen'), 400], [h('Bu amk şehri çok güzel'), 400], [h('Onaysız gönderilen hatıra', { onay: false }), 400], [h('Yeri olmayan bir hatıra', { yer: '../x' }), 400], [h('Dedemle ilk vapura\nburada bindik. <b>ğüşıöç</b>'), 409]]) await olmali(iste('/gonder', v, ayse), c, v.metin);
+  for (const [v, c] of [[h('kısa'), 400], [h('a b '.repeat(130)), 400], [h('Onaysız gönderilen hatıra', { onay: false }), 400], [h('Yeri olmayan bir hatıra', { yer: '../x' }), 400], [h('Dedemle ilk vapura\nburada bindik. <b>ğüşıöç</b>'), 409]]) await olmali(iste('/gonder', v, ayse), c, v.metin);
   await olmali(iste('/gonder', h('Başka siteden gelen istek'), { ...ayse, Origin: 'https://kotu.example' }), 403);
   await olmali(iste('/yonetim/liste'), 401); await olmali(iste('/yonetim/liste', null, ayse), 401, 'üye yönetici değildir');
   assert.equal((await iste('/yonetim/liste', null, yon))[1].bekleyen, 1);
@@ -91,19 +91,42 @@ async function uyeOl(p, ad, ek) {
   await iste('/yonetim/mesaj', { id: m1.id, is: 'geri' }, yon); assert.equal((await iste('/sohbet'))[1].liste.length, 1); assert.equal((await iste('/yonetim/ozet', null, yon))[1].bildirilen, 0);
   // Yasaklı söz, üç uygunsuz iletide bir saat ara
   await olmali(iste('/yonetim/yasak', { soz: 'Kötüsöz*' }, yon), 200);
-  await olmali(iste('/sohbet/yaz', { metin: 'bu KÖTÜSÖZler' }, ali), 400); await olmali(iste('/sohbet/yaz', { metin: 'siktir' }, ali), 400);
+  assert((await olmali(iste('/sohbet/yaz', { metin: 'bu KÖTÜSÖZler' }, ali), 200)).bekliyor); await bekle(2050); assert((await olmali(iste('/sohbet/yaz', { metin: 'siktir' }, ali), 200)).bekliyor); await bekle(2050);
   await olmali(iste('/sohbet/yaz', { metin: 'www.reklam.com' }, ali), 403); await olmali(iste('/sohbet/yaz', { metin: 'Merhaba' }, ali), 403, 'ara verilen yazamamalı'); await olmali(iste('/gonder', h('Aradayken gönderilen hatıra'), ali), 403);
   const uyeler = (await iste('/yonetim/uyeler?ara=ali', null, yon))[1].liste; assert.equal(uyeler.length, 1); assert(uyeler[0].engelli && uyeler[0].posta === 'ali@ornek.com');
-  await iste('/yonetim/uye', { id: uyeler[0].id, is: 'ac' }, yon); await olmali(iste('/sohbet/yaz', { metin: 'Merhaba' }, ali), 200);
+  await iste('/yonetim/uye', { id: uyeler[0].id, is: 'ac' }, yon); await bekle(2050); await olmali(iste('/sohbet/yaz', { metin: 'Merhaba' }, ali), 200);
   const top = await olmali(iste('/yonetim/yasak', { soz: 'Lahana\nlahana\nPırasa*, x\n  kara   lahana \n\n' + 'u'.repeat(61) }, yon), 200);
   assert.deepEqual([top.eklenen, top.vardi, top.olmayan], [3, 1, 2]); await olmali(iste('/yonetim/yasak', { soz: ' \n ' }, yon), 400);
   const cok = Array.from({ length: 2500 }, (_, i) => 'kelime' + [...String(i)].map((r) => 'abcdefghij'[r]).join('z')).join('\n'); assert(cok.length > 8192);
   assert.equal((await olmali(iste('/yonetim/yasak', { soz: cok }, yon), 200)).eklenen, 2500);
   const ys = (await iste('/yonetim/yasak?sayfa=2', null, yon))[1]; assert.deepEqual([ys.toplam, ys.sayfa, ys.sayfalar, ys.liste.length], [2504, 2, 26, 100]);
   assert.deepEqual((await iste('/yonetim/yasak?ara=LAHANA', null, yon))[1].liste.map((x) => x.soz), ['kara lahana', 'lahana']);
-  await olmali(iste('/gonder', h('Pırasacı amcanın dükkânı buradaydı')), 400, 'toplu eklenen söz de engellenmeli');
+  assert((await olmali(iste('/gonder', h('Pırasacı amcanın dükkânı buradaydı'), ip('6.6.8.1')), 200)).bekliyor, 'toplu eklenen söz de takılmalı');
   for (let i = 0; i < 26; i++) for (const x of (await iste('/yonetim/yasak', null, yon))[1].liste) if (x.soz !== 'kotusoz') await iste('/yonetim/yasak', { ...x, is: 'sil' }, yon);
   await iste('/yonetim/yasak', { soz: 'kotusoz', bas: 1, is: 'sil' }, yon); assert.equal((await iste('/yonetim/yasak', null, yon))[1].liste.length, 0);
+  { // Süzgece takılanlar: kimse görmez, panelde bekler; yönetici yayınlar, yıldızlar, reddeder, uyarır ya da engeller
+    const al = async (e = yon) => (await olmali(iste('/yonetim/takilan', null, e), 200)).liste, karar = (x, is, ek, e = yon) => iste('/yonetim/takilan', { tur: x.tur, id: x.id, is, ...ek }, e);
+    let l = await al(); assert.deepEqual(l.map((x) => [x.tur, x.takildi]), [['hatira', 'yasak'], ['sohbet', 'web'], ['sohbet', 'kufur'], ['sohbet', 'yasak']], JSON.stringify(l));
+    const acikMi = async (m) => JSON.stringify([(await iste('/sohbet'))[1], (await iste('/ozet'))[1]]).includes(m);
+    for (const m of ['reklam.com', 'siktir', 'KÖTÜSÖZ', 'Pırasacı']) assert(!(await acikMi(m)), m); assert(!JSON.stringify(olaylar).includes('siktir'));
+    assert.equal((await iste('/yonetim/ozet', null, yon))[1].takilan, 4); assert.equal((await iste('/yonetim/liste', null, yon))[1].liste.some((x) => /Pırasacı/.test(x.metin)), false, 'takılan hatıra bekleyenlerde yinelenmemeli');
+    await olmali(iste('/yonetim/takilan'), 401); await olmali(iste('/yonetim/takilan', null, ayse), 401); await olmali(iste('/yonetim/takilan', { tur: 'sohbet', id: l[1].id, is: 'yayinla' }, ali), 401);
+    await iste('/sohbet/bildir', { id: l[1].id }, uc[2]); assert.equal((await iste('/yonetim/ozet', null, yon))[1].bildirilen, 0, 'yayımlanmamış ileti bildirilemez'); await iste('/yonetim/mesaj', { id: l[1].id, is: 'geri' }, yon); assert(!(await acikMi('reklam.com')));
+    await olmali(karar(l[3], 'maskele', { kelimeler: [] }), 400); await olmali(karar(l[3], 'maskele', { kelimeler: [99] }), 400);
+    await olmali(karar(l[3], 'maskele', { kelimeler: [1] }), 200); assert(await acikMi('"bu ***"')); await olmali(karar(l[3], 'yayinla'), 404, 'iki kez karar verilemez');
+    await bekle(50); assert(olaylar.some((o) => o.t === 'mesaj' && o.m.metin === 'bu ***'));
+    await olmali(karar(l[2], 'reddet', { uyar: true }), 200); assert.equal((await iste('/uye/ben', null, ali))[1].uye.uyari, 1); await iste('/uye/uyari', { tamam: true }, ali); assert.equal((await iste('/uye/ben', null, ali))[1].uye.uyari, undefined);
+    await olmali(karar(l[1], 'reddet'), 200); await olmali(karar(l[0], 'yayinla'), 200); assert(await acikMi('Pırasacı')); assert.equal((await al()).length, 0);
+    // Öneri: yalnız takılan kelimeler, aralıklı yazılanlar ve telefon bütünüyle
+    const { maskeOner, yildizla, denetle } = require('./suzgec'), y = (m) => yildizla(m, maskeOner(m, (x) => denetle(x)));
+    assert.equal(y('Selam siktir git amk\nneyse'), 'Selam *** git ***\nneyse'); assert.equal(y('Beni 0532 123 45 67 numaradan ara'), 'Beni *** *** *** *** numaradan ara'); assert.equal(y('hey s i k t i r oradan'), 'hey *** *** *** *** *** *** oradan'); assert.equal(y('Güzel gün'), 'Güzel gün');
+    for (const m of ['www.a.com amk ali@gmail.com casino', 'a@b.co '.repeat(28)]) assert.equal(denetle(y(m)), null, y(m));
+    // Yayımlanan hatırayı yıldızlama ve hatıradan engelleme
+    await bekle(2050); const g = await olmali(iste('/gonder', h('Bu casino burada mıydı, hatırlayan var mı', { adsiz: true }), uc[2]), 200); assert(g.bekliyor);
+    const [x] = await al(); assert.deepEqual([x.uyeAd, x.oneri], ['Fatma', [1]]); await olmali(iste('/yonetim/uye', { hatira: x.id, is: 'engelle', sure: 'saat' }, yon), 200); await olmali(iste('/sohbet/yaz', { metin: 'Deneme' }, uc[2]), 403);
+    await iste('/yonetim/uye', { hatira: x.id, is: 'ac' }, yon); await olmali(karar(x, 'maskele', { kelimeler: x.oneri }), 200); assert(await acikMi('Bu *** burada')); assert.equal((await iste('/sil', { id: x.id }, uc[2]))[1].tamam, true);
+    assert(!posta().some((m) => /süzgece/.test(m.duz)), 'site sahibi yokken e-posta gitmemeli');
+  }
   // Yönetici üye: engeller, ama adres göremez ve yönetici atayamaz
   const veli = (await iste('/yonetim/uyeler?ara=veli', null, yon))[1].liste[0].id;
   await olmali(iste('/yonetim/uye', { id: veli, is: 'yonetici', deger: true }, yon), 200);
@@ -137,9 +160,11 @@ async function uyeOl(p, ad, ek) {
     assert.equal((await iste('/yonetim/ozet', null, sh))[1].sahip, true); assert.equal((await iste('/yonetim/ozet', null, uc[1]))[1].sahip, false); assert(JSON.stringify((await iste('/yonetim/uyeler', null, sh))[1]).includes('ali@ornek.com'));
     assert.equal((await iste('/yonetim/sohbet?ara=fatma', null, sh))[1].liste[0].uyeAd, 'Fatma'); await olmali(iste('/yonetim/bulten', null, uc[1]), 403);
     await olmali(iste('/yonetim/uye', { id: fid, is: 'engelle', sure: 'gun' }, uc[1]), 403); await olmali(iste('/yonetim/uye', { id: fid, is: 'yonetici', deger: false }, sh), 403); await olmali(iste('/yonetim/uye', { id: veli, is: 'sahip' }, sh), 403);
-    const kural = (ad, deger, e = sh) => iste('/yonetim/yasak', { is: 'kural', ad, deger }, e), tel = () => iste('/gonder', h('Telefonum 0532 123 45 67 arayın'), { ...ip('6.6.7.' + ++sira) });
-    assert.equal((await iste('/yonetim/yasak', null, sh))[1].kurallar.telefon, true); await olmali(kural('telefon', false, uc[1]), 403); await olmali(kural('olmayan', false), 400); await olmali(tel(), 400);
-    await olmali(kural('telefon', false), 200); await olmali(tel(), 200, 'kural kapalıyken'); assert.equal((await iste('/yonetim/yasak', null, sh))[1].kurallar.telefon, false); await olmali(kural('telefon', true), 200); await olmali(tel(), 400, 'yeniden açılınca');
+    const kural = (ad, deger, e = sh) => iste('/yonetim/yasak', { is: 'kural', ad, deger }, e), tel = () => iste('/gonder', h('Telefonum 0532 123 45 67 arayın, sıra ' + sira), { ...ip('6.6.7.' + ++sira) });
+    assert.equal((await iste('/yonetim/yasak', null, sh))[1].kurallar.telefon, true); await olmali(kural('telefon', false, uc[1]), 403); await olmali(kural('olmayan', false), 400); const takildi = async (v, ad) => assert.equal(!!(await olmali(tel(), 200)).bekliyor, v, ad); await takildi(true);
+    await olmali(kural('telefon', false), 200); await takildi(false, 'kural kapalıyken'); assert.equal((await iste('/yonetim/yasak', null, sh))[1].kurallar.telefon, false); await olmali(kural('telefon', true), 200); await takildi(true, 'yeniden açılınca');
+    const haber = posta().filter((m) => /süzgece takıldı/.test(m.konu + m.duz)); assert.equal(haber.length, 1, 'saatte en çok bir haber'); assert.equal(haber[0].kime, 'f@ornek.com'); assert(!haber[0].duz.includes('0532'));
+    assert.equal((await iste('/uye/ben', null, sh))[1].uye.bekleyen > 0, true); assert.equal((await iste('/uye/ben', null, ali))[1].uye.bekleyen, undefined); await olmali(kural('haber', false), 200); assert.equal((await iste('/yonetim/yasak', null, sh))[1].kurallar.haber, false);
     Object.keys(yon).forEach((x) => delete yon[x]); Object.assign(yon, sh); // buradan sonra yönetim sahibin oturumuyla
   }
   await iste('/yonetim/ayar', { sohbet: false }, yon); await olmali(iste('/sohbet/yaz', { metin: 'Kapalıyken' }, uc[2]), 403); await iste('/yonetim/ayar', { sohbet: true }, yon);

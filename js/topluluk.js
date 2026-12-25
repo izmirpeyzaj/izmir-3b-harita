@@ -30,13 +30,21 @@
   pencere.addEventListener('click', (e) => { if (e.target === pencere) pencere.close(); });
   pencere.addEventListener('close', () => { sonraki = null; });
   document.body.append(pencere);
-  function uyeYaz() {
+  const rozet = el('i', 'tYeni');
+  function uyeYaz(yalnizSayi) {
     uyeDugme.querySelector('span').textContent = ben ? ben.ad : 'Üye ol';
     uyeDugme.classList.toggle('ceviriYok', !!ben);
-    uyeDugme.title = ben ? 'Üyeliğiniz' : 'Üye olun ya da giriş yapın';
-    yazmaYeri();
+    rozet.textContent = ben && ben.bekleyen || ''; rozet.hidden = !rozet.textContent; uyeDugme.append(rozet);
+    uyeDugme.title = ben && ben.bekleyen ? 'Panelde kararınızı bekleyen yazılar var' : ben ? 'Üyeliğiniz' : 'Üye olun ya da giriş yapın';
+    if (!yalnizSayi) yazmaYeri();
   }
-  async function benAl() { const n = await iste('/uye/ben'); ben = n.uye; hatiralar = n.hatiralar || []; uyeYaz(); if (hazir) tazele().catch(() => {}); }
+  async function benAl() { const n = await iste('/uye/ben'); ben = n.uye; hatiralar = n.hatiralar || []; uyeYaz(); if (hazir) tazele().catch(() => {}); if (ben && ben.uyari) uyar(); }
+  // Yöneticinin düğmesinde, panelde bekleyenlerin sayısı durur
+  setInterval(() => { if (ben && ben.yonetici && !document.hidden) iste('/uye/ben').then((n) => { if (ben && n.uye) { ben.bekleyen = n.uye.bekleyen; uyeYaz(true); } }, () => {}); }, 60000);
+  function uyar() { // yöneticinin uyarısı bir kez gösterilir
+    if (S.oyunAktif || pencere.open) return;
+    sayfa('Yöneticiden bir uyarı', el('p', '', 'Yazdığınız bir söz kurallara uymadığı için yayımlanmadı. Yeniden olursa yazmanız durdurulabilir.'), form([], 'Anladım', async () => { await iste('/uye/uyari', { tamam: true }); ben.uyari = 0; pencere.close(); }));
+  }
   function sayfa(baslik, ...ic) {
     const h = el('h2', '', baslik), kapat = el('button', 'uyelikKapat', '×');
     h.id = 'uyelikBaslik';
@@ -105,7 +113,7 @@
     const is = el('div', 'kesfetIs'), hata = el('p', 'formHata'), ic = [];
     if (ben.engel) ic.push(el('p', 'kesfetBilgi', ben.engel));
     ic.push(el('p', '', 'Sohbete yazabilir, haritadaki yerlere hatıra bırakabilirsiniz.'));
-    if (ben.yonetici) { const a = el('a', 'uyelikPanel', 'Yönetim panelini aç'); a.href = adres + '/yonetim'; a.target = '_blank'; a.rel = 'noopener'; ic.push(a); }
+    if (ben.yonetici) { const a = el('a', 'uyelikPanel', 'Yönetim panelini aç'); a.href = adres + '/yonetim'; a.target = '_blank'; a.rel = 'noopener'; if (ben.bekleyen) ic.push(el('p', 'kesfetBilgi', ben.bekleyen + ' yazı kararınızı bekliyor.')); ic.push(a); }
     is.append(dugme('Çıkış yap', '', async (b) => { b.disabled = true; try { await iste('/uye/cik', { tamam: true }); ben = null; hatiralar = []; uyeYaz(); pencere.close(); } catch (h) { hata.textContent = h.message; b.disabled = false; } }),
       dugme('Üyeliğimi sil', '', async (b) => {
         if (!window.confirm('Üyeliğiniz, sohbet iletileriniz ve bütün hatıralarınız silinsin mi? Geri alınamaz.')) return;
@@ -202,6 +210,7 @@
       if (m.b && !eski.b) { eski.b = 1; const li = liste.querySelector('li[data-id="' + m.id + '"]'); if (li) li.replaceWith(iletiSatiri(eski)); if (!eskiAcik) kirp(); liste.scrollTop = liste.scrollHeight; }
       return;
     }
+    if (iletiler.length && dahasi && m.id < iletiler[0].id) return; // sonradan onaylanan eski ileti: "eskiler" açılınca görünür
     const altta = dipte(), sirali = !iletiler.length || m.id > iletiler[iletiler.length - 1].id;
     iletiler.push(m);
     if (!sirali) iletiler.sort((a, b) => a.id - b.id);
@@ -276,6 +285,8 @@
       const n = await iste('/sohbet/yaz', { metin, yer: v ? v.id : '', gizli: adsiz.checked });
       yazi.value = ''; yerli = false; yerCiz(); sayacCiz(); yuzAc(false);
       if (n.m) ekle(n.m);
+      if (n.bekliyor) uyari.replaceChildren(el('span', '', n.neden), ' ', el('span', '', 'İletiniz yöneticiye gitti; uygun bulursa yayımlar.'));
+      if (n.uyari) uyar();
       K.olay('sohbet');
     } catch (h) { iletiYaz(h.message); if (/ara verildi|durduruldu/.test(h.message)) benAl().catch(() => {}); }
     gonder.disabled = false;
