@@ -24,7 +24,10 @@ async function uyeOl(p, ad, ek) {
   { // İletişim bilgisi süzgeci
     const { denetle } = require('./suzgec'), kotu = ['ali@gmail.com', 'ali @ gmail . com', 'ali (at) gmail (nokta) com', 'ali gmail nokta com', 'GMAİL adresim ali35', 'www.site.com', 'SITE.INFO adresine bak', 'şarkım.com', 'bit.ly/abc', 'https://x.y', 'hxxp://abc', 'örnek . com', '0532 123 45 67', '05321234567', '0 5 3 2 1 2 3 4 5 6 7', '+90 (532) 123-45-67', '532 123 45 67', '5.3.2.1.2.3.4.5.6.7', 'o532 123 45 67', '0232 463 12 34', '463 12 34', '444 0 123', '+49 151 2345678', '0️⃣5️⃣3️⃣2️⃣1️⃣2️⃣3️⃣4️⃣5️⃣6️⃣7️⃣', '０５３２１２３４５６７', 'sıfır beş yüz otuz iki yüz yirmi üç kırk beş'];
     const iyi = ['1915, 1919 ve 1922 yıllarında', '09.09.1922 ile 29.10.1923 arası', '1950-1960-1970 yazları', '2019 2020 2021 2022', 'Nüfus 4479525 oldu', 'Saat 14:30 vapuru, 5 lira', 'Çok güzeldi. Net hatırlıyorum', 'Geldik. Site çok güzel', 'Dolmuş 35 kuruştu.Biz bindik', '1. Kordon, 1453. sokak no 12', '@Ali merhaba', 'Bir iki üç dört beş altı yedi', 'Dedem 1.500.000 lira verdi', '25.12.2023 13.00', 'nokta gibi görünen vapur', '50, 60, 70, 80, 90 yaşındakiler', 'Geldi.Top oynadık', 'Dün akşam 8.30-9.45 arası'];
-    for (const m of kotu) assert.equal(denetle(m), 'iletisim', m); for (const m of iyi) assert.equal(denetle(m), null, m);
+    for (const m of kotu) assert(['eposta', 'web', 'telefon'].includes(denetle(m)), m); for (const m of iyi) assert.equal(denetle(m), null, m);
+    const kpl = (...k) => new Set(k), D = (m, ...k) => denetle(m, [{ soz: 'lahana', bas: 0 }], kpl(...k));
+    for (const m of ['ali@gmail.com', 'ali (at) gmail (nokta) com', 'ali @ gmail . com']) { assert.equal(D(m), 'eposta'); assert.equal(D(m, 'eposta'), null, m); assert.equal(D(m + ' ve www.site.com', 'eposta'), 'web'); }
+    assert.equal(D('site.com', 'web'), null); assert.equal(D('ali@gmail.com', 'web'), 'eposta'); assert.equal(D('0532 123 45 67', 'telefon'), null); assert.equal(D('amk', 'kufur'), null); assert.equal(D('casino', 'reklam'), null); assert.equal(D('lahana'), 'yasak'); assert.equal(D('lahana', 'yasak'), null);
   }
   // Üyelik
   await olmali(iste('/uye/kod', { posta: 'a@b.co\r\nRCPT TO:<x@y.co>' }), 400);
@@ -134,6 +137,9 @@ async function uyeOl(p, ad, ek) {
     assert.equal((await iste('/yonetim/ozet', null, sh))[1].sahip, true); assert.equal((await iste('/yonetim/ozet', null, uc[1]))[1].sahip, false); assert(JSON.stringify((await iste('/yonetim/uyeler', null, sh))[1]).includes('ali@ornek.com'));
     assert.equal((await iste('/yonetim/sohbet?ara=fatma', null, sh))[1].liste[0].uyeAd, 'Fatma'); await olmali(iste('/yonetim/bulten', null, uc[1]), 403);
     await olmali(iste('/yonetim/uye', { id: fid, is: 'engelle', sure: 'gun' }, uc[1]), 403); await olmali(iste('/yonetim/uye', { id: fid, is: 'yonetici', deger: false }, sh), 403); await olmali(iste('/yonetim/uye', { id: veli, is: 'sahip' }, sh), 403);
+    const kural = (ad, deger, e = sh) => iste('/yonetim/yasak', { is: 'kural', ad, deger }, e), tel = () => iste('/gonder', h('Telefonum 0532 123 45 67 arayın'), { ...ip('6.6.7.' + ++sira) });
+    assert.equal((await iste('/yonetim/yasak', null, sh))[1].kurallar.telefon, true); await olmali(kural('telefon', false, uc[1]), 403); await olmali(kural('olmayan', false), 400); await olmali(tel(), 400);
+    await olmali(kural('telefon', false), 200); await olmali(tel(), 200, 'kural kapalıyken'); assert.equal((await iste('/yonetim/yasak', null, sh))[1].kurallar.telefon, false); await olmali(kural('telefon', true), 200); await olmali(tel(), 400, 'yeniden açılınca');
     Object.keys(yon).forEach((x) => delete yon[x]); Object.assign(yon, sh); // buradan sonra yönetim sahibin oturumuyla
   }
   await iste('/yonetim/ayar', { sohbet: false }, yon); await olmali(iste('/sohbet/yaz', { metin: 'Kapalıyken' }, uc[2]), 403); await iste('/yonetim/ayar', { sohbet: true }, yon);

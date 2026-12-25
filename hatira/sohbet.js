@@ -24,7 +24,7 @@ module.exports = ({ vt, Hata, sayi, say, temiz, suz, ILETI, uye, sayfali }) => {
     bildirilenSayi: vt.prepare('SELECT count(DISTINCT mesaj) AS n FROM sikayet'),
     ayar: vt.prepare('SELECT deger FROM ayar WHERE ad = ?'), ayarla: vt.prepare('INSERT OR REPLACE INTO ayar VALUES (?, ?)')
   };
-  const acik = () => (S.ayar.get('sohbet') || { deger: '1' }).deger === '1';
+  const ayarOku = (ad) => (S.ayar.get(ad) || { deger: '1' }).deger === '1', acik = () => ayarOku('sohbet'); // yazılmamış ayar açıktır
   const disari = (m) => ({ id: m.id, ad: m.gizli ? '' : m.ad, y: m.yonetici && !m.gizli ? 1 : undefined, metin: m.metin, yer: m.yer || undefined, zaman: m.zaman });
 
   // ---------- Akış ----------
@@ -55,7 +55,7 @@ module.exports = ({ vt, Hata, sayi, say, temiz, suz, ILETI, uye, sayfali }) => {
     const kotu = suz(metin);
     if (kotu) {
       say('c' + u.id, 3600000);
-      if (sayi('c' + u.id) >= 3 && !u.yonetici) { uye.engelle(u, 'saat', 'Otomatik: bir saatte üç kez ' + { kufur: 'küfür', reklam: 'reklam', iletisim: 'iletişim bilgisi', yasak: 'yasaklı söz' }[kotu]); throw new Hata(403, 'Üst üste uygunsuz ileti yazdığınız için sohbete bir saat ara verildi.'); }
+      if (sayi('c' + u.id) >= 3 && !u.yonetici && ayarOku('sustur')) { uye.engelle(u, 'saat', 'Otomatik: bir saatte üç kez ' + { kufur: 'küfür', reklam: 'reklam', eposta: 'e-posta adresi', web: 'web adresi', telefon: 'telefon numarası', yasak: 'yasaklı söz' }[kotu]); throw new Hata(403, 'Üst üste uygunsuz ileti yazdığınız için sohbete bir saat ara verildi.'); }
       throw new Hata(400, ILETI[kotu]);
     }
     if (son && son.metin === metin && t - son.zaman < 60000) throw new Hata(409, 'Bunu az önce yazdınız.');
@@ -85,6 +85,7 @@ module.exports = ({ vt, Hata, sayi, say, temiz, suz, ILETI, uye, sayfali }) => {
     bul: (id) => S.bul.get(Number(id) || 0),
     geri: (id) => { const m = S.bul.get(Number(id) || 0); if (!m) return; S.bildirimSil.run(m.id); if (m.durum !== 'acik') { S.durum.run('acik', m.id); yay({ t: 'mesaj', m: disari(m) }); } },
     uyeyiTemizle: (id) => { const l = S.uyeninkiler.all(id).map((x) => x.id); S.uyeyiSil.run(id); S.sikayetTemizle.run(); if (l.length) yay({ t: 'sil', id: l }); },
+    ayarOku, ayarYaz: (ad, v) => { S.ayarla.run(ad, v ? '1' : '0'); },
     ayarla: (v) => { S.ayarla.run('sohbet', v ? '1' : '0'); yay({ t: 'durum', acik: acik() }); },
     liste: (bildirilen, sayfa, deger) => (bildirilen ? BILDIRILEN : HEPSI)(sayfa, deger), bildirilenSayi: () => S.bildirilenSayi.get().n,
     temizle: () => { S.eski.run(Date.now() - 30 * GUN); S.sikayetTemizle.run(); }

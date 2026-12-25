@@ -7,19 +7,26 @@ const HAM = new Set(['göt', 'götü', 'götün', 'götüne', 'götünü', 'göt
 const REKLAM = ['bahis', 'casino', 'kazino', 'iddaa', 'escort', 'eskort', 'whatsapp', 'watsap', 'telegram', 'onlyfans'], REKLAM_SOZ = ['deneme bonus', 'takipci sat', 'hızlı para', 'hizli para', 'ek gelir', 'kredi verilir', 'evden kazan'];
 // İletişim bilgisi: e-posta, web adresi, telefon. "ali (at) gmail nokta com" ve "0 5 3 2 ..." gibi kaçamaklar da yakalanır.
 const UZANTI = 'com|net|org|edu|gov|tr|io|cc|ru|xyz|info|me|co|site|online|shop|store|bet|club|link|app|dev|pro|tv|eu|uk|blog|live|web|ly|gg|vip|win|page|tech|cloud|ist|istanbul';
-const BAGLANTI = [
-  /h(tt|xx)ps?\b\s*:|www\s*\.|\S@\S+\.\S/, new RegExp('[\\p{L}\\p{N}_-]\\.(' + UZANTI + ')(?![\\p{L}\\p{N}])', 'u'),
-  /[\p{L}\p{N}_-]\s*[[({]?\s*(?:\bnokta\b|\bdot\b)\s*[\])}]?\s*(com|net|org|info|co|tr)(?![\p{L}\p{N}])/u, /[\p{L}\p{N}_-](\s+\.\s*|\.\s+)(com|org)(?![\p{L}\p{N}])/u,
-  /[\p{L}\p{N}]\s*[[({]\s*(at|et)\s*[\])}]\s*[\p{L}\p{N}]/u, /[\w.]\s*@\s*[\w-]+\s*\.\s*\w{2}/, /(?<!\p{L})(gmail|hotmail|outlook|icloud|protonmail)(?!\p{L}{4})/u
+const WEB = [
+  /h(tt|xx)ps?\b\s*:|www\s*\./, new RegExp('[\\p{L}\\p{N}_-]\\.(' + UZANTI + ')(?![\\p{L}\\p{N}])', 'u'),
+  /[\p{L}\p{N}_-]\s*[[({]?\s*(?:\bnokta\b|\bdot\b)\s*[\])}]?\s*(com|net|org|info|co|tr)(?![\p{L}\p{N}])/u, /[\p{L}\p{N}_-](\s+\.\s*|\.\s+)(com|org)(?![\p{L}\p{N}])/u
 ];
+const EPOSTA = [
+  /\S@\S+\.\S/, /[\p{L}\p{N}]\s*[[({]\s*(at|et)\s*[\])}]\s*[\p{L}\p{N}]/u, /[\w.]\s*@\s*[\w-]+\s*\.\s*\w{2}/, /(?<!\p{L})(gmail|hotmail|outlook|icloud|protonmail)(?!\p{L}{4})/u
+];
+// E-posta serbestken adresin "gmail.com" bölümü web adresi sayılmasın
+const POSTA_SOZ = /\S+\s*(?:@|[[({]\s*(?:at|et)\s*[\])}])\s*[\w-]+(?:\s*(?:\.|[[({]?\s*(?:nokta|dot)\s*[\])}]?)\s*[a-z]{2,})+/g;
 const TELEFON = [ // aralara boşluk, tire, nokta, parantez konsa da; yıl ve tarih yazmak serbest
   /(?<!\d)(?:(?:\+|00)?90@*|0@*)[2-58](?:@*\d){9}/, /(?<!\d)5\d\d@*\d{3}@*\d{2}@*\d{2}(?!\d)/, /(?<!\d)5(?:@{1,3}\d){9}(?!\d)/, /\+\d(?:@*\d){7}/, /\d{10}/,
   /(?<!\d)[2-9]\d{2}[ .-]\d{2}[ .-]\d{2}(?!\d)/, /(?<!\d)444[ .-]?\d[ .-]?\d{3}(?!\d)/, /(?<!\d)444[ .-]?\d{2}[ .-]?\d{2}(?!\d)/
 ].map((r) => new RegExp(r.source.replaceAll('@', '[\\s().\\-_/*,+]')));
 const SAYI = /(?<!\p{L})(sifir|zero)(\s+(sifir|bir|iki|uc|dort|bes|alti|yedi|sekiz|dokuz|on|yirmi|otuz|kirk|elli|altmis|yetmis|seksen|doksan|yuz)){6}/u;
-function iletisim(m) {
+// null, "eposta", "web" ya da "telefon"
+function iletisim(m, kapali) {
   const t = aranir(m.normalize('NFKC').replace(/[\ufe0f\u20e3]/g, '')), r = t.replace(/o(?=\s?\d)|(?<=\d)o/g, '0');
-  return BAGLANTI.some((x) => x.test(t)) || TELEFON.some((x) => x.test(r)) || SAYI.test(t);
+  if (!kapali.has('eposta') && EPOSTA.some((x) => x.test(t))) return 'eposta';
+  if (!kapali.has('web')) { const w = kapali.has('eposta') ? t.replace(POSTA_SOZ, ' ') : t; if (WEB.some((x) => x.test(w))) return 'web'; }
+  return !kapali.has('telefon') && (TELEFON.some((x) => x.test(r)) || SAYI.test(t)) ? 'telefon' : null;
 }
 const RAKAM = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', '@': 'a', $: 's', '!': 'i' }, HARF = { ş: 's', ç: 'c', ğ: 'g', ö: 'o', ü: 'u', â: 'a', î: 'i', û: 'u' };
 
@@ -34,16 +41,18 @@ const kelimeler = (s) => {
 };
 const duzle = (s) => kelimeler(sade(kucuk(s))).join(' ');
 
-// null, "kufur", "reklam", "iletisim" ya da "yasak". yasaklar: [{ soz, bas }] (bas: kelimenin başı yeter)
-function denetle(metin, yasaklar = []) {
-  if (iletisim(metin)) return 'iletisim';
+// null ya da KURALLAR'dan biri. yasaklar: [{ soz, bas }] (bas: kelimenin başı yeter); kapali: site sahibinin panelden kapattığı kurallar
+const KURALLAR = ['kufur', 'reklam', 'eposta', 'web', 'telefon', 'yasak'];
+function denetle(metin, yasaklar = [], kapali = new Set()) {
+  const b = iletisim(metin, kapali);
+  if (b) return b;
   const ham = kucuk(metin), duz = duzle(metin), l = duz.split(' ');
-  if (l.some((k) => TAM.has(k) || KOK.some((x) => k.startsWith(x))) || kelimeler(ham).some((k) => HAM.has(k)) || /(^| )am[ıi]na (k|s|c)/.test(duz)) return 'kufur';
-  if (l.some((k) => REKLAM.some((x) => k.startsWith(x))) || REKLAM_SOZ.some((x) => duz.includes(x))) return 'reklam';
-  if (yasaklar.some((y) => (' ' + duz + ' ').includes(' ' + y.soz + (y.bas ? '' : ' ')))) return 'yasak';
+  if (!kapali.has('kufur') && (l.some((k) => TAM.has(k) || KOK.some((x) => k.startsWith(x))) || kelimeler(ham).some((k) => HAM.has(k)) || /(^| )am[ıi]na (k|s|c)/.test(duz))) return 'kufur';
+  if (!kapali.has('reklam') && (l.some((k) => REKLAM.some((x) => k.startsWith(x))) || REKLAM_SOZ.some((x) => duz.includes(x)))) return 'reklam';
+  if (!kapali.has('yasak') && yasaklar.some((y) => (' ' + duz + ' ').includes(' ' + y.soz + (y.bas ? '' : ' ')))) return 'yasak';
   return null;
 }
-const ILETI = { kufur: 'Bu söz burada olmaz. Daha güzel anlatabilirsiniz.', reklam: 'Reklam yazılamaz.', iletisim: 'E-posta, web adresi ve telefon numarası paylaşılamaz.', yasak: 'Yazınızda bu sitede kullanılmayan bir söz var.' };
+const ILETI = { kufur: 'Bu söz burada olmaz. Daha güzel anlatabilirsiniz.', reklam: 'Reklam yazılamaz.', eposta: 'E-posta adresi paylaşılamaz.', web: 'Web adresi paylaşılamaz.', telefon: 'Telefon numarası paylaşılamaz.', yasak: 'Yazınızda bu sitede kullanılmayan bir söz var.' };
 // Aramada büyük/küçük harf ve Türkçe harf ayrımı yapılmaz ("ı" da "i" sayılır)
 const aranir = (s) => sade(String(s == null ? '' : s).normalize('NFC').toLocaleLowerCase('tr')).replace(/ı/g, 'i').trim();
-module.exports = { denetle, duzle, aranir, ILETI };
+module.exports = { denetle, KURALLAR, duzle, aranir, ILETI };

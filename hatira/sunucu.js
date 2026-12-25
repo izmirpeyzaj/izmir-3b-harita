@@ -24,7 +24,7 @@ vt.exec(`PRAGMA journal_mode = WAL;
 if (!vt.prepare('PRAGMA table_info(hatira)').all().some((k) => k.name === 'uye')) vt.exec('ALTER TABLE hatira ADD COLUMN uye INTEGER');
 // gizli = 1: üye adını gizledi ve adını site sahibinin göreceği ona yazıldı. Bu bilgi verilmeden önce adsız bırakılanlarda 0 kalır, adı panelde de çıkmaz
 if (!vt.prepare('PRAGMA table_info(hatira)').all().some((k) => k.name === 'gizli')) vt.exec('ALTER TABLE hatira ADD COLUMN gizli INTEGER NOT NULL DEFAULT 0');
-const { denetle, duzle, aranir, ILETI } = require('./suzgec');
+const { KURALLAR, denetle, duzle, aranir, ILETI } = require('./suzgec');
 vt.function('aranir', { deterministic: true }, aranir);
 // Yönetim listeleri sayfa sayfa gelir; istenen sayfa kalmadıysa son sayfa verilir
 function sayfali(sec, nereden, sira, boy) {
@@ -67,12 +67,16 @@ const temiz = (s, satirli) => String(s == null ? '' : s).normalize('NFC')
 const hava = require('./hava');
 const yasakOku = () => S.yasaklar.all().sort((a, b) => a.soz.localeCompare(b.soz, 'tr'));
 let yasaklar = yasakOku();
-const suz = (m) => denetle(m, yasaklar);
+let kapali = new Set(); // site sahibinin panelden kapattığı kurallar
+const suz = (m) => denetle(m, yasaklar, kapali);
 
 class Hata extends Error { constructor(kod, ileti) { super(ileti); this.kod = kod; } }
 const bulten = require('./bulten')({ vt, Hata, ozet, sayi, say, kok: KAYNAK[0] + '/hatira-api', rastgele: () => randomBytes(24).toString('base64url') });
-const uye = require('./uye')({ vt, Hata, ozet, sayi, say, temiz, suz, bulten, sayfali, rastgele: () => randomBytes(24).toString('base64url') });
+// Üye adlarında kurallar hep açıktır
+const uye = require('./uye')({ vt, Hata, ozet, sayi, say, temiz, suz: (m) => denetle(m, yasaklar), bulten, sayfali, rastgele: () => randomBytes(24).toString('base64url') });
 const sohbet = require('./sohbet')({ vt, Hata, sayi, say, temiz, suz, ILETI, uye, sayfali });
+const kuralOku = () => { kapali = new Set(KURALLAR.filter((k) => !sohbet.ayarOku('kural-' + k))); };
+kuralOku();
 const saatlik = () => { bulten.temizle(); uye.temizle(); sohbet.temizle(); };
 saatlik();
 setInterval(saatlik, GUN / 24).unref();
@@ -169,8 +173,14 @@ function yonet(is, b, u, y) {
       if (b.is === 'engelle') { uye.engelle(h, String(b.sure), temiz(b.neden)); if (b.temizle === true) sohbet.uyeyiTemizle(h.id); } else if (b.is === 'ac') uye.engelAc(h); else throw new Hata(400, 'İstek anlaşılmadı.');
       return { tamam: true };
     }
-    case 'GET /yasak': return yasakListe(ara, sayfa);
+    case 'GET /yasak': return { ...yasakListe(ara, sayfa), kurallar: { ...Object.fromEntries(KURALLAR.map((k) => [k, !kapali.has(k)])), sustur: sohbet.ayarOku('sustur') } };
     case 'POST /yasak':
+      if (b.is === 'kural') {
+        sahipGerek();
+        if (typeof b.deger !== 'boolean' || !(KURALLAR.includes(b.ad) || b.ad === 'sustur')) throw new Hata(400, 'İstek anlaşılmadı.');
+        sohbet.ayarYaz(b.ad === 'sustur' ? b.ad : 'kural-' + b.ad, b.deger); kuralOku();
+        return { tamam: true };
+      }
       if (b.is !== 'sil') return yasakEkle(b.soz);
       S.yasakKaldir.run(String(b.soz), b.bas ? 1 : 0);
       yasaklar = yasakOku();
