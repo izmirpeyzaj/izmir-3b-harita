@@ -394,13 +394,15 @@
   }
   let aramaMetni = null;
   const esanlam = (id) => (IZ.ESANLAM || []).filter((e) => e.yerler.includes(id)).map((e) => e.ara.join(' ')).join(' ');
+  // "izmir saat kulesi": yanında başka söz varken "izmir" aranmaz
+  const aranacak = (soz) => { const s = sade(soz).replace(/[^a-z0-9]+/g, ' ').trim(), k = s.split(' ').filter((x) => x !== 'izmir').join(' '); return k || s; };
   function aramadakiler(soz) {
     aramaMetni = aramaMetni || new Map(yerler.map((y) => { const v = y.veri; return [y, [sade([v.ad, v.arama, (IZ.OTEKI_ADLAR || {})[v.id], esanlam(v.id), v.semt, v.ilce].filter(Boolean).join(' ') + ' ' + v.ilgi.map((i) => IZ.ILGILER[i].ad).join(' ')), sade(v.aciklama || '')]]; }));
-    const gor = yerler.filter((y) => y.grup.visible), sozler = sade(soz).replace(/[^a-z0-9]+/g, ' ').trim().split(' '), bul = (i) => gor.filter((y) => sozler.every((s) => sozBasi(aramaMetni.get(y)[i], s)) || bitisik(aramaMetni.get(y)[i], sozler.join(' ')));
+    const gor = yerler.filter((y) => y.grup.visible), sozler = aranacak(soz).split(' '), bul = (i) => gor.filter((y) => sozler.every((s) => sozBasi(aramaMetni.get(y)[i], s)) || bitisik(aramaMetni.get(y)[i], sozler.join(' ')));
     const ilk = bul(0);
     if (!ilk.length) return bul(1); // adında, semtinde yoksa anlatısında aranır
     // Adı aranan sözle başlayan yer, ilçesiyle birlikte öne geçer
-    const s = sozler.join(' '), puan = new Map(ilk.map((y) => [y, adPuani(y, s)])), ilce = new Map();
+    const s = sozler.join(' '), tam = sade(soz).replace(/[^a-z0-9]+/g, ' ').trim(), puan = new Map(ilk.map((y) => [y, Math.min(adPuani(y, s), adPuani(y, tam))])), ilce = new Map();
     ilk.forEach((y) => ilce.set(y.veri.ilce, Math.min(puan.get(y), ilce.has(y.veri.ilce) ? ilce.get(y.veri.ilce) : 9)));
     const sira = [...ilce.keys()];
     return ilk.sort((a, b) => ilce.get(a.veri.ilce) - ilce.get(b.veri.ilce) || sira.indexOf(a.veri.ilce) - sira.indexOf(b.veri.ilce) || puan.get(a) - puan.get(b));
@@ -411,12 +413,12 @@
   function adEslesme(y, s) { const ad = sade(y.veri.ad).replace(/[^a-z0-9]+/g, ' ').trim(); return ad === s ? 0 : ad.startsWith(s) ? 1 : sozBasi(ad, s) || bitisik(ad, s) ? 2 : 3; }
   // Keşif rotaları da aranır (js/gunluk.js); "rota", "gezi", "plan" yazan hepsini görür
   function rotadakiler(soz) {
-    const s = sade(soz).replace(/[^a-z0-9]+/g, ' ').trim(), l = IZ.gunluk && IZ.gunluk.rotalar ? IZ.gunluk.rotalar() : [], c = (t) => (IZ.cevir ? IZ.cevir(t) : t);
+    const s = aranacak(soz), l = IZ.gunluk && IZ.gunluk.rotalar ? IZ.gunluk.rotalar() : [], c = (t) => (IZ.cevir ? IZ.cevir(t) : t);
     if (s.length < 3) return [];
     if (/^(rota|rotalar|gezi|gezi plani|plan|route|routes|trip|itinerary)$/.test(s)) return l;
     return l.filter((r) => s.split(' ').every((k) => sozBasi(sade([r.ad, c(r.ad), r.ara || ''].join(' ')), k))).slice(0, 4);
   }
-  function semttekiler(soz) { const s = sade(soz); return s.length < 3 ? [] : (IZ.SEMTLER || []).filter(([ad]) => sozBasi(sade(ad), s) || bitisik(sade(ad), s)).slice(0, 3); }
+  function semttekiler(soz) { const s = aranacak(soz); return s.length < 3 ? [] : (IZ.SEMTLER || []).filter(([ad]) => sozBasi(sade(ad), s) || bitisik(sade(ad), s)).slice(0, 3); }
   function listeyiCiz() {
     // Yeniden çizimde kaydırma yeri ve klavye odağı korunur
     const kaydirma = liste.scrollTop, odak = liste.contains(document.activeElement) ? document.activeElement.dataset.id : null;
@@ -432,7 +434,7 @@
       b.addEventListener('click', () => { if (darEkran.matches) solAyarla(false); IZ.gunluk.rotaAc(r.id); });
     });
     const bosMu = !gorunen.length && !semtler.length && !rotalar.length;
-    if (rotalar.length && !(gorunen.length && adPuani(gorunen[0], sade(aranan).replace(/[^a-z0-9]+/g, ' ').trim()) < 3)) rotalariYaz();
+    if (rotalar.length && !(gorunen.length && adPuani(gorunen[0], aranacak(aranan)) < 3)) rotalariYaz();
     if (seciliRota) gorunen.sort((a, b) => seciliRota.yerler.indexOf(a.veri.id) - seciliRota.yerler.indexOf(b.veri.id)); // rota kendi sırasıyla
     semtler.forEach(([ad, ilce, id]) => {
       const li = liste.appendChild(document.createElement('li')), b = li.appendChild(document.createElement('button')), yakin = yerBul(id);
@@ -823,7 +825,7 @@
     ucus = { t: 0, n0: controls.target.clone(), n1: controls.target.clone(), k0: camera.position.clone(), k1: controls.target.clone().add(new THREE.Vector3(0, ofs.y, yatay)) };
   });
 
-  // Küçük harita: tıklanan yere gider; nokta kameranın baktığı yeri, çizgi bakış yönünü gösterir
+  // Küçük harita: tıklanan yere gider; nokta kameranın baktığı yeri, yelpaze gözün durduğu yerden görülen alanı, halka açık kartın yerini gösterir
   const kucuk = document.getElementById('kucukHaritaCizim');
   kucuk.setAttribute('viewBox', DX0 + ' ' + -DY1 + ' ' + (DX1 - DX0) + ' ' + (DY1 - DY0));
   const MERKEZ = new Set(COG.ilceler);
@@ -846,11 +848,15 @@
     c.setAttribute('fill', IZ.KATEGORILER[v.kategori].renk);
     kucuk.appendChild(c);
   });
-  const bakis = document.createElementNS(SVGNS, 'line'), buradayim = document.createElementNS(SVGNS, 'circle');
+  const bakis = document.createElementNS(SVGNS, 'path'), buradayim = document.createElementNS(SVGNS, 'circle'), seciliNokta = document.createElementNS(SVGNS, 'circle');
   bakis.setAttribute('class', 'bakis');
   buradayim.setAttribute('class', 'burada');
-  buradayim.setAttribute('r', 9);
+  buradayim.setAttribute('r', 7);
+  seciliNokta.setAttribute('class', 'seciliYer');
+  seciliNokta.setAttribute('r', 13);
+  seciliNokta.style.display = 'none';
   kucuk.appendChild(bakis);
+  kucuk.appendChild(seciliNokta);
   kucuk.appendChild(buradayim);
   function hedefeGit(x, z) {
     turDurdur();
@@ -869,10 +875,12 @@
     buradayim.setAttribute('cx', h.x);
     buradayim.setAttribute('cy', h.z);
     const dx = h.x - k.x, dz = h.z - k.z, L = Math.hypot(dx, dz) || 1;
-    bakis.setAttribute('x1', h.x - (dx / L) * 22);
-    bakis.setAttribute('y1', h.z - (dz / L) * 22);
-    bakis.setAttribute('x2', h.x);
-    bakis.setAttribute('y2', h.z);
+    // Yakında bile seçilsin diye yelpaze en az 46 birim; genişliği ekranın yatay görüşü kadar
+    const boy = Math.max(46, L * 1.5), yari = Math.min(0.75, Math.atan(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect)), yon = Math.atan2(dz, dx), x0 = h.x - (dx / L) * boy * 0.62, z0 = h.z - (dz / L) * boy * 0.62;
+    const uc = (a) => (x0 + Math.cos(yon + a) * boy).toFixed(1) + ' ' + (z0 + Math.sin(yon + a) * boy).toFixed(1);
+    bakis.setAttribute('d', 'M' + x0.toFixed(1) + ' ' + z0.toFixed(1) + 'L' + uc(-yari) + 'A' + boy.toFixed(1) + ' ' + boy.toFixed(1) + ' 0 0 1 ' + uc(yari) + 'Z');
+    seciliNokta.style.display = secili ? '' : 'none';
+    if (secili) { seciliNokta.setAttribute('cx', secili.veri.konum[0]); seciliNokta.setAttribute('cy', -secili.veri.konum[1]); }
   }
   const sol = document.getElementById('sol');
   // Telefon: dik (dar) ya da yatay (basık)
@@ -948,6 +956,7 @@
     kart.hidden = true;
     if (icte) { odakVer(kartAcan); kartAcan = null; }
     secili = null;
+    kucukHaritaGuncelle();
     listedeIsaretle();
     etiketKirli = true;
     history.replaceState(null, '', location.pathname + location.search);
@@ -1332,6 +1341,13 @@
     const kes = () => { perdeAc(); if (ucus && ucus.kure0) ucus = null; };
     ['pointerdown', 'wheel', 'keydown'].forEach((olay) => window.addEventListener(olay, kes, { capture: true, passive: true, once: true }));
   }
+  // Açık sayfada adrese yapıştırılan yer bağlantısı da çalışır
+  window.addEventListener('hashchange', () => {
+    let id = '';
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) { return; }
+    const y = yerBul(id);
+    if (y && y !== secili && !IZ.sahne.oyunAktif) { if (IZ.kesfet) IZ.kesfet.kapa(); sec(id); }
+  });
   // Gölgelendiriciler yükleme ekranı canlıyken arka planda derlenir; çizim sonra başlar
   gokyuzu.guncelle(0.001, 0); // ortam haritası hazır olsun
   goruntu.hazirla().catch(() => {}).then(() => {

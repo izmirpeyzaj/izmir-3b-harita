@@ -68,7 +68,8 @@
 
   // Düğme yazısı kısa süre sonucu gösterir; ekran okuyucuya da duyurulur
   function duyur(b, yazi) {
-    const s = b.querySelector('span');
+    let s = b.querySelector('span');
+    if (!s) { s = el('span', '', b.textContent); [...b.childNodes].forEach((n) => { if (n.nodeType === 3) n.remove(); }); b.append(s); } // yazısı çıplak düğme (js/gunluk.js)
     if (!b.dataset.yazi) b.dataset.yazi = s.textContent;
     s.textContent = yazi;
     durum.textContent = yazi;
@@ -87,6 +88,7 @@
     return oldu;
   }
   async function baglantiPaylas(b, baslik, metin, adres) {
+    if (IZ.cevir) adres = adres.replace(/^(https:\/\/[^/]+\/)(?=#|$)/, '$1?dil=en'); // alan da İngilizce açsın
     if (navigator.share) {
       try { await navigator.share({ title: baslik, text: metin, url: adres }); return; } catch (e) { if (e.name === 'AbortError') return; }
     }
@@ -284,6 +286,7 @@
   function ac(id) {
     if (S.oyunAktif) return;
     if (IZ.oyun && IZ.oyun.bitir) IZ.oyun.bitir();
+    if (IZ.gunluk) IZ.gunluk.kapat(); // rota açıkken bu paneli geri kapatırdı
     if (IZ.defter) IZ.defter.kapa();
     $('hakkinda').hidden = true;
     S.turDurdur();
@@ -788,6 +791,28 @@
     const k = S.camera;
     return { konum: k.position.clone(), donme: k.quaternion.clone() };
   }
+  // Hazır manzaralar: [kamera, bakılan nokta], dünya koordinatı (x, yükseklik, z = -harita y)
+  const MANZARA = { konak: [[-29, 9, 25], [-3, 8.2, 5]], kordon: [[2, 8, -36], [26, 4, -55]] };
+  function manzara(ad, dikey) {
+    let k, h;
+    if (ad === 'vapur') {
+      // Vapur önde, Saat Kulesi arkasında: suda duran ilk bakış seçilir
+      const kule = S.yerler.find((y) => y.veri.id === 'saat-kulesi').grup.position, uygun = [];
+      S.tasitlar.vapurlar().forEach((v) => {
+        const a0 = Math.atan2(kule.z - v.z, kule.x - v.x), u = Math.hypot(kule.x - v.x, kule.z - v.z);
+        [0.3, -0.3, 0.55, -0.55, 0.85, -0.85].forEach((s, i) => {
+          const a = a0 + s, x = v.x - Math.cos(a) * 17, z = v.z - Math.sin(a) * 17;
+          if ([0, 0.33, 0.66].every((t) => S.araziKodu(x + (v.x - x) * t, -(z + (v.z - z) * t)) === 0)) uygun.push([u + i * 12, [x, 4.6, z], [v.x + Math.cos(a0) * 12, dikey ? 4.5 : 2.6, v.z + Math.sin(a0) * 12]]);
+        });
+      });
+      if (!uygun.length) return manzara('konak', dikey);
+      [, k, h] = uygun.sort((a, b) => a[0] - b[0])[0];
+    } else [k, h] = MANZARA[ad];
+    const p = new THREE.PerspectiveCamera();
+    p.position.fromArray(k);
+    p.lookAt(new THREE.Vector3().fromArray(h));
+    return { konum: p.position.clone(), donme: p.quaternion.clone() };
+  }
   function kartKaresi(bakis, W, H) {
     const kam = S.camera, konum = kam.position.clone(), donme = kam.quaternion.clone(), oran = kam.aspect, fov = kam.fov;
     const gorunum = kam.view && kam.view.enabled ? Object.assign({}, kam.view) : null, c = document.createElement('canvas');
@@ -802,6 +827,7 @@
     kam.aspect = W / H;
     kam.updateProjectionMatrix();
     kam.updateMatrixWorld();
+    S.yerler.forEach((y) => { if (y.aglar) IZ.ayrintiSec(y.aglar, y.grup.position.distanceTo(bakis.konum) * S.goruntu.ayar.ayrinti / H); }); // ince parçalar bu bakışa göre
     try {
       const p = S.renderer.getPixelRatio();
       S.goruntu.boyut(W / p, H / p);
@@ -823,8 +849,8 @@
   const kartSec = { boy: null, cerceve: 'klasik', selam: 'selam' };
   function kartpostal(kap) {
     if (!kartSec.boy) kartSec.boy = window.innerHeight > window.innerWidth ? 'dikey' : 'yatay';
-    let bakis = bakisAl(), kare = null;
-    kap.append(el('p', 'kesfetGiris', 'Haritada şu an ne görüyorsanız kartpostalda o çıkar. Başka bir manzara için haritayı çevirip yeniden çekin.'));
+    let bakis = bakisAl(), kare = null, secilenManzara = 'ben';
+    kap.append(el('p', 'kesfetGiris', 'Haritada ne görüyorsanız kartpostalda o çıkar; ya da hazır manzaralardan birini seçin.'));
     const tuval = el('canvas', 'kartOnizleme');
     tuval.setAttribute('role', 'img');
     tuval.setAttribute('aria-label', "İzmir'den selam yazılı kartpostal önizlemesi");
@@ -851,7 +877,8 @@
       });
       secenek.append(etiket, g);
     }
-    satir('Boy', [['yatay', 'Yatay'], ['dikey', 'Dikey (hikâye)']], kartSec.boy, (d) => { kartSec.boy = d; cek(); });
+    satir('Manzara', [['ben', 'Haritadaki'], ['konak', 'Konak'], ['kordon', 'Kordon'], ['vapur', 'Vapur']], 'ben', (d) => { secilenManzara = d; bakis = d === 'ben' ? bakisAl() : manzara(d, kartSec.boy === 'dikey'); cek(); });
+    satir('Boy', [['yatay', 'Yatay'], ['dikey', 'Dikey (hikâye)']], kartSec.boy, (d) => { kartSec.boy = d; if (secilenManzara === 'vapur') bakis = manzara('vapur', d === 'dikey'); cek(); });
     satir('Çerçeve', Object.keys(CERCEVELER).map((k) => [k, CERCEVELER[k].ad]), kartSec.cerceve, (d) => { kartSec.cerceve = d; tazele(); });
     satir('Yazı', [['selam', "İzmir'den selam"], ['sevgi', "İzmir'den sevgiler"], ['merhaba', 'Körfezden merhaba'], ['yok', 'Yazısız']], kartSec.selam, (d) => { kartSec.selam = d; tazele(); });
     // Saat modu haritanın kendi düğmesiyle değişir; ışık oturunca aynı bakıştan yeniden çekilir
@@ -884,7 +911,7 @@
     };
     const paylasilir = dosyaPaylasilir();
     if (paylasilir) is.append(dugme('Paylaş', 'paylas', (b) => ver(b, true), 'ana'));
-    is.append(dugme('İndir', 'indir', (b) => ver(b, false), paylasilir ? '' : 'ana'), dugme('Yeniden çek', 'donSag', () => { bakis = bakisAl(); cek(); }));
+    is.append(dugme('İndir', 'indir', (b) => ver(b, false), paylasilir ? '' : 'ana'), dugme('Yeniden çek', 'donSag', () => { bakis = secilenManzara === 'ben' ? bakisAl() : manzara(secilenManzara, kartSec.boy === 'dikey'); cek(); }));
     kap.append(tuval, is, secenek, etiket, not, el('p', 'kesfetKaynak', 'Notunuz yalnız bu cihazda karta yazılır; bir yere gönderilmez.'), davetYeri);
   }
   const kartDugme = $('kartpostalDugme');

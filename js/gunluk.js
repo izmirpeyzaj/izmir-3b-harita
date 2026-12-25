@@ -199,7 +199,7 @@
         ['birinci-kordon', 'İlk günü Kordon\'da, güneşi körfeze indirerek bitirin.', 'Gün batımına kadar', 'İkinci sabah Konak tramvayıyla Karataş durağına.'],
         ['asansor', 'Sokaktan kabine binip tepeden körfeze bakın. Dario Moreno Sokağı girişte.', '45 dk', 'Konak tramvayıyla Fahrettin Altay\'a; oradan otobüs ya da taksiyle teleferiğe.'],
         ['teleferik', 'Balçova\'nın tepesinden bütün körfez. Rüzgârlı günde çalışmayabilir, çıkmadan bakın.', '1,5-2 saat', 'Taksi ya da otobüsle İnciraltı\'na.'],
-        ['deniz-muzesi', 'Denizaltının ve firkateynin içine giriliyor. Kapanış saatine önceden bakın.', '1-1,5 saat', 'Üçkuyular İskelesi\'nden arabalı vapurla Bostanlı\'ya.'],
+        ['deniz-muzesi', 'Denizaltının ve firkateynin içine giriliyor. Kapanış saatine önceden bakın.', '1-1,5 saat', 'Otobüs ya da taksiyle Üçkuyular İskelesi\'ne, oradan arabalı vapurla Bostanlı\'ya.'],
         ['bostanli', 'Hafta sonunu ahşap basamaklarda, güneş batarken bitirin.', 'Gün batımına kadar']
       ]
     },
@@ -834,7 +834,7 @@
       if (not) li.append(el('p', '', not));
       if (gidis) { const p = li.appendChild(el('p', 'cYol')); p.append(el('b', '', 'Sonra: '), el('span', '', gidis)); }
     });
-    c.append(el('p', 'cNot', 'Açılış saatleri, müzelerin kapalı günleri ve vapur seferleri değişir; yola çıkmadan bakın.'), el('p', 'cAdres ceviriYok', SITE.replace('https://', '') + rotaAdresi(r)));
+    c.append(el('p', 'cNot', 'Açılış saatleri, müzelerin kapalı günleri ve vapur seferleri değişir; yola çıkmadan bakın.'), el('p', 'cAdres ceviriYok', SITE.replace('https://', '') + (IZ.cevir ? '?dil=en' : '') + rotaAdresi(r)));
     govde.appendChild(c);
     govde.classList.add('yazdiriliyor');
     window.addEventListener('afterprint', () => { govde.classList.remove('yazdiriliyor'); c.remove(); }, { once: true });

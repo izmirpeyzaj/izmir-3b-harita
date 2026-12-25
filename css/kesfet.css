@@ -378,7 +378,7 @@ body.gece .izmirliEtiket { color: #ee8a66; background: #14263f; }
   .cip { height: 32px; padding: 0 9px 0 6px; font-size: 12.5px; }
   .cip small { display: none; }
   #kucukHarita { width: 168px; }
-  #kucukHaritaCizim > circle:not(.burada) { opacity: 0.6; }
+  #kucukHaritaCizim > circle:not(.burada, .seciliYer) { opacity: 0.6; }
   #sol.kapali ~ #topluluk { top: calc(var(--solAlt, 210px) + 10px); left: 16px; width: 304px; gap: 10px; }
   #sol.kapali ~ #topluluk.acik { width: 340px; height: calc(100% - var(--solAlt, 210px) - 26px); }
   #kart:not([hidden]) ~ #topluluk:not(.acik) { display: flex; }
@@ -502,9 +502,9 @@ body.seyret > :not(#seyret, #sahne) { display: none !important; }
   @page { margin: 15mm; }
   body.yazdiriliyor { background: #fff; overflow: visible; height: auto; position: static; } html:has(body.yazdiriliyor) { background: #fff; height: auto; overflow: visible; }
   body.yazdiriliyor > :not(#cikti) { display: none !important; }
-  body.yazdiriliyor #cikti { display: block; color: #000; font: 11.5pt/1.45 var(--govde); }
-  #cikti h1 { margin: 0 0 4pt; font: 700 22pt/1.15 var(--baslik); } #cikti p { margin: 3pt 0; } #cikti ol { margin: 10pt 0; padding-left: 20pt; }
-  #cikti li { margin-bottom: 9pt; break-inside: avoid; } #cikti h2 { display: inline; margin: 0 6pt 0 0; font: 700 13pt/1.2 var(--baslik); } #cikti .cGun { display: block; margin: 8pt 0 4pt -20pt; font-weight: 700; font-size: 13pt; break-after: avoid; } #cikti small { color: #333; font-size: 9.5pt; } #cikti .cDurakSure::before { content: " · "; }
+  body.yazdiriliyor #cikti { display: block; color: #000; font: 11pt/1.36 var(--govde); }
+  #cikti h1 { margin: 0 0 4pt; font: 700 22pt/1.15 var(--baslik); } #cikti p { margin: 2pt 0; } #cikti ol { margin: 7pt 0; padding-left: 20pt; }
+  #cikti li { margin-bottom: 6pt; break-inside: avoid; } #cikti h2 { display: inline; margin: 0 6pt 0 0; font: 700 13pt/1.2 var(--baslik); } #cikti .cGun { display: block; margin: 8pt 0 4pt -20pt; font-weight: 700; font-size: 13pt; break-after: avoid; } #cikti small { color: #333; font-size: 9.5pt; } #cikti .cDurakSure::before { content: " · "; }
   #cikti .cNot { font-size: 9.5pt; } #cikti .cAdres { font-weight: 700; }
 }
 

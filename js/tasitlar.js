@@ -1199,7 +1199,7 @@
       const p = iskeleNoktasi(a, ua), q = iskeleNoktasi(b, ub), ara = (t) => D(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, 0);
       return new THREE.CatmullRomCurve3([ara(0), ara(1 / 3), ara(2 / 3), ara(1)]);
     });
-    const VAPUR = { hiz: 4.5, durak: 4, donus: 4, salinim: 1, boy: 5.4, dingil: 1.6, y: -0.75 };
+    const VAPUR = { vapur: true, hiz: 4.5, durak: 4, donus: 4, salinim: 1, boy: 5.4, dingil: 1.6, y: -0.75 };
     const vapurYollari = [vapurYolu('konak-pier', 20, 'karsiyaka-iskele', 8), vapurYolu('pasaport', 15, 'bostanli', 9)];
     ['klasik', 'katamaran'].forEach((tip, i) => hareketli([yeni(filo(vapur(tip), 1))], vapurYollari[i], Object.assign({}, VAPUR, i ? { u: 1, yon: -1 } : {})));
 
@@ -1388,6 +1388,7 @@
 
     return {
       trafik, engeller, trafikYogunluk,
+      vapurlar: () => hareketliler.filter((h) => h.vapur).map((h) => { const p = h.yol.sor(h.s, new THREE.Vector3()) || p1; return { x: p.x, z: p.z }; }), // kartpostal ve açılış için
       guncelle: function (dt, t, isik) {
         hareketliler.forEach((h, i) => {
           if (h.arac && !h.acik) return;
