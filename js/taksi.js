@@ -490,7 +490,9 @@
       const dolu = new Set(bekleyen.map((b) => b.yer)), uygun = YERLER.filter((y) => { const u = Math.hypot(y.x - o.x, y.z - o.z); return u > (ilk ? 4 : kalkis ? 14 : 7) && u < 48 && !dolu.has(y) && bekleyen.every((b) => !b.yer || Math.hypot(b.yer.x - y.x, b.yer.z - y.z) > 4); });
       if (!uygun.length) return;
       const sapma = (q) => { const dx = q.x - o.x, dz = q.z - o.z, u = Math.hypot(dx, dz); return u * (2 - (dx * Math.cos(o.a) - dz * Math.sin(o.a)) / u); };
-      const y = ilk ? uygun.reduce((p, q) => (sapma(q) < sapma(p) ? q : p)) : uygun.sort((p, q) => Math.hypot(p.x - o.x, p.z - o.z) - Math.hypot(q.x - o.x, q.z - o.z))[Math.floor(rast() * rast() * uygun.length)];
+      // İlk müşteri arabanın önündedir; önde kimse yoksa en az sapılan seçilir
+      const onde = ilk ? uygun.filter((q) => (q.x - o.x) * Math.cos(o.a) - (q.z - o.z) * Math.sin(o.a) > 0) : [];
+      const y = ilk ? (onde.length ? onde : uygun).reduce((p, q) => (sapma(q) < sapma(p) ? q : p)) : uygun.sort((p, q) => Math.hypot(p.x - o.x, p.z - o.z) - Math.hypot(q.x - o.x, q.z - o.z))[Math.floor(rast() * rast() * uygun.length)];
       // Kısa, orta, uzun yolculuk karışık çıkar; arada bir de şehrin öbür ucuna giden bulunur
       const sirada = o.teslim >= uzunSira && !bekleyen.some((b) => b !== m && b.yer && b.sinif === 3), sinif = ilk ? 0 : sirada ? 3 : sec([0, 0, 1, 1, 1, 2, 2, 3]), [en, cok] = [[14, 28], [28, 50], [50, 80], [80, 170]][sinif], h = YERLER.filter((q) => { const u = Math.hypot(q.x - y.x, q.z - y.z); return q.belli && u > en && u < cok; });
       // Çok dolambaçlı hedef verilmez

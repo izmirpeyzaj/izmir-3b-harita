@@ -96,6 +96,7 @@
     b.title = 'Bu andan kartpostal yap';
     b.innerHTML = '<svg class="ikon" aria-hidden="true"><use href="#i-kamera"/></svg><span class="gizliYazi">Bu andan kartpostal yap</span>';
     b.addEventListener('click', async () => {
+      b.classList.add('oldu'); // dokunuş hemen belli olsun
       const boy = window.innerHeight > window.innerWidth ? 'dikey' : 'yatay';
       const kart = E.kartpostalCiz(E.kartKaresi(E.bakisAl(), ...E.KART_BOYLARI[boy]), { boy, cerceve: 'klasik', selam: 'selam' }, '');
       b.blur(); // boşluk tuşu oyunda kalsın
@@ -113,7 +114,7 @@
   // İpuçları yerin kendi kartındaki bilgilerden kısaltıldı; adı ele vermez.
   const SIMGE = [[
     ['saat-kulesi', '1901\'de açıldı, şehrin simgesi oldu. Çevresinde dört çeşme var.'],
-    ['asansor', 'Bir yamacın altını üstüne bağlar. Yapıldığında gücünü buhardan alıyordu.'],
+    ['asansor', 'Yokuşun aşağısını yukarısına bağlar. Yapıldığında gücünü buhardan alıyordu.'],
     ['kadifekale', 'Pagos Tepesi\'nin surları. Efsaneye göre Büyük İskender burada bir rüya gördü.'],
     ['ataturk-aniti', 'Pietro Canonica\'nın 1932\'de açılan atlı heykeli. Eliyle denizi gösterir.'],
     ['kulturpark', '1922\'de yanan mahallelerin yerinde yeşerdi. 1936\'da fuarla birlikte açıldı.'],
@@ -123,7 +124,7 @@
     ['konak-pier', 'Eski gümrük binası, bir ara balık haliydi. Bugün denizin üstünde bir alışveriş merkezi.'],
     ['pasaport', 'Kordon\'un tarihi vapur iskelesi. Adını eski bir resmî daireden alır.'],
     ['ataturk-maski', 'Yeşildere yamacında 42 metrelik dev bir yüz. 2009\'da açıldı.'],
-    ['teleferik', '1974\'ten beri Dede Dağı\'na yolcu çıkarır. Yol havadan gider.'],
+    ['teleferik', '1974\'te açıldı. Dede Dağı\'na havadan çıkar.'],
     ['folkart', 'Bayraklı\'da 200 metrelik ikizler. Temelleri 2010\'da atıldı.'],
     ['efes', 'Celsus Kütüphanesi burada. 2015\'ten beri UNESCO Dünya Mirası.'],
     ['bergama-akropol', 'Bir krallığın 335 metrelik tepedeki başkenti. Antik dünyanın en dik tiyatrolarından biri burada.'],
@@ -142,7 +143,7 @@
     ['elhamra', '1926\'da sinema olarak açıldı. Bugün opera ve bale izlenir.'],
     ['havagazi', '1864\'te sokak lambalarına yakıt vermeye başladı. Bugün bir kültür merkezi.'],
     ['latife-kosku', 'Uşakizade ailesinin yazlık evi. Zübeyde Hanım son günlerini burada geçirdi.'],
-    ['foca', 'Marsilya\'yı kuran denizcilerin şehri. Kıyısında beş kemerli bir kapı var.'],
+    ['foca', 'Marsilya\'yı kuran denizcilerin şehri. Kıyısında beş kemerli bir yapı var.'],
     ['cesme-kalesi', '1508\'de deniz akınlarına karşı yapıldı. Önünde bir paşa, yanında aslanıyla durur.'],
     ['sigacik-kalesi', 'Surlarının içinde bugün de evler var. Rodos Seferi hazırlığında onarıldı.'],
     ['deniz-muzesi', 'Bir firkateyn ile bir denizaltı gezilir. 2007\'de İnciraltı\'nda açıldı.'],
@@ -197,6 +198,7 @@
     const satir = 'Neresi? ' + tarih + ' · ' + dogru + '/5 · ' + k.puan + ' ' + ceviri('puan') + '\n' + k.kare.map((n) => ['🟥', '🟨', '🟩'][n]).join('');
     sonEkrani('Günün Neresi?\'si', ['5 sorudan ' + dogru + ' doğru, ' + k.puan + ' puan.', 'Yarın yeni sorular gelir.'], () => neresi(false));
     $('oyunTekrar').textContent = '10 soru oyna';
+    kutu.querySelector('.oyunAlt').classList.add('paylasli');
     const p = document.createElement('p'), b = document.createElement('button');
     p.id = 'oyunSatir';
     p.textContent = satir;
@@ -247,17 +249,19 @@
       const p = puan + ' puan · ' + Math.max(0, Math.ceil(SURE - sure)) + ' sn';
       if (p !== yazilan) $('oyunPuan').textContent = yazilan = p;
     }
+    // "Kemeraltı" semti Kemeraltı Çarşısı'nı ele verir: adla ortak sözcüğü olan semt yazılmaz
+    const adindaGecer = (v) => (v.semt || '').toLocaleLowerCase('tr').split(/[^\p{L}]+/u).some((k) => k.length > 3 && v.ad.toLocaleLowerCase('tr').includes(k.slice(0, 5)));
     function ipucuCiz() {
       const { v } = sira[tur], parca = [];
       if (ipucu >= 1) parca.push(IZ.KATEGORILER[v.kategori].ad + ', ' + v.ilce + ' ilçesinde');
-      if (ipucu >= 2) parca.push([v.semt, v.yil].filter(Boolean).join(', '));
+      if (ipucu >= 2) parca.push([adindaGecer(v) ? '' : v.semt, v.yil].filter(Boolean).join(', '));
       ipucuYazi.textContent = parca.join(' · ');
       $('oyunIpucuDugme').disabled = ipucu >= 2;
     }
     function soru() {
       tur++;
       if (tur >= SORU) return son();
-      sure = 0; yanlis = 0; ipucu = 0; durum = 'soru';
+      sure = 0; yanlis = 0; ipucu = 0; durum = 'soru'; kutu.classList.remove('cevap');
       kucult(false); kutu.scrollTop = 0;
       S.kartiKapat();
       $('oyunBaslik').textContent = (gunluk ? 'Günün sorusu ' : 'Neresi? Soru ') + (tur + 1) + '/' + SORU;
@@ -267,7 +271,7 @@
       ust();
     }
     function cevap(yazi, dogru) {
-      durum = 'cevap';
+      durum = 'cevap'; kutu.classList.add('cevap');
       bekle = 3.4;
       kare.push(!dogru ? 0 : yanlis || ipucu ? 1 : 2);
       metin.className = dogru ? 'dogru' : 'yanlis';
@@ -279,7 +283,7 @@
       ust();
     }
     function son() {
-      S.kartiKapat();
+      S.kartiKapat(); kutu.classList.remove('cevap');
       if (gunluk) {
         const k = { gun, puan, kare };
         try { localStorage.setItem(GUNLUK_DEPO, JSON.stringify(k)); } catch (e) { /* saklama kapalı */ }
@@ -318,7 +322,7 @@
     });
     const tus = (e) => { if (e.key === 'Escape') bitir(); };
     window.addEventListener('keydown', tus);
-    aktif = () => window.removeEventListener('keydown', tus);
+    aktif = () => { window.removeEventListener('keydown', tus); kutu.classList.remove('cevap'); };
     soru();
     kutu.focus({ preventScroll: true });
   }

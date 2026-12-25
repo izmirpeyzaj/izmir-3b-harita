@@ -26,7 +26,7 @@
     ['1905 dolayı', 'Konak Meydanı', 'Solda geçen yüzyılın başı, sağda bugün. Saat Kulesi ile Yalı Camii iki yanda da yerinde, çevreleri ise neredeyse baştan kuruldu.', [-33, 13.5, 1], [2, 2.2, 10], 0.58],
     ['1829-1955', 'Sarıkışla', 'Kentin en büyük yapılarından biri olan kışla 1829\'da tamamlandı. 1955\'te yıkıldı; yeri bugünkü Konak Meydanı\'nın bir parçası oldu.', [-34, 8.5, 5], [-7, 1.6, 23], 0.66],
     ['1872 ve 1901', 'Hükümet Konağı ve Saat Kulesi', 'Konak 1872\'de, kule 1901\'de tamamlandı. Konak 1970\'te yandı ve eski görünüşüne sadık kalınarak yeniden yapıldı.', [-19, 5.4, -4.5], [1.2, 3.6, 7.4], 0.68],
-    ['1880', 'Gümrük', 'Dussaud Kardeşler\'in kurduğu limanla birlikte bir gümrük binası da yapıldı ve 1880\'de tamamlandı. Büyüyüp değişen bu yer bugün Konak Pier.', [-17, 7.5, -37], [4, 0.8, -24.5], 0.58],
+    ['19. yüzyıl sonu', 'Gümrük', 'Dussaud Kardeşler\'in kurduğu limanla birlikte bir gümrük binası da yapıldı; bitişi için kaynaklar 1880 ya da 1890 der. Büyüyüp değişen bu yer bugün Konak Pier.', [-17, 7.5, -37], [4, 0.8, -24.5], 0.58],
     ['1875 sonrası', 'Birinci Kordon', '3,5 kilometrelik rıhtım 1869 ile 1875 arasında denizin kıyısına kuruldu. Cumbalı evlerin önünden 1880\'lerde atlı tramvay geçmeye başladı.', [17.9, 1.75, -48.6], [8.6, 1.25, -36.2], 0.68],
     ['13 Eylül 1922 ve sonrası', 'Yangın ve yeniden kuruluş', '13 Eylül 1922\'de çıkan büyük yangın kentin önemli bir bölümünü ve rıhtım boyundaki pek çok yapıyı yok etti. Şehir yeniden kuruldu; bugünün Kordon\'u aynı kıyıda uzanıyor. Solda yangından önceki rıhtımı, sağda bugünü görüyorsunuz.', [-15, 15, -55], [15, 0, -34], 0.5]
   ];

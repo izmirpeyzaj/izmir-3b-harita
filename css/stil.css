@@ -291,6 +291,10 @@ body.gece #kucukHaritaCizim path.dis { fill: #38443f; }
 .oyunAlt button { flex: 1; min-height: 40px; padding: 0 12px; border: 1px solid var(--kenar); border-radius: 4px; }
 .oyunAlt button:hover { background: var(--panel2); }
 .oyunAlt button:disabled { opacity: 0.5; cursor: default; }
+#oyun.cevap :is(.oyunAlt, .oyunGit) { display: none; }
+.oyunAlt.paylasli button:first-child, .oyunAlt.paylasli button:first-child:hover { flex: 1 0 100%; color: var(--doluYazi); background: var(--dolu); }
+.oyunAlt.paylasli #oyunTekrar { color: inherit; background: none; }
+body.ucus .etiket.kucuk { display: none !important; }
 #oyunTekrar, #oyunTekrar:hover { color: var(--doluYazi); background: var(--dolu); }
 .oyunSecenek { position: relative; display: block; width: 100%; min-height: 60px; padding: 12px 10px 12px 58px; text-align: left; border-bottom: 1px solid var(--kenar); }
 .oyunSecenek:last-child { border-bottom: 0; }
