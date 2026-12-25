@@ -263,33 +263,51 @@
     H.zincir([[0, 0.075, 0.218, 0.017], [0, 0.0, 0.25, 0.02], [0, -0.03, 0.262, 0.026]], 0.014).boru([-0.024, -0.036, 0.236], [0.024, -0.036, 0.236], 0.016, 0.016, 0.01);
     H.boru([-0.042, -0.1, 0.216], [0.042, -0.1, 0.216], 0.013, 0.013, 0.01).boru([-0.036, -0.128, 0.214], [0.036, -0.128, 0.214], 0.016, 0.016, 0.01).boru([-0.045, -0.114, 0.23], [0.045, -0.114, 0.23], 0.004, 0.004, 0.006, null, true);
     for (let k = 0; k < 7; k++) { const u = -0.15 + k * 0.05; H.zincir([[u, 0.212 - Math.abs(u) * 0.3, 0.112 - Math.abs(u) * 0.3, 0.026], [u * 1.05 + 0.015, 0.268 - Math.abs(u) * 0.4, 0.0, 0.034], [u * 1.05 + 0.015, 0.225 - Math.abs(u) * 0.4, -0.15, 0.04], [u * 0.85, 0.08, -0.24, 0.036]], 0.014); } // yana taranmış saç
+    cift((t) => H.zincir([[t * 0.008, -0.068, 0.236, 0.015], [t * 0.042, -0.076, 0.222, 0.014], [t * 0.072, -0.094, 0.194, 0.007]], 0.01)); // bıyık
+    for (let k = 0; k < 22; k++) { const a = k * 2.4, r = 0.055 + (k / 22) * 0.15, x = Math.cos(a) * r * 0.9, z = -0.06 + Math.sin(a) * r; H.boru([x, 0.3 - r * r * 2.6, z], [x + 0.015, 0.305 - r * r * 2.6, z + 0.012], 0.03, 0.026, 0.01); } // kıvırcık saç
     const kafa = H.ag(0.0165, [-0.3, -0.42, -0.34, 0.3, 0.36, 0.32], ton.concat(1.1), 2400);
     // Açık bacaklı duruş: sağ diz önde kırık, gövde hafif öne
     B.zincir([[-0.085, 0.82, 0.0, 0.1], [-0.2, 0.49, 0.13, 0.078], [-0.185, 0.3, 0.05, 0.068], [-0.17, 0.09, -0.01, 0.064]], 0.022).zincir([[0.085, 0.82, 0, 0.1], [0.13, 0.46, 0.05, 0.078], [0.1, 0.28, 0.07, 0.068], [0.06, 0.09, 0.1, 0.064]], 0.022);
     B.zincir([[-0.17, 0.045, -0.02, 0.046], [-0.185, 0.035, 0.09, 0.04], [-0.19, 0.03, 0.14, 0.03]], 0.014).zincir([[0.06, 0.045, 0.09, 0.046], [0.065, 0.035, 0.2, 0.04], [0.07, 0.03, 0.25, 0.03]], 0.014);
     [[-0.2, 0.42, 0.19], [0.13, 0.4, 0.115], [-0.19, 0.16, 0.06], [0.07, 0.15, 0.17]].forEach(([x, y, z]) => B.boru([x - 0.06, y, z], [x + 0.05, y + 0.03, z], 0.012, 0.01, 0.014, null, true)); // pantolon kırışıkları
     B.zincir([[0, 0.84, 0, 0.135], [0, 1.0, 0.0, 0.128], [0.005, 1.17, 0.015, 0.15], [0.01, 1.29, 0.015, 0.125]], 0.04, [1.2, 1, 0.76]).boru([-0.15, 1.315, 0.0], [0.17, 1.325, 0.0], 0.075, 0.075, 0.04).boru([0.012, 1.36, 0.015], [0.018, 1.42, 0.02], 0.062, 0.055, 0.02);
-    // Önü açık ceket: iki yandan dökülen etek, yaka çizgileri, gömlek ve kravat
+    // Önü açık ceket: iki yandan dökülen etek, yaka çizgileri ve gömlek
     cift((t) => {
       B.zincir([[t * 0.095, 1.24, 0.05, 0.05], [t * 0.12, 1.02, 0.068, 0.046], [t * 0.165, 0.82, 0.075, 0.046], [t * 0.22, 0.62, 0.04, 0.032]], 0.045, [1.25, 1, 0.8]).zincir([[t * 0.16, 1.05, -0.02, 0.06], [t * 0.2, 0.84, -0.04, 0.06], [t * 0.25, 0.62, -0.07, 0.035]], 0.03, [0.8, 1, 1.5]);
-B.zincir([[t * 0.044, 1.33, 0.12, 0.006], [t * 0.04, 1.2, 0.14, 0.007], [t * 0.05, 0.95, 0.135, 0.012], [t * 0.075, 0.84, 0.128, 0.014]], 0.014, null, true);
+      B.zincir([[t * 0.044, 1.33, 0.12, 0.006], [t * 0.04, 1.2, 0.14, 0.007], [t * 0.05, 0.95, 0.135, 0.012], [t * 0.075, 0.84, 0.128, 0.014]], 0.014, null, true);
     });
     B.boru([-0.13, 0.885, 0.0], [0.13, 0.885, 0.0], 0.1, 0.1, 0.006, [1.1, 0.12, 1.02]);
-    // Sağ kol göğse kıvrık, elinde tabanca; sol kol bayrağı kaldırır
-    B.zincir([[-0.165, 1.31, 0.0, 0.074], [-0.3, 1.12, 0.08, 0.062], [-0.17, 1.16, 0.23, 0.052], [-0.06, 1.23, 0.3, 0.043]], 0.02).boru([-0.045, 1.245, 0.31], [-0.005, 1.285, 0.325], 0.042, 0.036, 0.014).zincir([[-0.02, 1.25, 0.345, 0.014], [0.01, 1.27, 0.36, 0.012], [0.03, 1.29, 0.35, 0.01]], 0.008);
-    B.zincir([[0.185, 1.32, 0.0, 0.074], [0.4, 1.42, 0.08, 0.06], [0.54, 1.53, 0.12, 0.05], [0.63, 1.62, 0.15, 0.04]], 0.02).boru([0.635, 1.63, 0.155], [0.665, 1.695, 0.165], 0.046, 0.04, 0.014);
-    [[-0.27, 1.1, 0.14], [-0.2, 1.19, 0.25], [0.4, 1.38, 0.135], [0.52, 1.47, 0.16]].forEach(([x, y, z]) => B.boru([x - 0.03, y - 0.04, z], [x + 0.035, y + 0.05, z], 0.01, 0.009, 0.012, null, true));
-    // Göndere sarılıp omuzdan aşağı dökülen bayrak
-    for (let k = 0; k < 5; k++) { const u = k / 4; B.zincir([[0.6 - u * 0.05, 1.5 - u * 0.02, 0.14 + u * 0.02, 0.026], [0.555 - u * 0.17, 1.22 + u * 0.02, 0.1 + (k % 2) * 0.07, 0.04], [0.45 - u * 0.15, 0.92 + u * 0.04, 0.09 + (k % 2) * 0.08, 0.042], [0.31 - u * 0.03, 0.64 + u * 0.1, 0.09 + (k % 2) * 0.04, 0.022]], 0.018); }
-    const govdesi = B.ag(0.0155, [-0.44, 0, -0.2, 0.74, 1.76, 0.42], ton, 5200);
-    kafa.scale.setScalar(0.37); kafa.rotation.set(0.04, -0.12, 0);
+    // Sağ kol: dirsek yanda kırık, önkol öne uzanır, tabanca karşıya doğrultulmuş
+    B.zincir([[-0.165, 1.31, 0.0, 0.078], [-0.275, 1.12, 0.09, 0.068], [-0.2, 1.15, 0.26, 0.058], [-0.115, 1.215, 0.42, 0.046]], 0.022).zincir([[-0.1, 1.23, 0.45, 0.034], [-0.075, 1.25, 0.5, 0.042], [-0.068, 1.215, 0.505, 0.036]], 0.012);
+    for (let k = 0; k < 3; k++) B.boru([-0.1, 1.262 - k * 0.03, 0.525], [-0.045, 1.258 - k * 0.03, 0.535], 0.016, 0.014, 0.006); // kabzayı saran parmaklar
+    // Sol kol: bayrağı öne ve yukarı kaldırır
+    B.zincir([[0.185, 1.32, 0.0, 0.078], [0.36, 1.33, 0.17, 0.064], [0.49, 1.43, 0.33, 0.054], [0.57, 1.51, 0.43, 0.042]], 0.022).boru([0.578, 1.52, 0.445], [0.605, 1.57, 0.475], 0.046, 0.042, 0.014);
+    [[-0.26, 1.09, 0.14], [-0.17, 1.17, 0.32], [0.34, 1.3, 0.2], [0.47, 1.4, 0.34]].forEach(([x, y, z]) => B.boru([x - 0.03, y - 0.045, z], [x + 0.03, y + 0.06, z], 0.01, 0.009, 0.012, null, true));
+    // Bayrak: gönderden sarkar, kolun altından geçip ceketin yanına toplanır
+    const gonder = (u) => [0.2 + 0.52 * u, 0.42 + 1.48 * u, 0.16 + 0.44 * u];
+    for (let k = 0; k < 9; k++) {
+      const u = k / 8, a = gonder(0.76 - u * 0.44), dal = (k % 2 ? 0.035 : -0.02);
+      B.zincir([[a[0], a[1], a[2], 0.034], [a[0] * 0.62 + 0.11, a[1] * 0.55 + 0.42 - u * 0.02, a[2] * 0.6 + 0.09 + dal, 0.034], [0.21 + u * 0.03, 1.1 - u * 0.42, 0.09 + dal * 0.6, 0.032]], 0.026);
+    }
+    for (let k = 0; k < 6; k++) { const a = gonder(0.8 + k * 0.028), b = gonder(0.815 + k * 0.028); B.boru(a, b, 0.034 - k * 0.002 + (k % 2) * 0.006, 0.03 - k * 0.002, 0.008); } // gönderin ucuna dolanan kumaş
+    const govdesi = B.ag(0.0155, [-0.44, 0, -0.2, 0.8, 1.94, 0.66], ton, 6200);
+    kafa.scale.setScalar(0.37); kafa.rotation.set(0.02, 0.06, 0);
     t.add(govdesi, koy(kafa, 0.022, 1.545, 0.045));
     const tn = (m) => IZ.heykelTunc(m, T2);
-    t.add(tn(IZ.boru([[0.16, 0.3, 0.1], [0.45, 1.06, 0.14], [0.78, 2.0, 0.19]], 0.016, T2, DUZ)), tn(IZ.boru([[-0.03, 1.26, 0.335], [0.0, 1.34, 0.35], [0.12, 1.37, 0.43]], 0.017, T2, DUZ)));
-    // Yaka, kravat ve ceket kenarı keskin parçalardır: yoğrulan yüzeyde kaybolmasınlar
+    const cubuk = (a, b, r, r2) => { const v = new THREE.Vector3(...b).sub(new THREE.Vector3(...a)), m = IZ.silindir(r2 || r, r, v.length(), 12, T2, DUZ), g = new THREE.Group(); g.add(m); g.position.set(...a); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); g.children[0].geometry = g.children[0].geometry.clone(); g.updateMatrix(); m.geometry.applyMatrix4(m.matrix); g.clear(); g.add(tn(m)); t.add(g); };
+    cubuk(gonder(-0.02), gonder(1), 0.015);
+    // Tabanca: namlu, top, gez, tetik korkuluğu ve kabza (uzaktan da seçilsin diye biraz iri)
+    const el = [-0.07, 1.285, 0.5], yon = new THREE.Vector3(0.05, 0.2, 1).normalize(), ust = new THREE.Vector3(0, 1, -0.2).normalize(), nok = (i, y) => [el[0] + yon.x * i + ust.x * y, el[1] + yon.y * i + ust.y * y, el[2] + yon.z * i + ust.z * y];
+    cubuk(nok(-0.06, 0.02), nok(0.225, 0.02), 0.02); cubuk(nok(0.0, 0.012), nok(0.085, 0.012), 0.034); cubuk(nok(0.07, -0.006), nok(0.185, -0.004), 0.011); cubuk(nok(0.208, 0.03), nok(0.208, 0.054), 0.007); cubuk(nok(-0.05, 0.03), nok(-0.075, 0.062), 0.009); cubuk(nok(-0.03, 0.01), nok(-0.075, -0.13), 0.026, 0.03);
+    t.add(tn(IZ.boru([nok(0.0, -0.02), nok(0.02, -0.062), nok(0.065, -0.062), nok(0.085, -0.02)], 0.007, T2, DUZ)));
+    // Gönderin ucunda ay yıldız
+    const uc = gonder(1), ay = new THREE.Shape(); ay.absarc(0, 0, 0.055, 0.75, 2 * PI - 0.75, false); ay.absarc(0.018, 0, 0.043, 2 * PI - 0.95, 0.95, true); ay.closePath();
+    const yildiz = new THREE.Shape([...Array(10)].map((_, i) => { const r = i % 2 ? 0.009 : 0.022, a = i * PI / 5; return new THREE.Vector2(0.04 + Math.cos(a) * r, Math.sin(a) * r); }));
+    [ay, yildiz].forEach((q) => { const m = tn(new THREE.Mesh(new THREE.ExtrudeGeometry(q, { depth: 0.01, bevelEnabled: false, curveSegments: 18 }), IZ.mat(T2, DUZ))); t.add(koy(m, uc[0], uc[1] + 0.05, uc[2] - 0.005)); });
+    // Yaka ve ceket kenarı keskin parçalardır: yoğrulan yüzeyde kaybolmasınlar
     const parca = (l, x, y, z, ry, kal) => { const m = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(l.map((q) => new THREE.Vector2(q[0], q[1]))), { depth: kal || 0.012, bevelEnabled: true, bevelSize: 0.003, bevelThickness: 0.003, bevelSegments: 1 }), IZ.mat(T2, DUZ)); m.rotation.set(-0.1, ry, 0); t.add(koy(tn(m), 0, 0, 0)); const u = t.children[t.children.length - 1]; u.position.set(x, y, z); u.rotation.set(-0.1, ry, 0); };
     cift((q) => { const l = [[0.012, 0.1], [0.05, 0.13], [0.1, 0.05], [0.112, -0.03], [0.078, -0.045], [0.09, -0.07], [0.012, -0.22]].map(([x, y]) => [q * x, y]); parca(q < 0 ? l.reverse() : l, 0.01 + q * 0.012, 1.24, 0.128, q * 0.38); });
-    parca([[-0.012, 0.09], [0.012, 0.09], [0.009, 0.06], [0.017, -0.12], [0, -0.15], [-0.017, -0.12], [-0.009, 0.06]], 0.01, 1.24, 0.124, 0, 0.008);
+    cift((q) => { const l = [[0.004, 0.0], [0.05, 0.045], [0.066, 0.01], [0.04, -0.05]].map(([x, y]) => [q * x, y]); parca(q < 0 ? l.reverse() : l, 0.014, 1.355, 0.092, q * 0.45, 0.008); }); // açık gömlek yakası
     cift((q) => t.add(tn(IZ.boru([[0.01 + q * 0.024, 1.02, 0.138], [q * 0.05, 0.92, 0.14], [q * 0.095, 0.78, 0.13], [q * 0.17, 0.62, 0.075]], 0.007, T2, DUZ))));
     t.scale.setScalar(1.12);
     const kap = new THREE.Group();
