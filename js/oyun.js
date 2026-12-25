@@ -524,6 +524,7 @@
 
     // Başlangıç: körfezin üstünde, Konak'a dönük
     const konum = new THREE.Vector3(-42, 14, -18), bak = new THREE.Vector3(), kamHedef = new THREE.Vector3();
+    let sonYon = 0, sonUzak = 0;
     let yon = 0.15, donus = 0, tirman = 0, cirpma = 0.4, evre = 0, sure = 0, toplanan = 0, mesaj = 0, bitti = false;
     kamera.position.set(konum.x - 12, konum.y + 5, konum.z);
 
@@ -535,6 +536,8 @@
       donus += (hedefDonus - donus) * Math.min(1, dt * 6);
       tirman += (hedefTirman - tirman) * Math.min(1, dt * 5);
       yon += donus * 1.7 * dt;
+      // Yönü bırakılan martı gevreklerden çok uzaklaşınca kendiliğinden şehre döner
+      if (!hedefDonus && sonUzak > 26) yon += Math.max(-1, Math.min(1, Math.atan2(Math.sin(sonYon - yon), Math.cos(sonYon - yon)) * 2)) * 0.8 * dt;
       const hiz = basili.hiz ? 24 : 14;
       konum.x += Math.cos(yon) * hiz * dt;
       konum.z += Math.sin(yon) * hiz * dt;
@@ -576,11 +579,12 @@
           $('oyunMetin').textContent = 'Gevrek alındı: ' + s.ad;
         } else if (d < enUzak) { enUzak = d; enYakin = s; }
       });
+      if (enYakin) { sonUzak = enUzak; sonYon = Math.atan2(enYakin.g.position.z - konum.z, enYakin.g.position.x - konum.x); }
       $('oyunPuan').textContent = toplanan + '/' + ADET + ' gevrek · ' + sureYaz(sure);
       if (mesaj > 0) mesaj -= dt;
       else if (enYakin) {
         const p = enYakin.g.position;
-        const aci = Math.atan2(p.z - konum.z, p.x - konum.x) - yon;
+        const aci = sonYon - yon;
         const dy = p.y - konum.y;
         $('oyunMetin').className = '';
         $('oyunMetin').innerHTML = '<span id="oyunOk">➤</span> En yakın gevrek ' + uzakYaz(enUzak) + (dy > 2.5 ? ' · yüksel ▲' : dy < -2.5 ? ' · alçal ▼' : '');
@@ -677,10 +681,12 @@
     // İskelenin biraz açığından, burnu denize dönük başlar (kamera iskele binasının içinde kalmasın)
     let x = bas.x + bas.nx * 9, z = -(bas.y + bas.ny * 9), yon = Math.atan2(-bas.ny, bas.nx), hiz = 0, donus = 0;
     let kalan = SURE, puan = 0, sefer = 0, yolcu = 0, hedef = null, seferSuresi = 0, yanasma = 0, mesaj = 0, ceza = 0, bitti = false, kopukSayac = 0;
-    let simdiki = 0, binen = 0;
+    let simdiki = 0, binen = 0, takili = 0;
+    const gecmis = []; // son açık su konumları: kıyıya oturan vapur buraya çekilir
     function yeniHedef() {
       let i;
-      do { i = Math.floor(Math.random() * iskeleler.length); } while (i === simdiki);
+      if (hedef === null) i = iskeleler.map((o, k) => [Math.hypot(o.x - bas.x, o.y - bas.y), k]).filter((o) => o[1] !== simdiki).sort((a, b) => a[0] - b[0])[0][1]; // ilk sefer en yakına
+      else do { i = Math.floor(Math.random() * iskeleler.length); } while (i === simdiki);
       hedef = i;
       seferSuresi = 0;
       yanasma = 0;
@@ -718,7 +724,23 @@
           metin.textContent = 'Karaya çok yaklaştınız (−15 puan).';
         }
         hiz = -hiz * 0.35;
-      } else { x = nx; z = nz; }
+        if (gaz) takili = Math.max(0.01, takili);
+      } else {
+        x = nx; z = nz;
+        const g = gecmis[gecmis.length - 1];
+        if (!g || Math.hypot(g[0] - x, g[1] - z) > 1.5) { gecmis.push([x, z]); if (gecmis.length > 9) gecmis.shift(); if (Math.abs(hiz) > 2.6) takili = 0; }
+      }
+      // Kıyıya oturdu: önce ne yapacağı söylenir, gaza basmayı sürdürürse kılavuz kaptan açığa çeker
+      if (takili) takili += dt;
+      if (takili > 5.5) {
+        [x, z] = gecmis[0] || [x, z];
+        yon = Math.atan2(-iskeleler[hedef].y - z, iskeleler[hedef].x - x);
+        gecmis.length = 0;
+        hiz = takili = 0;
+        mesaj = 3;
+        metin.className = '';
+        metin.textContent = 'Kılavuz kaptan sizi açığa çekti. Yol açık!';
+      }
       if (ceza > 0) ceza -= dt;
       vapur.position.set(x, -0.72 + Math.sin(t * 1.5) * 0.05, z);
       vapur.rotation.y = -yon;
@@ -762,7 +784,10 @@
       }
       $('oyunPuan').textContent = puan + ' puan · ' + sureYaz(Math.max(0, kalan));
       if (mesaj > 0) mesaj -= dt;
-      else {
+      else if (takili) {
+        metin.className = 'yanlis';
+        metin.textContent = DOKUNMA ? 'Kıyıya dayandınız: gazı bırakın, ▼ ile geri verin.' : 'Kıyıya dayandınız: gazı bırakın, S ya da ↓ ile geri verin.';
+      } else {
         const aci = Math.atan2(-h.y - z, h.x - x) - yon;
         metin.className = '';
         metin.innerHTML = '<span id="oyunOk">➤</span> <b></b> İskelesi · ' + uzakYaz(uzak) + ' · hız ' + Math.abs(hiz).toFixed(0) + (uzak < 4.6 ? ' · yavaşlayın, yanaşıyor…' : '');

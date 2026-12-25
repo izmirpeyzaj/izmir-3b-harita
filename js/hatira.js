@@ -163,6 +163,14 @@
     }
     kimlikYaz();
     f.append(tuzak, kimlik, riza, hata, is, bilgi);
+    // Hatırası olan başkasıysa: soru, o yerin formunu açan bağlantıyla gönderilir
+    const sor = el('div', 'hatiraSor'), sorDugme = dugme('Büyüğünüze sorun', 'paylas', () => {
+      if (!yer.value) { hata.textContent = 'Önce bir yer seçin.'; yer.kutu.focus(); return; }
+      const c = IZ.cevir || ((s) => s);
+      K.baglantiPaylas(sorDugme, c('Bir hatıranız var mı?'), c(adi[yer.value] + ' deyince aklınıza ne geliyor? Bir hatıranızı yazar mısınız?'), K.SITE + '#sor=' + yer.value);
+    });
+    sor.append(el('p', '', 'Asıl hatıra dedenizde, ninenizde mi? Bu yeri ona soran bir bağlantı gönderin.'), sorDugme);
+    f.append(sor);
     f.addEventListener('submit', async (e) => {
       e.preventDefault();
       const kisa = metin.value.trim().length < 10, yanlis = !yer.value ? yer : kisa ? metin : !kutu.checked ? kutu : null;
@@ -243,6 +251,16 @@
   const kartEkle = IZ.gurur.kartEkle;
   IZ.gurur.kartEkle = (v, kutu) => { kartEkle(v, kutu); kartDugmesi(v, kutu); };
   IZ.hatira = { ac: () => { seciliYer = ''; K.ac('hatiralar'); }, benim: (id) => benim().some((x) => x.id === id), yaz: (s, y) => { seciliYer = ''; soru = s || ''; soruYer = y in adi ? y : ''; hemenYaz = true; K.ac('hatiralar'); } };
+  // #sor=saat-kulesi: birinin gönderdiği soru, o yerin formuyla açılır
+  function sorudanAc() {
+    const y = /^#sor=([\w-]+)$/.exec(location.hash);
+    if (!y || !(y[1] in adi)) return;
+    const c = IZ.cevir || ((s) => s);
+    IZ.hatira.yaz(c('Size soruluyor: ' + adi[y[1]] + ' deyince aklınıza ne geliyor?'), y[1]);
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+  window.addEventListener('hashchange', sorudanAc);
+  sorudanAc();
   if (location.hash === '#hatiralar') K.ac('hatiralar'); // bu dosya, adres okunduktan sonra yüklenir
   const acikKart = () => { if (S.secili()) kartDugmesi(S.secili(), document.getElementById('kartBaglantilar')); };
   acikKart();

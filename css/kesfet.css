@@ -507,3 +507,13 @@ body.seyret > :not(#seyret, #sahne) { display: none !important; }
   #cikti li { margin-bottom: 9pt; break-inside: avoid; } #cikti h2 { display: inline; margin: 0 6pt 0 0; font: 700 13pt/1.2 var(--baslik); } #cikti .cGun { display: block; margin: 8pt 0 4pt -20pt; font-weight: 700; font-size: 13pt; break-after: avoid; } #cikti small { color: #333; font-size: 9.5pt; } #cikti .cDurakSure::before { content: " · "; }
   #cikti .cNot { font-size: 9.5pt; } #cikti .cAdres { font-weight: 700; }
 }
+
+.etkinlikSuz { display: flex; gap: 6px; margin: 10px 0 4px; } .etkinlikSuz button { min-height: 44px; padding: 0 16px; font-weight: 600; border: 1px solid var(--kenar); border-radius: 4px; } .etkinlikSuz button[aria-pressed="true"] { color: var(--doluYazi); background: var(--dolu); border-color: var(--dolu); }
+.hatiraSor { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--kenar); } .hatiraSor p { margin: 0 0 8px; } .hatiraSor button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; font-weight: 600; border: 1px solid var(--kenar); border-radius: 4px; } .hatiraSor button:hover { background: var(--panel2); }
+/* Büyük yazı (ayar menüsünden) */
+#buyukYazi { margin-top: 6px; border-top: 1px solid var(--kenar); }
+.buyukYazi :is(#sol, #modlar, #kart, #oyun, #defter, #kesfet, #hakkinda, #gunluk, .kesfetDonus, dialog) { zoom: 1.2; }
+.buyukYazi #modlar :is(#kaliteMenu, #sesMenu) { zoom: 1; }
+
+/* Çok dar ekran (telefonda ekran yazısı büyütülmüşse) */
+@media (max-width: 340px) { #solBaslik h1 { font-size: 25px; } #solBaslik h1 span { display: none; } #solBaslik > #bultenZil { display: none; } #solBaslik > #profilDugme { right: 84px; } }

@@ -333,7 +333,7 @@
       sol.append(el('b', '', gunAy(e.bit)), el('small', '', kalan === 0 ? 'son gün' : kalan <= 7 ? 'son ' + (kalan + 1) + ' gün' : 'tarihine dek'));
     } else sol.append(el('b', '', saatYaz(e.bas)), el('small', '', e.tur || 'Etkinlik'));
     ne.append(el('h4', '', e.ad));
-    const alt = [e.nerede, surer ? e.tur : '', e.yas].filter(Boolean);
+    const alt = [e.nerede || 'Yeri Ayrıntı sayfasında yazar', surer ? e.tur : '', e.yas].filter(Boolean);
     if (alt.length) { // her parça ayrı öğe: çeviri kalıbı satırın bütününü yutmasın
       const p = ne.appendChild(el('p', 'etkinlikYer'));
       alt.forEach((x, i) => p.append(i ? ' · ' : '', el('span', '', x)));
@@ -387,13 +387,23 @@
       siradakiler(kap);
     });
   }
-  function haftayiYaz(kap, k) {
+  // Çocuklara dönük olduğu adından ya da açıklamasından anlaşılanlar; yaş sınırı 10 ve üstüyse sayılmaz
+  const cocukla = (e) => (/çocuk(?!lu)|masal|kukla|karagöz|minikler/.test((e.ad + ' ' + e.tur).toLocaleLowerCase('tr')) || /çocuklara |çocuklar için|çocuk (atölye|oyun|koro|tiyatro)/.test(e.anlat.toLocaleLowerCase('tr'))) && !(parseInt(e.yas, 10) >= 10);
+  function haftayiYaz(kap, k, yalnizCocuk) {
     const simdi = Date.now(), bugun = gunBasi(simdi), hafta = bugun + 7 * GUN;
-    const canli = k.liste.filter((e) => e.bit >= simdi).sort((a, b) => a.bas - b.bas);
+    const surenler = k.liste.filter((e) => e.bit >= simdi).sort((a, b) => a.bas - b.bas), cocuklar = surenler.filter(cocukla), canli = yalnizCocuk ? cocuklar : surenler;
+    if (cocuklar.length) {
+      const s = kap.appendChild(el('div', 'etkinlikSuz'));
+      [['Hepsi', false], ['Çocukla', true]].forEach(([yazi, c]) => {
+        const b = s.appendChild(dugme(yazi, '', () => { kap.innerHTML = ''; haftayiYaz(kap, k, c); kap.querySelector('.etkinlikSuz [aria-pressed="true"]').focus({ preventScroll: true }); }));
+        b.setAttribute('aria-pressed', String(!!yalnizCocuk === c));
+      });
+    }
     const gunluk = canli.filter((e) => e.bas >= bugun && e.bas < hafta), suren = canli.filter((e) => e.bas < bugun).sort((a, b) => a.bit - b.bit), sonra = canli.filter((e) => e.bas >= hafta);
     if (k.eski) kap.append(el('p', 'kesfetBilgi', 'Servise şu an ulaşılamadı. Bu liste ' + gunAy(k.zaman) + ' ' + saatYaz(k.zaman) + ' tarihinde alınmıştı.'));
     const aralikYazi = gunAy(bugun) + ' – ' + gunAy(hafta - 1);
-    if (gunluk.length) kap.append(el('p', 'kesfetGiris', aralikYazi + ' arasında başlayan ' + gunluk.length + ' etkinlik var. "Bugün ne yapsak?" diyene gönderin.'));
+    if (yalnizCocuk) kap.append(el('p', 'kesfetGiris', 'Adında ya da açıklamasında çocuklara dönük olduğu yazan etkinlikler. Yaş sınırına Ayrıntı\'dan bakın.'));
+    else if (gunluk.length) kap.append(el('p', 'kesfetGiris', aralikYazi + ' arasında başlayan ' + gunluk.length + ' etkinlik var. "Bugün ne yapsak?" diyene gönderin.'));
     else {
       const p = el('p', 'kesfetBilgi', 'Belediyenin açık verisinde ' + aralikYazi + ' arasında başlayan etkinlik görünmüyor. Kent sessiz demek değil; ');
       p.append(disBaglanti('kültür sanat sitesine', KULTUR_SANAT), ' de bakın.');
@@ -425,7 +435,7 @@
       });
       d.append(ul);
     });
-    if (!gunluk.length) siradakiler(kap);
+    if (!gunluk.length && !yalnizCocuk) siradakiler(kap);
     kaynakYaz(kap, k.zaman);
     bultenGom(kap);
   }

@@ -715,7 +715,7 @@ body.bilmece :is(.etiket, .izmirliEtiket, #kart, #bildirim) { display: none !imp
   #gunluk[data-gorunum="bilmece"] { top: 8px; bottom: auto; left: 8px; right: 8px; max-height: calc(100% - 16px); padding-bottom: 14px; border-radius: 6px; }
   #gunluk[data-gorunum="rotalar"] { max-height: 82%; }
   #gunluk[data-gorunum="rota"] { max-height: 68%; }
-  #gunluk[data-gorunum="rota"] .oyunAlt { position: sticky; bottom: 0; padding-bottom: 4px; background: var(--panel); }
+  #gunluk[data-gorunum="rota"] .oyunAlt { position: sticky; bottom: calc(-16px - env(safe-area-inset-bottom)); padding: 6px 0 calc(16px + env(safe-area-inset-bottom)); margin-bottom: calc(-16px - env(safe-area-inset-bottom)); background: var(--panel); }
   .gRotalar { margin: 0 -16px -16px; }
   body.gunluk :is(#gezinme, #kucukHarita, #not, #modlar), body.gunluk:not(.gKart) #kart { display: none; }
   body.gunluk.gKart #gunluk { visibility: hidden; }

@@ -174,6 +174,21 @@
       ]
     },
     {
+      id: 'carsi', sure: 'yaklaşık 2-3 saat', ad: 'Çarşının içinden', cizim: 'esnaf', gezi: true, anlat: 'Kemeraltı\'nda han avluları, camiler, Havra Sokağı ve şambali: hep yürüyerek.', ara: 'kemeraltı çarşı han hanlar bazaar market inns yürüyüş walking',
+      son: 'Çarşının bir ucundan girip öbüründen çıktınız. Bir dahaki sefere kaybolmayı deneyin; en güzel hanlar öyle bulunur.',
+      duraklar: [
+        ['saat-kulesi', 'Çarşı pazar günü büyük ölçüde kapalıdır; hafta içi ya da cumartesi gelin. Kuleyi arkanıza alın, giriş kara tarafında.', '10 dk', 'Çarşının güney kenarından yürüyerek, birkaç dakika.'],
+        ['salepcioglu-camii', '1897-1905 arasında yapıldı. Dış cephesindeki yeşil mermere yakından bakın.', '15 dk', 'Anafartalar Caddesi\'ne çıkıp yürüyerek.'],
+        ['kemeralti', 'Ana caddenin kıvrımı, dolan eski iç limanın kıyısını izler: bir zamanlar gemilerin yanaştığı kenarda yürüyorsunuz.', '30 dk', 'Çarşının içinden yürüyerek, birkaç dakika.'],
+        ['aysa-bosnak-borekcisi', 'Abacıoğlu Hanı\'nın avlusu. Boşnak böreği için ya da yalnız avluyu görmek için girin; öğlen kalabalıktır.', '30 dk', 'Çarşının içinden yürüyerek, birkaç dakika.'],
+        ['havra-sokagi', 'Tarihi sinagogların çevrelediği yiyecek sokağı: balık, peynir, turşu, meyve.', '20 dk', 'Çarşının içinden yürüyerek, birkaç dakika.'],
+        ['kestanepazari-camii', '17. yüzyıldan, büyük merkezi kubbeli bir cami. Mihrabının Selçuk\'taki İsa Bey Camii\'nden getirildiği aktarılır.', '10 dk', 'Çarşının içinden yürüyerek, birkaç dakika.'],
+        ['hisar-camii', 'Kent merkezindeki tarihi camilerin en büyüğü sayılır. Namaz vakitlerinde içeriyi gezmeyi sonraya bırakın.', '15 dk', 'Caminin arka tarafına, 901. Sokak\'a yürüyerek.'],
+        ['hisaronu-sambalicisi', 'İrmik ve yoğurtla yapılan şambali İzmir\'in kendi tatlısıdır. Kaymaklısını isteyin.', '15 dk', 'Hemen yanı başında.'],
+        ['kizlaragasi', '1744\'ten kalma hanın avlusunda bir kahveyle bitirin.', '30 dk']
+      ]
+    },
+    {
       id: 'hafta-sonu', sure: 'iki gün', ad: 'Hafta sonu İzmir', cizim: 'rehber', gezi: true, anlat: 'İlk gün çarşı ve Kordon, ikinci gün tepeler ve vapurla gün batımı.', ara: 'iki gün 2 gün iki günlük weekend two days 2 days haftasonu', gunler: { 0: '1. gün', 5: '2. gün' },
       son: 'İki gün, iki kıyı, bir teleferik, bir vapur. Kalan ilçeler bir sonraki gelişe.',
       duraklar: [

@@ -366,7 +366,7 @@
   // Enter ilk sonuca gider
   ara.addEventListener('keydown', (e) => {
     const ilk = e.key === 'Enter' && ara.value.trim() && liste.querySelector('button[data-id], button.rotaSonuc');
-    if (ilk) { ara.blur(); if (ilk.dataset.id) sec(ilk.dataset.id); else ilk.click(); }
+    if (ilk) { ara.blur(); kartGenislet(false); if (ilk.dataset.id) sec(ilk.dataset.id); else ilk.click(); }
   });
   function ilceyeGit(ilce, panelKalsin) { yerlereGit(yerler.filter((y) => y.veri.ilce === ilce), panelKalsin); }
   function yerlereGit(g, panelKalsin) {
@@ -386,11 +386,17 @@
   // Aramada Türkçe harfler sadeleşir: "IZMIR", "izmir", "İzmir" ve "ızmır" aynı sonucu verir. Sözcük başından eşleşir ("han" Hanım'ı da bulur, "orhan"ı bulmaz).
   const sade = (s) => s.toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/̇/g, '').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/[öô]/g, 'o').replace(/ü/g, 'u').replace(/[âà]/g, 'a').replace(/[îì]/g, 'i').replace(/[ûù]/g, 'u').replace(/\s+/g, ' ');
   const sozBasi = (metin, soz) => (' ' + metin).replace(/[^a-z0-9]+/g, ' ').includes(' ' + soz);
+  // "Kestane Pazarı" ile "Kestanepazarı", "Küçük Park" ile "Küçükpark" aynı sayılır
+  function bitisik(metin, soz) {
+    const b = soz.replace(/ /g, ''), k = metin.replace(/[^a-z0-9]+/g, ' ').trim().split(' ');
+    if (b.length < 6) return false;
+    return k.some((x, i) => { let t = x, j = i; while (t.length < b.length && ++j < k.length && b.startsWith(t)) t += k[j]; return t.startsWith(b); });
+  }
   let aramaMetni = null;
   const esanlam = (id) => (IZ.ESANLAM || []).filter((e) => e.yerler.includes(id)).map((e) => e.ara.join(' ')).join(' ');
   function aramadakiler(soz) {
     aramaMetni = aramaMetni || new Map(yerler.map((y) => { const v = y.veri; return [y, [sade([v.ad, v.arama, (IZ.OTEKI_ADLAR || {})[v.id], esanlam(v.id), v.semt, v.ilce].filter(Boolean).join(' ') + ' ' + v.ilgi.map((i) => IZ.ILGILER[i].ad).join(' ')), sade(v.aciklama || '')]]; }));
-    const gor = yerler.filter((y) => y.grup.visible), sozler = sade(soz).replace(/[^a-z0-9]+/g, ' ').trim().split(' '), bul = (i) => gor.filter((y) => sozler.every((s) => sozBasi(aramaMetni.get(y)[i], s)));
+    const gor = yerler.filter((y) => y.grup.visible), sozler = sade(soz).replace(/[^a-z0-9]+/g, ' ').trim().split(' '), bul = (i) => gor.filter((y) => sozler.every((s) => sozBasi(aramaMetni.get(y)[i], s)) || bitisik(aramaMetni.get(y)[i], sozler.join(' ')));
     const ilk = bul(0);
     if (!ilk.length) return bul(1); // adında, semtinde yoksa anlatısında aranır
     // Adı aranan sözle başlayan yer, ilçesiyle birlikte öne geçer
@@ -399,7 +405,7 @@
     const sira = [...ilce.keys()];
     return ilk.sort((a, b) => ilce.get(a.veri.ilce) - ilce.get(b.veri.ilce) || sira.indexOf(a.veri.ilce) - sira.indexOf(b.veri.ilce) || puan.get(a) - puan.get(b));
   }
-  function adPuani(y, s) { const ad = sade(y.veri.ad).replace(/[^a-z0-9]+/g, ' ').trim(); return ad === s ? 0 : ad.startsWith(s) ? 1 : sozBasi(ad, s) ? 2 : 3; }
+  function adPuani(y, s) { const ad = sade(y.veri.ad).replace(/[^a-z0-9]+/g, ' ').trim(); return ad === s ? 0 : ad.startsWith(s) ? 1 : sozBasi(ad, s) || bitisik(ad, s) ? 2 : 3; }
   // Keşif rotaları da aranır (js/gunluk.js); "rota", "gezi", "plan" yazan hepsini görür
   function rotadakiler(soz) {
     const s = sade(soz).replace(/[^a-z0-9]+/g, ' ').trim(), l = IZ.gunluk && IZ.gunluk.rotalar ? IZ.gunluk.rotalar() : [], c = (t) => (IZ.cevir ? IZ.cevir(t) : t);
@@ -407,7 +413,7 @@
     if (/^(rota|rotalar|gezi|gezi plani|plan|route|routes|trip|itinerary)$/.test(s)) return l;
     return l.filter((r) => s.split(' ').every((k) => sozBasi(sade([r.ad, c(r.ad), r.ara || ''].join(' ')), k))).slice(0, 4);
   }
-  function semttekiler(soz) { const s = sade(soz); return s.length < 3 ? [] : (IZ.SEMTLER || []).filter(([ad]) => sozBasi(sade(ad), s)).slice(0, 3); }
+  function semttekiler(soz) { const s = sade(soz); return s.length < 3 ? [] : (IZ.SEMTLER || []).filter(([ad]) => sozBasi(sade(ad), s) || bitisik(sade(ad), s)).slice(0, 3); }
   function listeyiCiz() {
     // Yeniden çizimde kaydırma yeri ve klavye odağı korunur
     const kaydirma = liste.scrollTop, odak = liste.contains(document.activeElement) ? document.activeElement.dataset.id : null;
@@ -550,7 +556,7 @@
     ayar = goruntu.ayar;
     ayarKirli = true;
     sehir.agacOrani(ayar.agac);
-    kaliteMenu.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kalite === kaliteTercihi)));
+    kaliteMenu.querySelectorAll('[data-kalite]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kalite === kaliteTercihi)));
     kaliteMenu.querySelector('small').textContent = kaliteTercihi === 'otomatik' ? 'şu an ' + KALITE_ADI[ad] : '';
   }
   function kaliteTercihEt(tercih) {
@@ -589,7 +595,16 @@
   }
   kaliteTercihEt(kaliteTercihi);
   kaliteDugme.addEventListener('click', () => kaliteMenuAyarla(kaliteMenu.hidden));
-  kaliteMenu.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+  // Büyük yazı: menü, kart ve paneller birlikte büyür; seçim bu tarayıcıda hatırlanır
+  const buyukYazi = document.getElementById('buyukYazi');
+  function yaziAyarla(buyuk) { document.documentElement.classList.toggle('buyukYazi', buyuk); buyukYazi.setAttribute('aria-pressed', String(buyuk)); }
+  try { yaziAyarla(localStorage.getItem('izmir-buyuk-yazi') === '1'); } catch (e) { /* saklama kapalı */ }
+  buyukYazi.addEventListener('click', () => {
+    const buyuk = !document.documentElement.classList.contains('buyukYazi');
+    yaziAyarla(buyuk);
+    try { localStorage.setItem('izmir-buyuk-yazi', buyuk ? '1' : '0'); } catch (e) { /* saklama kapalı */ }
+  });
+  kaliteMenu.querySelectorAll('[data-kalite]').forEach((b) => b.addEventListener('click', () => {
     kaliteTercihEt(b.dataset.kalite);
     try { localStorage.setItem('izmir-kalite', kaliteTercihi); } catch (e) { /* saklama kapalı */ }
     kaliteMenuAyarla(false);
