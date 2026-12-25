@@ -405,7 +405,10 @@
     const sira = [...ilce.keys()];
     return ilk.sort((a, b) => ilce.get(a.veri.ilce) - ilce.get(b.veri.ilce) || sira.indexOf(a.veri.ilce) - sira.indexOf(b.veri.ilce) || puan.get(a) - puan.get(b));
   }
-  function adPuani(y, s) { const ad = sade(y.veri.ad).replace(/[^a-z0-9]+/g, ' ').trim(); return ad === s ? 0 : ad.startsWith(s) ? 1 : sozBasi(ad, s) || bitisik(ad, s) ? 2 : 3; }
+  // Aynı sözle başlayan tarihi yer, dükkân ve alışveriş merkezinden önce gelir: "agora"
+  const mekanMi = (id) => (IZ.MEKANLAR || []).some((m) => m.id === id);
+  const adPuani = (y, s) => adEslesme(y, s) + (mekanMi(y.veri.id) ? 1 : 0);
+  function adEslesme(y, s) { const ad = sade(y.veri.ad).replace(/[^a-z0-9]+/g, ' ').trim(); return ad === s ? 0 : ad.startsWith(s) ? 1 : sozBasi(ad, s) || bitisik(ad, s) ? 2 : 3; }
   // Keşif rotaları da aranır (js/gunluk.js); "rota", "gezi", "plan" yazan hepsini görür
   function rotadakiler(soz) {
     const s = sade(soz).replace(/[^a-z0-9]+/g, ' ').trim(), l = IZ.gunluk && IZ.gunluk.rotalar ? IZ.gunluk.rotalar() : [], c = (t) => (IZ.cevir ? IZ.cevir(t) : t);

@@ -125,7 +125,7 @@
     const kur = (v) => {
       govde.replaceChildren(); durum.textContent = '';
       if (v && v.vapur && v.vapur.iskele) {
-        const i = oku('localStorage', ISKELEM), k = v.vapur.iskele[i] && v.vapur.iskele[i].length ? i : 'Konak', s = siradaki(v.vapur, k).find((x) => x[1].length), o = el('small');
+        const i = oku('localStorage', ISKELEM), k = v.vapur.iskele[i] && v.vapur.iskele[i].length ? i : v.vapur.iskele.Konak ? 'Konak' : Object.keys(v.vapur.iskele)[0], s = siradaki(v.vapur, k).find((x) => x[1].length), o = el('small');
         if (s) o.append(ozel(el('span', '', k + ' → ' + s[0] + ' ' + s[1][0][0]))); else o.textContent = 'Bugünkü seferler bitti';
         bolum(govde, 'vapur', 'Sıradaki vapur', o, (x) => vapurCiz(x, v.vapur));
       }
@@ -155,4 +155,5 @@
   const kartEkle = IZ.gurur.kartEkle;
   IZ.gurur.kartEkle = (v, kutu) => { kartEkle(v, kutu); kart(v, kutu); };
   IZ.simdi = { ciz, siradaki };
+  if (IZ.sahne.secili()) kart(IZ.sahne.secili(), document.getElementById('kartBaglantilar')); // yer bağlantısıyla açılan kart bu dosyadan önce çizilir
 })();

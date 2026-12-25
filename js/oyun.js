@@ -731,7 +731,7 @@
         if (!g || Math.hypot(g[0] - x, g[1] - z) > 1.5) { gecmis.push([x, z]); if (gecmis.length > 9) gecmis.shift(); if (Math.abs(hiz) > 2.6) takili = 0; }
       }
       // Kıyıya oturdu: önce ne yapacağı söylenir, gaza basmayı sürdürürse kılavuz kaptan açığa çeker
-      if (takili) takili += dt;
+      if (takili && gaz) takili += dt; else if (takili && Math.abs(hiz) < 0.4) takili = Math.max(0, takili - dt); // gazı bırakanın sayacı geriler
       if (takili > 5.5) {
         [x, z] = gecmis[0] || [x, z];
         yon = Math.atan2(-iskeleler[hedef].y - z, iskeleler[hedef].x - x);
@@ -777,6 +777,7 @@
         sefer++;
         yolcu += binen;
         simdiki = hedef;
+        takili = 0;
         mesaj = 3;
         metin.className = 'dogru';
         metin.textContent = h.ad + ' İskelesi: ' + binen + ' yolcu indi (+' + k + ' puan).';

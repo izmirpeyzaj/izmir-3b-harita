@@ -9,7 +9,7 @@
   if (!adres) return;
 
   const { el, dugme, oku, yaz } = K, EN_COK = 500, GONDERDIM = 'izmir-hatiralarim';
-  const yerler = S.yerler.map((y) => y.veri).sort((a, b) => a.ad.localeCompare(b.ad, 'tr')), adi = {};
+  const yerler = S.yerler.map((y) => y.veri).sort((a, b) => a.ad.localeCompare(b.ad, 'tr')), adi = Object.create(null);
   yerler.forEach((v) => { adi[v.id] = v.ad; });
   const benim = () => { try { const l = JSON.parse(oku('localStorage', GONDERDIM) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
   const benimYaz = (l) => yaz('localStorage', GONDERDIM, JSON.stringify(l.slice(-50)));

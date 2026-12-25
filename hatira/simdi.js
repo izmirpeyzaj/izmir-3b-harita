@@ -17,10 +17,10 @@ const yerel = (t) => new Date(t + 3 * SA).toISOString(); // Türkiye saati, UTC+
 // taze: bu süreden önce yeniden sorulmaz. omur: bundan eski bilgi gösterilmez
 function kaynak(taze, omur, cek) {
   let deger = null, an = 0, denendi = 0, suren = null;
-  return async () => {
-    const t = Date.now();
-    if (!suren && t - denendi > (deger && t - an < taze ? taze : DK)) { denendi = t; suren = cek().then((d) => { if (d) { deger = d; an = Date.now(); } }, () => { /* bir sonraki denemede */ }).finally(() => { suren = null; }); }
-    if (suren && !(deger && t - an < omur)) await suren;
+  return async (zorla) => { // zorla: eldeki bilgi artık geçmiyor, dakikada bir yeniden sorulur
+    const t = Date.now(), sure = deger && deger.eksik ? Math.min(taze, 10 * DK) : taze;
+    if (!suren && t - denendi > (deger && t - an < sure && !zorla ? sure : DK)) { denendi = t; suren = cek().then((d) => { if (d) { deger = d; an = Date.now(); } }, () => { /* bir sonraki denemede */ }).finally(() => { suren = null; }); }
+    if (suren && (zorla || !(deger && t - an < omur))) await suren;
     return deger && Date.now() - an < omur ? deger : null;
   };
 }
@@ -39,7 +39,9 @@ const eczaneAl = kaynak(20 * DK, 26 * SA, async () => {
 });
 async function eczane() {
   if (!await eczaneAl()) return null;
-  const simdi = yerel(Date.now()).slice(0, 19), b = [...nobetler.keys()].sort(), uygun = b.filter((x) => x <= simdi && Date.parse(simdi) - Date.parse(x) < GUN).pop() || b.find((x) => x > simdi);
+  const gecen = () => { const simdi = yerel(Date.now()).slice(0, 19); return [...nobetler.keys()].sort().filter((x) => x <= simdi && Date.parse(simdi) - Date.parse(x) < GUN).pop(); };
+  if (!gecen()) await eczaneAl(true); // 08.00'de liste değişti
+  const uygun = gecen() || [...nobetler.keys()].sort().find((x) => x > yerel(Date.now()).slice(0, 19));
   return uygun ? { bas: uygun.slice(0, 16), liste: nobetler.get(uygun) } : null;
 }
 
@@ -49,11 +51,13 @@ async function vapur() {
   if (!gunler.has(y)) {
     gunler.clear();
     gunler.set(y, kaynak(4 * SA, 20 * SA, async () => {
+      let eksik = false; // yanıt vermeyen iskele listeye girmez, ötekiler görünür; on dakika sonra yeniden sorulur
       const l = await Promise.all(Object.entries(ISKELE).map(async ([id, ad]) => {
-        const s = ((await al(`${A}/izdeniz/iskelesefersaatleri/${id}/${gun}`)).seferler || []).filter((x) => x.IptalMi !== true && /^\d\d:\d\d/.test(x.KalkisSaati) && x.KalkisSaati >= '05'); // gece yarısından sonrakilerin hangi güne yazıldığı belirsiz
+        const y = await al(`${A}/izdeniz/iskelesefersaatleri/${id}/${gun}`).catch(() => { eksik = true; });
+        const s = ((y || {}).seferler || []).filter((x) => x.IptalMi !== true && /^\d\d:\d\d/.test(x.KalkisSaati) && x.KalkisSaati >= '05'); // gece yarısından sonrakilerin hangi güne yazıldığı belirsiz
         return [ad, s.map((x) => [x.KalkisSaati.slice(0, 5), (x.VarisYerleri || []).map((v) => temiz(v.iskeleAdi, 30)).filter((v) => v !== ad), ...(x.arabaliVapurSeferi ? [1] : [])]).filter((x) => x[1].length)];
       }));
-      return l.some((x) => x[1].length) ? { gun: y, iskele: Object.fromEntries(l) } : null;
+      return l.some((x) => x[1].length) ? { gun: y, iskele: Object.fromEntries(l.filter((x) => x[1].length)), ...(eksik ? { eksik } : {}) } : null;
     }));
   }
   return gunler.get(y)();

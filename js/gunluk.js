@@ -5,7 +5,7 @@
   if (!S || !DF) return;
   const NS = 'http://www.w3.org/2000/svg';
   const govde = document.body;
-  const yer = {};
+  const yer = Object.create(null);
   S.yerler.forEach((y) => { yer[y.veri.id] = y.veri; });
   const azHareket = window.matchMedia('(prefers-reduced-motion: reduce)');
   const depo = {
@@ -868,7 +868,7 @@
     }
     const ol = panel.appendChild(el('ol', 'gListe'));
     l.forEach((id, i) => {
-      const li = ol.appendChild(el('li')), y = li.appendChild(dugme('', () => git(id), 'gListeYer'));
+      const li = ol.appendChild(el('li')), y = li.appendChild(dugme('', () => { git(id); if (gelen) history.replaceState(null, '', rotaAdresi(listeRotasi(l))); }, 'gListeYer'));
       y.append(el('b', '', yer[id].ad), el('small', '', yer[id].ilce));
       if (gelen) return;
       const is = (ad, simge, yeni, sinif) => { const d = li.appendChild(dugme('', () => { listeYaz(yeni()); listeAc(null, [Math.min(i + (sinif === 'yukari' ? -1 : sinif === 'asagi' ? 1 : 0), LISTEM.length - 1), sinif]); }, 'gListeIs ' + sinif, simge)); d.setAttribute('aria-label', yer[id].ad + ': ' + ad); d.title = ad; return d; };
@@ -896,8 +896,9 @@
     if (ac_) { ac_.hidden = !var_; ac_.lastChild.textContent = 'Listemi aç (' + LISTEM.length + ')'; }
   }
   const oncekiKartEkle = IZ.gurur.kartEkle;
-  IZ.gurur.kartEkle = (v, kutu) => {
-    oncekiKartEkle(v, kutu);
+  IZ.gurur.kartEkle = (v, kutu) => { oncekiKartEkle(v, kutu); kartEkleListe(v, kutu); };
+  function kartEkleListe(v, kutu) {
+    if (kutu.querySelector('.listeDugme')) return;
     const b = dugme('Listeme ekle', () => {
       if (!LISTEM.includes(v.id) && LISTEM.length >= EN_COK_LISTE) { canli.textContent = ''; IZ.kesfet.duyur(b, 'Liste dolu (30 yer)'); return; }
       listeYaz(LISTEM.includes(v.id) ? LISTEM.filter((x) => x !== v.id) : LISTEM.concat(v.id));
@@ -906,13 +907,15 @@
     const is = [b, paylasDugmesi('Paylaş', v.ad, v.ad + ', ' + v.ilce, () => '#' + v.id, 'kartIs'), dugme('Listemi aç', () => listeAc(), 'kartIs listeAc', 'liste')], ilk = kutu.querySelector('a');
     if (ilk) ilk.before(...is); else kutu.append(...is);
     listeDugmesiYaz(b);
-  };
+  }
+  // Yer bağlantısıyla açılan kart bu dosyadan önce çizilir: düğmeler ona da eklenir
+  if (S.secili()) kartEkleListe(S.secili(), document.getElementById('kartBaglantilar'));
   // Paylaşılan bağlantılar: #rota-bir-gun, #liste=saat-kulesi,agora
   function adrestenRota() {
     let h = '';
     try { h = decodeURIComponent(location.hash); } catch (e) { return; }
     if (h.startsWith('#rota-')) { const r = ROTALAR.find((x) => x.id === h.slice(6)); if (r && rota !== r) rotaBasla(r); }
-    else if (h.startsWith('#liste=')) { const l = gecerli(h.slice(7).split(',')); if (l.length && !(rota && rota.liste)) listeAc(l.join() === LISTEM.join() ? null : l); }
+    else if (h.startsWith('#liste=')) { const l = gecerli(h.slice(7).split(',')); if (l.length && !(rota && rota.liste && rota.duraklar.map((d) => d[0]).join() === l.join())) listeAc(l.join() === LISTEM.join() ? null : l); }
   }
   window.addEventListener('hashchange', adrestenRota);
   if (/^#(rota-|liste=)/.test(location.hash)) {
