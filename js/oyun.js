@@ -374,7 +374,7 @@
   const seyrelt = {
     get hazir() { return seyrek; },
     kur() { // bir kez: harita malzemeleri yerinde değişir, oyun dışında etkisizdir
-      if (seyrek) return;
+      if (seyrek) return Promise.resolve();
       seyrek = true;
       const mat = new Set();
       const al = (n) => { if (n.isMesh) [].concat(n.material).forEach((m) => { if (m.isMeshStandardMaterial) mat.add(m); }); };
@@ -391,6 +391,7 @@
         m.customProgramCacheKey = () => ad + '-seyrek';
         m.needsUpdate = true;
       });
+      return S.goruntu.yenidenDerle();
     },
     // Her karede, kamera yerleştikten sonra
     ac(x, y, z, yaricap, pay) {
@@ -1035,7 +1036,9 @@
       if (bitti) return;
       if (hazirlik) {
         dt = 0;
-        if (--hazirlik === 3) seyrelt.kur();
+        if (hazirlik === 4) { hazirlik = 3.5; seyrelt.kur().then(() => { hazirlik = 3; }); }
+        if (hazirlik === 3.5) return; // derleme sürüyor
+        hazirlik--;
         if (!hazirlik) yaz(D[0].ad + ': kapılar açık, ' + yolcu + ' yolcu bindi.', 'dogru');
       }
       sure += dt;

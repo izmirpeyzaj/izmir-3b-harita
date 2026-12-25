@@ -224,8 +224,9 @@
     kutu.innerHTML = '<div class="oyunUst"><b>İzmir Taksi</b><span></span><button id="oyunCik" aria-label="Kapat">×</button></div><p>Taksi ısınıyor, ara sokaklar açılıyor…</p><div class="tYukle"><i></i></div>';
     kutu.querySelector('button').addEventListener('click', bitir);
     const cubuk = kutu.querySelector('.tYukle i');
-    seyrelt.kur();
+    const derleme = seyrelt.kur();
     const A = await IZ.taksiYol.kur((oran) => { cubuk.style.width = oran * 100 + '%'; });
+    await derleme;
     if (no !== kusak) return;
     basla(A, ses, dinle, dinleyiciler);
   }

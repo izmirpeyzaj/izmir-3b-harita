@@ -504,6 +504,7 @@
   let ciktiMi = false;
   function kaliteIzle(gecen) {
     if (kaliteTercihi !== 'otomatik' || gecisteki || gecen > 0.5) return; // uzun duraklama: sekme arka plandaydı
+    if (goruntu.mesgul) { olcum.bekle = 4; olcum.sure = olcum.kare = olcum.yavas = 0; return; } // oyun malzemeleri derleniyor: ölçüm yanıltır
     if (olcum.bekle > 0) { olcum.bekle -= gecen; return; }
     olcum.sure += gecen;
     olcum.kare++;

@@ -190,6 +190,7 @@
     }
 
     // Zaman yolculuğu (js/zaman.js) açıkken aynı kameradan iki dönem yan yana çizilir
+    let bekle = 0; // malzemeler derlenirken çizim durur
     const sahneCiz = (hedef) => (IZ.ciftCizim ? IZ.ciftCizim.ciz(hedef) : renderer.render(scene, camera));
 
     function islemliCiz(isik) {
@@ -255,7 +256,7 @@
         renderer.compile(scene, camera);
         renderer.setRenderTarget(eski);
         const yeni = renderer.info.programs.filter((p) => !once.has(p)), bas = performance.now();
-        while (performance.now() - bas < 12000 && yeni.some((p) => p.isReady && !p.isReady())) await new Promise((r) => setTimeout(r, 120));
+        while (performance.now() - bas < 45000 && yeni.some((p) => p.isReady && !p.isReady())) await new Promise((r) => setTimeout(r, 120));
         if (hedef) hedef.dispose();
         this.kaliteSec(ad);
       },
@@ -274,6 +275,17 @@
         renderer.setRenderTarget(null);
         await Promise.all(bitti);
       },
+      // Malzemeler değişince (oyunlardaki saydamlaşma) yenileri arka planda derlenir; bu sırada son kare ekranda kalır, sayfa donmaz
+      get mesgul() { return bekle > 0; },
+      yenidenDerle: async function () {
+        const once = new Set(renderer.info.programs);
+        bekle++;
+        try {
+          this.derle();
+          const yeni = renderer.info.programs.filter((p) => !once.has(p)), bas = performance.now();
+          while (performance.now() - bas < 45000 && yeni.some((p) => p.isReady && !p.isReady())) await new Promise((r) => setTimeout(r, 60));
+        } finally { bekle--; }
+      },
       // O ana kadar sahneye konan malzemelerin derlemesini başlatır; sürücü, modeller kurulurken arka planda derler
       derle: function () {
         renderer.debug.checkShaderErrors = false; // hata sorgusu derlemeyi beklemeye zorlar
@@ -283,6 +295,7 @@
         renderer.setRenderTarget(eski);
       },
       ciz: function (dt, t, isik) {
+        if (bekle) return;
         renderer.info.reset();
         if (h) islemliCiz(isik); else { renderer.setRenderTarget(null); sahneCiz(null); }
       }
