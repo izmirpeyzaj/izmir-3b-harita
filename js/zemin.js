@@ -163,7 +163,7 @@
   // ---------- Tepeler ----------
   // Yükseklik, merkeze uzaklığın eğrisi ile sırt gürültüsünün çarpımıdır; ayakta sıfıra iner.
   const kale = yerKonum('kadifekale');
-  const tepeler = COG.tepeler.map(([x, y, r, h], i) => ({ x, y, r, h, ust: 0.05, tohum: i * 17 + 3 }));
+  const tepeler = COG.tepeler.map(([x, y, r, h], i) => ({ x, y, r: i ? r : r * 1.1, h: i ? h : h * 0.78, ust: i ? 0.05 : 0.2, tohum: i * 17 + 3 })); // ilki Yamanlar: yayvan ve yuvarlak
   tepeler.push({ x: kale[0], y: kale[1], r: 21, h: 8, ust: 0.44, tohum: 91, kale: true });
   tepeler.forEach((t) => yasaklar.push({ x: t.x, y: t.y, r: t.r * 0.92 }));
   function tepeYukseklik(t, x, y) {
@@ -179,7 +179,7 @@
     const sirt = 1 - Math.abs(gurultu(Math.cos(a) * 3.1 + t.tohum * 2 + d * 0.8, Math.sin(a) * 3.1 + d * 0.8) * 2 - 1);
     const ince = gurultu(x * 0.55 + t.tohum, y * 0.55) - 0.5;
     const orta = Math.sin(k * Math.PI);
-    return Math.max(0, t.h * (profil * (1 - orta * 0.42 * (1 - sirt)) + orta * 0.09 * ince) * yumusakGecis(1, 0.86, k));
+    return Math.max(0, t.h * (profil * (1 - orta * (t.ust === 0.2 ? 0.26 : 0.42) * (1 - sirt)) + orta * 0.09 * ince) * yumusakGecis(1, 0.86, k));
   }
   B.tepeKotu = (x, y) => tepeler.reduce((m, t) => Math.max(m, Math.hypot(x - t.x, y - t.y) < t.r ? tepeYukseklik(t, x, y) : 0), 0);
 

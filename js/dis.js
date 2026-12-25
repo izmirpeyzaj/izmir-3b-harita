@@ -65,7 +65,7 @@
     const yapilar = Object.values(V.konum).concat(IZ.YERLER.filter((v) => !COG.ilceler.includes(v.ilce) && !V.konum[v.id]).map((v) => v.konum));
     const duzlukler = yapilar.map(([x, y]) => [x, y, 6]).concat(V.yerlesim.map(([, x, y, , n]) => [x, y, Math.sqrt(n) * 1.05 + 1]));
     const ovalar = V.bolgeler.filter((b) => b[0] !== 'zeytin');
-    const daglar = V.daglar.map(([m, g, z]) => ({
+    const daglar = V.daglar.map(([m, g, z]) => [m, g < 9 ? g * 1.35 : g, z]).map(([m, g, z]) => ({ // dar sırtın eteği genişler: uzaktan sivri durmaz
       m: m * 0.0088, g: g * 1.3, z, x0: Math.min(...z.map((p) => p[0])) - g * 1.3, x1: Math.max(...z.map((p) => p[0])) + g * 1.3, y0: Math.min(...z.map((p) => p[1])) - g * 1.3, y1: Math.max(...z.map((p) => p[1])) + g * 1.3
     }));
     const kot = new Float32Array(NX * NY), kiyi = new Float32Array(NX * NY);
@@ -101,7 +101,7 @@
       if (ac <= 0) continue;
       const sirt = 1 - Math.abs(gurultu(x * 0.085 + 9, y * 0.085) * 2 - 1), ince = gurultu(x * 0.27, y * 0.27 + 5), iri = gurultu(x * 0.03 + 40, y * 0.03);
       let h = (0.35 + 3.6 * iri * iri * sirt * 1.6 + ince * 0.7) * (0.12 + 0.88 * ova);
-      h += dagKot[s] * (0.62 + 0.36 * sirt + 0.16 * ince);
+      h += dagKot[s] * (0.69 + 0.25 * sirt + 0.14 * ince);
       kot[s] = h * ac * (0.22 + 0.78 * gecis(1, 6.5, yolaUz[s]));
     }
     // Göl: yatağı düzleşir, su yüzeyi üstüne oturur

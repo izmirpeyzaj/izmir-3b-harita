@@ -210,9 +210,10 @@
 
         // Güneş / ay pırıltısı: geniş yumuşak yol ve keskin kıvılcımlar
         vec3 Y = normalize(gokGunes + bak);
-        vec2 ip = (a.xy * 0.14 + b.xy * 0.34 + c.xy * 0.42 * yakin * mix(1.0, yakin, gece)) * (0.4 + 0.6 * ruzgar); // pırıltıyı ince dalgalar kırar
+        vec2 ip = (a.xy * mix(0.14, 0.30, gece) + b.xy * mix(0.34, 0.34 * smoothstep(260.0, 80.0, uzak), gece) + c.xy * 0.42 * yakin * mix(1.0, yakin * smoothstep(210.0, 60.0, uzak), gece)) * (0.4 + 0.6 * ruzgar); // pırıltıyı ince dalgalar kırar
         float nh = max(dot(normalize(vec3(-ip.x, 1.0, -ip.y)), Y), 0.0), uzakta = smoothstep(40.0, 420.0, uzak);
-        float pirilti = pow(nh, mix(520.0, 120.0, uzakta)) * mix(0.8, 0.10, max(gece, uzakta * 0.6)) + pow(nh, 30.0) * 0.05;
+        float alcak = (1.0 - gece) * smoothstep(0.62, 0.30, gokGunes.y); // gün batımında güneşe doğru geniş, bakır bir yol
+        float pirilti = pow(nh, mix(520.0, 120.0, uzakta)) * mix(0.8, 0.10, max(gece, uzakta * 0.6)) + pow(nh, 30.0) * mix(0.05, 0.17, alcak);
         pirilti *= 1.0 - 0.65 * gece * smoothstep(0.62, 0.30, serit.r); // ay yolu esinti şeritlerinde kırılır
 
         // Kıyıya yakın pikseller: kostik ve köpük (açık denizde okuma yapılmaz)
@@ -233,6 +234,15 @@
 
         // Gece kent ışıkları kıyı suyuna düşer: kıyıda parlak, açığa doğru dalgaların kırdığı soluk izler
         renk += gece * mix(vec3(1.0, 0.50, 0.18), vec3(0.95, 0.72, 0.45), genis.b) * (exp(-max(d, 0.0) * 0.30) * 0.10 + exp(-max(d, 0.0) * 0.16) * smoothstep(22.0, 8.0, d) * 0.12 * smoothstep(-0.05, 0.40, b.z + c.z * 0.8)) * smoothstep(0.30, 0.62, serit.g);
+        // Karşı kıyının ışıkları suda bakana doğru uzar; dalga sırtları izi kırar
+        if (gece > 0.02 && d < 16.0 && d > 0.0) {
+          vec2 yonu = normalize(p - cameraPosition.xz);
+          float ileri = texture2D(kiyi, (vec2(p.x, -p.y) + vec2(yonu.x, -yonu.y) * 5.0 - kutu.xy) / kutu.zw).r * 26.5 - 1.5;
+          float aci = atan(yonu.y, yonu.x);
+          float lamba = smoothstep(0.44, 0.70, texture2D(gurultu, vec2(aci * 1.7, 0.37)).g * 0.5 + texture2D(gurultu, vec2(aci * 4.1, 0.71)).b * 0.5);
+          float iz = lamba * smoothstep(0.5, 3.5, d - ileri) * exp(-d * 0.13) * smoothstep(16.0, 11.0, d) * (0.35 + 0.65 * smoothstep(-0.18, 0.30, b.z + c.z * 0.7));
+          renk += gece * mix(vec3(1.0, 0.52, 0.18), vec3(1.0, 0.76, 0.46), genis.b) * iz * 0.42;
+        }
 
         gl_FragColor = vec4(renk, 1.0);
         #include <fog_fragment>
