@@ -574,6 +574,18 @@
     if (rnd() < 0.4) canak(ar(-a, a), y, ar(-0.1, 0.2));
     if (rnd() < 0.25) kutu(ar(-a, a), y, -b * 0.2, 0.24, 0.26, 0.24, sec(['#c9ccca', '#6c7f8d', '#b8b3a6']), [Y.metal]); // su deposu
   }
+  // Balkon çiçeği: korkuluğa asılı saksı, yeşillik ve sardunya. Kendi sayacıyla seçilir; rnd() sırası, yani şehrin düzeni değişmez
+  const CICEK = ['#a8434a', '#b5637a', '#bd8292', '#94567c', '#d8d0c2'];
+  let cicekSira = 0;
+  const cicek = ag.ayrinti(2, (x, y, z, w, r) => {
+    const n = w > 1 ? 2 : 1, en = Math.min(0.34, w * 0.55), renk = CICEK[Math.floor(r * 97) % CICEK.length];
+    for (let i = 0; i < n; i++) {
+      const cx = x + (n > 1 ? (i - 0.5) * w * 0.55 : (r - 0.17) * w * 0.4);
+      kutu(cx, y, z, en, 0.07, 0.07, '#8f6450', null, 'osl');
+      kutu(cx, y + 0.06, z, en * 1.05, 0.06, 0.1, '#66784f', null, 'osle');
+      for (const [k, e] of [[-0.4, 0.01], [-0.16, -0.022], [0.1, 0.014], [0.38, -0.012]]) kutu(cx + en * k, y + 0.085 + e, z + 0.032, 0.036, 0.034, 0.05 + e, renk, null, 'ose');
+    }
+  });
   // Balkon: döşeme; dolu parapet, demir korkuluk ya da camla kapatılmış
   const balkon = ag.ayrinti(1, (x, y, z, w, der, renk, tip, demir) => {
     const a = w / 2, f = z + der, kd = tip === 'demir' ? [Y.korkuluk] : tip === 'cam' ? [Y.seracam] : [Y.duz], kr = tip === 'demir' ? demir : renk, h = tip === 'cam' ? 0.52 : 0.24, y0 = y + 0.01, t = y + h;
@@ -585,6 +597,8 @@
     const e = 0.035;
     q([x + a, y0, f - e], [x - a, y0, f - e], [x - a, t, f - e], [x + a, t, f - e], tonla(kr, 0.72), kd);
     q([x - a, t, f], [x + a, t, f], [x + a, t, f - e], [x - a, t, f - e], tonla(kr, 1.05), [Y.duz]);
+    const r = Math.sin(++cicekSira * 12.9898) * 43758.5453, c = r - Math.floor(r);
+    if (c < 0.34) cicek(x, y0 + 0.12, f + 0.04, w, c);
   });
   const tente = ag.ayrinti(1, (x, y, z, w, der, renk) => {
     const a = w / 2, k = [Y.tente], f = z + der;

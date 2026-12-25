@@ -755,7 +755,7 @@
 
   // ---------- İstasyonlar: metro kırmızı, İZBAN mavi, tramvay turkuaz tabelalı ----------
   const IST_RENK = { metro: '#c8402f', tren: '#1f5fa8', tramvay: '#1aa3a3' };
-  const celik = '#6d747a', camO = { isik: '#ffe9b0', guc: 0.6, doku: 'cam', puruz: 0.25 };
+  const celik = '#6d747a', camO = { isik: '#ffd9a0', guc: 0.07, doku: 'cam', puruz: 0.25 }, isikSerit = { isik: '#ffe2ae', guc: 0.9, doku: 'duz' }; // gece camın kendisi değil, saçak altındaki ışık şeridi parlar
   const donat = new THREE.Group(); // durak ve istasyonların tümü tek toplulukta birleşir
   (COG.istasyonlar || []).forEach(([tur, ad, x, y]) => {
     const p = new THREE.Group(), renk = IST_RENK[tur], tram = tur === 'tramvay', boy = tram ? 2.0 : 2.8;
@@ -770,7 +770,7 @@
     ortu.rotation.x = 0.13;
     p.add(IZ.koy(ortu, 0, 1.06, 0.04));
     p.add(IZ.koy(IZ.kutu(boy * 0.88, 0.05, 0.04, '#f2f2ee'), 0, 1.02, -0.29));
-    p.add(IZ.koy(IZ.kutu(boy * 0.66, 0.5, 0.03, '#a9c7d6', camO), 0, 0.42, 0.24));
+    p.add(IZ.koy(IZ.kutu(boy * 0.66, 0.5, 0.03, '#a9c7d6', camO), 0, 0.42, 0.24), IZ.koy(IZ.kutu(boy * 0.7, 0.025, 0.05, '#f4ead0', isikSerit), 0, 0.98, 0.0));
     p.add(IZ.koy(IZ.kutu(0.6, 0.05, 0.16, '#a5764a', { doku: 'ahsap' }), -boy * 0.16, 0.36, 0.1));
     p.add(IZ.koy(IZ.kutu(0.5, 0.2, 0.05, '#8c9298'), -boy * 0.16, 0.16, 0.1));
     // Tabela direği
@@ -841,11 +841,11 @@
     const ortu = IZ.kutu(1.66, 0.05, 0.6, renk);
     ortu.rotation.x = 0.1;
     g.add(IZ.koy(ortu, 0, 1.04, 0.02));
-    g.add(IZ.koy(IZ.kutu(1.4, 0.66, 0.03, '#a9c7d6', camO), 0, 0.26, 0.23));
+    g.add(IZ.koy(IZ.kutu(1.4, 0.66, 0.03, '#a9c7d6', camO), 0, 0.26, 0.23), IZ.koy(IZ.kutu(1.3, 0.025, 0.05, '#f4ead0', isikSerit), 0, 1.0, 0.0));
     g.add(IZ.koy(IZ.kutu(0.9, 0.04, 0.18, '#a5764a', { doku: 'ahsap' }), -0.1, 0.26, 0.08));
     for (const sx of [-0.45, 0.25]) g.add(IZ.koy(IZ.kutu(0.04, 0.19, 0.14, '#8c9298'), sx, 0.07, 0.08));
     // Işıklı reklam panosu ve durak tabelası
-    g.add(IZ.koy(IZ.kutu(0.05, 0.72, 0.42, '#f4e9c8', { isik: '#ffe7a8', guc: 0.9 }), 0.78, 0.22, 0.04));
+    g.add(IZ.koy(IZ.kutu(0.05, 0.72, 0.42, '#f4e9c8', { isik: '#ffd890', guc: 0.4 }), 0.78, 0.22, 0.04));
     g.add(IZ.koy(IZ.silindir(0.02, 0.025, 1.45, 5, celik), 1.05, 0, -0.1));
     g.add(IZ.koy(IZ.kutu(0.3, 0.3, 0.03, renk), 1.05, 1.42, -0.1));
     g.add(IZ.koy(IZ.kutu(0.18, 0.1, 0.04, '#ffffff', { doku: 'duz' }), 1.05, 1.52, -0.1));
