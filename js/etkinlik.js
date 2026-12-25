@@ -333,8 +333,11 @@
       sol.append(el('b', '', gunAy(e.bit)), el('small', '', kalan === 0 ? 'son gün' : kalan <= 7 ? 'son ' + (kalan + 1) + ' gün' : 'tarihine dek'));
     } else sol.append(el('b', '', saatYaz(e.bas)), el('small', '', e.tur || 'Etkinlik'));
     ne.append(el('h4', '', e.ad));
-    const alt = [e.nerede, surer ? e.tur : '', e.yas].filter(Boolean).join(' · ');
-    if (alt) ne.append(el('p', 'etkinlikYer', alt));
+    const alt = [e.nerede, surer ? e.tur : '', e.yas].filter(Boolean);
+    if (alt.length) { // her parça ayrı öğe: çeviri kalıbı satırın bütününü yutmasın
+      const p = ne.appendChild(el('p', 'etkinlikYer'));
+      alt.forEach((x, i) => p.append(i ? ' · ' : '', el('span', '', x)));
+    }
     if (e.anlat) ne.append(el('p', '', e.anlat));
     if (surer) ne.append(el('p', 'etkinlikYer', 'Başlangıcı: ' + gunAyYil(e.bas)));
     const is = el('div', 'etkinlikIs'), ortak = { nerede: e.nerede, anlat: e.anlat, adres: etkinlikAdresi(e) };
@@ -396,6 +399,7 @@
       p.append(disBaglanti('kültür sanat sitesine', KULTUR_SANAT), ' de bakın.');
       kap.append(p);
     }
+    if (document.documentElement.lang === 'en') kap.append(el('p', 'kesfetBilgi', 'Etkinlik adları ve açıklamaları belediyeden Türkçe gelir.'));
     let gun = null, grup = [];
     const grupYaz = () => { if (grup.length) listeYaz(kap, grup, simdi, false); };
     gunluk.forEach((e) => {
@@ -966,13 +970,16 @@
     bultenTanitim(k, 'etkinlik');
     kap.append(k);
   }
+  // Bülten hiçbir yoldan erken sorulmaz: ziyaretçi oturumda en az 3 ayrı yere bakmış olmalı ve oturumda yalnız bir kez sorulur
+  const bakilan = new Set(), sorulabilir = () => bakilan.size >= 3 && !oku('sessionStorage', SUS), soruldu = () => yaz('sessionStorage', SUS, '1');
+  new MutationObserver(() => { const v = S.secili(); if (v && !S.oyunAktif) bakilan.add(v.id); }).observe($('kartAd'), { childList: true, characterData: true, subtree: true });
   // Doğru anda çıkan küçük davet. kap verilirse onun içinde, verilmezse ekranın altında açılır.
   // Oturumda en çok bir kez; kapatılırsa ya da form gönderilirse 30 gün çıkmaz.
   let davetAcildi = false;
   function davet(kaynak, kap) {
-    if (!bultenAcik() || davetAcildi || oku('sessionStorage', SUS) || yeniMi(SUS) || kayitli()) return false;
+    if (!bultenAcik() || davetAcildi || !sorulabilir() || yeniMi(SUS) || kayitli()) return false;
     davetAcildi = true;
-    yaz('sessionStorage', SUS, '1');
+    soruldu();
     const k = el('section', kap ? 'bultenKutu' : 'panel bultenDavet'), kapat = el('button', 'bultenKapat', '×');
     const tus = (e) => { if (e.key === 'Escape' && !kap) bitir(); };
     const bitir = () => {
@@ -990,10 +997,13 @@
     olay('bulten-davet', { kaynak });
     return true;
   }
-  // Duyuru şeridi: bir süre gezene çıkar, kapatılırsa 30 gün görünmez. Oyun, tur, açık kart ya da sohbet sırasında bekler.
+  // Duyuru şeridi: bir süre gezene çıkar, kapatılırsa 30 gün görünmez. Oyun, tur, açık kart ya da sohbet sırasında ve bunlardan sonraki 30 saniyede bekler.
+  let mesgul = 0;
   function duyuru() {
-    if (yeniMi(SUS) || kayitli() || davetAcildi) return;
-    if (document.hidden || document.querySelector('.yDavet, .bultenDavet, #topluluk.acik, dialog[open], #kart:not([hidden]), #kesfet:not([hidden])') || S.oyunAktif || S.turda() || document.body.matches('.yurek, .bilmece, .yas, .gunluk, .taksi, .ucus, .oyun')) { setTimeout(duyuru, 5000); return; }
+    if (yeniMi(SUS) || kayitli() || davetAcildi || oku('sessionStorage', SUS)) return;
+    if (document.hidden || document.querySelector('.yDavet, .bultenDavet, #topluluk.acik, dialog[open], #kart:not([hidden]), #kesfet:not([hidden])') || S.oyunAktif || S.turda() || document.body.matches('.yurek, .bilmece, .yas, .gunluk, .taksi, .ucus, .oyun, .zaman')) mesgul = Date.now();
+    if (!sorulabilir() || Date.now() - mesgul < 30000) { setTimeout(duyuru, 5000); return; }
+    soruldu();
     const k = el('aside', 'panel yDavet bultenDuyuru'), kaldir = () => k.remove();
     k.setAttribute('aria-label', 'Bülten duyurusu');
     const kapat = el('button', '', '×');
@@ -1005,9 +1015,9 @@
   }
   // Turda üçüncü duraktan sonra ya da tur bitince sorulur; "Şimdi değil" denirse 30 gün sorulmaz
   function turSonu(nasil) {
-    if (!bultenAcik() || kayitli() || yeniMi(TUR_SUS) || document.querySelector('.bultenDavet')) return;
+    if (!bultenAcik() || !sorulabilir() || kayitli() || yeniMi(TUR_SUS) || document.querySelector('.bultenDavet')) return;
     if (S.oyunAktif || document.querySelector('dialog[open], #kesfet:not([hidden]), #oyun:not([hidden]), #defter:not([hidden]), #hakkinda:not([hidden]), #topluluk.acik') || document.body.matches('.yurek, .bilmece, .yas, .gunluk, .taksi, .ucus, .oyun, .zaman')) return;
-    document.querySelectorAll('.bultenDuyuru').forEach((e) => e.remove());
+    soruldu();
     const k = el('section', 'panel bultenDavet'), is = el('div', 'kesfetIs');
     const bitir = () => { yaz('localStorage', TUR_SUS, String(Date.now())); window.removeEventListener('keydown', tus); k.remove(); };
     const tus = (e) => { if (e.key === 'Escape') bitir(); };
