@@ -26,7 +26,7 @@ module.exports = ({ vt, Hata, ozet, sayi, say, rastgele, temiz, suz, bulten, say
     sahip: vt.prepare('SELECT 1 FROM uye WHERE yonetici = 2'), sahipSil: vt.prepare('UPDATE uye SET yonetici = 1 WHERE yonetici = 2'),
     sayi: vt.prepare('SELECT count(*) AS n, coalesce(sum(engel < 0 OR engel > ?), 0) AS e FROM uye')
   };
-  const kisa = (s) => ozet(s).toString('hex'), kodlar = new Map(); // kodlar yalnız bellekte
+  const kisa = (s) => ozet(s).toString('hex'), kodlar = new Map(); // kodlar yalnız bellekte: adres -> { bit, top, ag: bağlantı -> { ozet, bit, deneme } }
   const temizle = () => { S.oturumTemizle.run(Date.now()); S.engelBirak.run('', Date.now()); kodlar.forEach((v, k) => { if (v.bit < Date.now()) kodlar.delete(k); }); };
   const cerez = (v, sure) => `${CEREZ}=${v}; Path=/hatira-api; HttpOnly; Secure; SameSite=Strict; Max-Age=${Math.round(sure / 1000)}`;
   const anahtar = (q) => (new RegExp('(?:^|; )' + CEREZ + '=([\\w-]{20,60})').exec(q.headers.cookie || '') || [])[1];
@@ -44,21 +44,30 @@ module.exports = ({ vt, Hata, ozet, sayi, say, rastgele, temiz, suz, bulten, say
     if (b.tuzak) return { tamam: true };
     const posta = postaOku(b), p = 'k' + kisa(posta);
     if (!hazir()) throw new Hata(503, 'Üyelik şu an kapalı.');
-    if (sayi('kod' + kim) >= 12 || sayi(p) >= 5) throw new Hata(429, 'Bugün çok sayıda kod istendi. Yarın yeniden deneyin.');
+    // Sınır bağlantı başınadır: adresi bilen başkası, sahibinin kod hakkını tüketip girişini engelleyemesin
+    if (sayi('kod' + kim) >= 12 || sayi(p + kim) >= 5 || sayi(p) >= 20) throw new Hata(429, 'Bugün çok sayıda kod istendi. Yarın yeniden deneyin.');
     if (sayi('kodlar') >= 2000) throw new Hata(503, 'Bugün çok kayıt geldi. Yarın yeniden deneyin.');
-    say('kod' + kim, GUN); say(p, GUN); say('kodlar', GUN);
+    say('kod' + kim, GUN); say(p, GUN); say(p + kim, GUN); say('kodlar', GUN);
     const kod = String(randomInt(1000000)).padStart(6, '0'), son = 'Kod 10 dakika geçerlidir. Bu isteği siz yapmadıysanız iletiyi silin ve kodu kimseyle paylaşmayın.';
-    kodlar.set(posta, { ozet: kisa(posta + kod), bit: Date.now() + KOD_SURE, deneme: 0 });
+    const k = kodlar.get(posta), kayit = k && k.bit > Date.now() ? k : { top: 0, ag: new Map() };
+    kayit.bit = Date.now() + KOD_SURE;
+    kayit.ag.set(kim, { ozet: kisa(posta + kod), bit: kayit.bit, deneme: 0 });
+    kodlar.set(posta, kayit);
     try {
       await yolla(posta, 'Giriş kodunuz: ' + kod, `Merhaba,\n\nizmir.cloud giriş kodunuz: ${kod}\n\n${son}\n\nİzmir 3B Şehir Haritası\nhttps://izmir.cloud\n`,
         `<!DOCTYPE html><html lang="tr"><body style="margin:0;background:#f7f2e6;font-family:Segoe UI,Arial,sans-serif;color:#14263f"><div style="max-width:520px;margin:0 auto;padding:32px 20px"><h1 style="margin:0 0 16px;font:700 26px Georgia,serif">Giriş kodunuz</h1><p style="margin:0 0 20px;font:700 36px/1.2 Consolas,monospace;letter-spacing:6px">${kod}</p><p style="font-size:15px;line-height:1.55;color:#555f6c">${son}</p><p style="font-size:14px"><a href="https://izmir.cloud" style="color:#a8412a">izmir.cloud</a></p></div></body></html>`);
     } catch (e) { console.error('Kod e-postası gitmedi:', e.message); throw new Hata(503, 'E-posta şu an gönderilemedi. Biraz sonra yeniden deneyin.'); }
     return { tamam: true };
   }
-  function gir(b) {
-    const posta = postaOku(b), k = kodlar.get(posta);
-    if (!k || k.bit < Date.now() || k.deneme >= 5) throw new Hata(410, 'Bu kodun süresi dolmuş. Yeni kod isteyin.');
-    if (kisa(posta + String(b.kod || '').replace(/\s/g, '')) !== k.ozet) { k.deneme++; throw new Hata(400, k.deneme >= 5 ? 'Kod beş kez yanlış girildi. Yeni kod isteyin.' : 'Kod tutmadı. E-postadaki altı haneyi yeniden yazın.'); }
+  // Kod başka bağlantıdan da geçer (telefon kablosuzdan mobile düşebilir); yanlışlar bağlantı başına 5, adres başına toplam 60 ile sınırlıdır
+  function gir(b, kim) {
+    const posta = postaOku(b), kayit = kodlar.get(posta), simdi = Date.now();
+    const gecerli = kayit ? [...kayit.ag.values()].filter((x) => x.ozet && x.bit > simdi) : [];
+    if (kayit && !kayit.ag.has(kim)) kayit.ag.set(kim, { ozet: '', bit: 0, deneme: 0 });
+    const k = kayit && kayit.ag.get(kim);
+    if (!gecerli.length || k.deneme >= 5 || kayit.top >= 60) throw new Hata(410, 'Bu kodun süresi dolmuş. Yeni kod isteyin.');
+    const girilen = kisa(posta + String(b.kod || '').replace(/\s/g, ''));
+    if (!gecerli.some((x) => x.ozet === girilen)) { k.deneme++; kayit.top++; throw new Hata(400, k.deneme >= 5 ? 'Kod beş kez yanlış girildi. Yeni kod isteyin.' : 'Kod tutmadı. E-postadaki altı haneyi yeniden yazın.'); }
     let u = S.posta.get(posta);
     if (!u) {
       if (b.ad === undefined) return [{ yeni: true }];

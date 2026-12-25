@@ -185,7 +185,7 @@
   kutu.id = 'topluluk';
   hKart.setAttribute('aria-label', 'Son hatıralar'); sKart.setAttribute('aria-label', 'Sohbet');
   const kisi = el('small', 'tKisi'), okunmamis = el('i', 'tYeni'), katla = dugme('Gizle', '', () => { if (kutu.classList.contains('acik')) kucult(); else katlaYaz(!kutu.classList.contains('kapali'), true); }, 'tKatla');
-  const baslik = dugme('Sohbet', 'sohbet', () => sohbetAc(), 'tBaslik');
+  const baslik = dugme('Sohbet', 'sohbet', () => { if (sKart.classList.contains('kapali') && !soruKutu.hidden && !(oyum && oyum.d === yok.donem)) { katlaYaz(false, true); const b = soruKutu.querySelector('button'); if (b) b.focus({ preventScroll: true }); } else sohbetAc(); }, 'tBaslik'); // kapalı kartta soru yazıyorsa dokununca oy düğmeleri çıkar
   okunmamis.hidden = true;
   baslik.append(okunmamis);
   bas.append(baslik, kisi, katla);

@@ -41,6 +41,19 @@
     return li;
   }
 
+  // Yazan, onay bekleyen hatırasını kendi tarayıcısında görür ve geri çekebilir
+  const BEKLE = 14 * 86400000;
+  function bekleyen(x) {
+    const li = el('li', 'hatira bekleyen'), alt = el('div', 'hatiraAlt');
+    alt.append(el('b', '', 'Onay bekliyor, yalnız siz görüyorsunuz'), el('small', '', adi[x.yer] || ''), dugme('Geri çek', '', async (b) => {
+      if (!window.confirm('Hatıranız defterden silinsin mi? Geri alınamaz.')) return;
+      b.disabled = true;
+      try { await iste('/sil', { id: x.id, silme: x.silme }); benimYaz(benim().filter((k) => k.id !== x.id)); li.remove(); } catch (e) { b.disabled = false; K.duyur(b, 'Silinemedi, yeniden deneyin'); }
+    }));
+    li.append(el('p', 'ceviriYok', x.metin), alt);
+    return li;
+  }
+
   // Yer seçici: yazdıkça süzülen liste. Ok tuşları ve Enter ile de seçilir.
   const duz = (t) => t.toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i');
   const aranan = yerler.map((v) => ({ v, ad: duz(v.ad), alt: duz([v.semt, v.ilce, (IZ.OTEKI_ADLAR || {})[v.id]].filter(Boolean).join(' ')) }))
@@ -131,7 +144,9 @@
       const s = yer.semt, yazi = s && !duz(metin.value).includes(duz(s)) && metin.value.length + s.length + 2 <= EN_COK ? s + ': ' + metin.value.trim() : metin.value;
       try {
         const n = await iste('/gonder', { yer: yer.value, metin: yazi, adsiz: adsiz.checked, onay: true, tuzak: tuzak.value });
-        if (n.silme) benimYaz(benim().concat({ id: n.id, silme: n.silme })); else if (n.id && IZ.uyelik) IZ.uyelik.hatiraEkle(n.id);
+        const kayit = { id: n.id, silme: n.silme, yer: yer.value, metin: yazi, zaman: Date.now() };
+        if (n.id) benimYaz(benim().concat(kayit));
+        if (!n.silme && n.id && IZ.uyelik) IZ.uyelik.hatiraEkle(n.id);
         K.olay('hatira');
         const son = el('div', 'bultenTamam'), p = el('p');
         son.tabIndex = -1;
@@ -140,9 +155,9 @@
         son.append(IZ.ikon('onay'), p);
         f.replaceWith(son);
         document.querySelectorAll('.hatiraBos').forEach((e) => { e.hidden = true; });
-        // Yazan kendi hatırasını hemen görür; kayıt onaylanana kadar yalnız bu sayfada durur
+        // Yazan kendi hatırasını hemen görür; metin onaylanana kadar yalnız kendi tarayıcısında durur
         const ul = document.querySelector('.hatiralar');
-        if (ul) { const li = el('li', 'hatira bekleyen'), alt = el('div', 'hatiraAlt'); alt.append(el('b', '', 'Onay bekliyor, yalnız siz görüyorsunuz'), el('small', 'ceviriYok', adi[yer.value] || '')); li.append(el('p', 'ceviriYok', yazi), alt); ul.prepend(li); }
+        if (ul && n.id) ul.prepend(bekleyen(kayit));
         son.focus();
         if (IZ.ses && IZ.ses.tikla) IZ.ses.tikla('rozet');
       } catch (x) { hata.textContent = x.message; gonder.disabled = false; }
@@ -165,7 +180,12 @@
       durum.textContent = l.length ? '' : yer ? 'Burada henüz hatıra yok. İlkini siz bırakın.' : 'Defterin ilk sayfası boş. İlk hatırayı siz bırakın.';
       durum.hidden = !!l.length;
       if (l.some((h) => h.ornek)) durum.hidden = false, durum.textContent = 'Örnek anıları biz yazdık; ne bırakabileceğinizi göstermek için. Asıl defteri siz dolduracaksınız.';
-      l.forEach((h) => liste.append(satir(h, !yer)));
+      const cikan = new Set(l.map((h) => h.id));
+      if (benim().some((x) => x.metin && (cikan.has(x.id) || Date.now() - x.zaman > BEKLE))) benimYaz(benim().map((x) => (x.metin && (cikan.has(x.id) || Date.now() - x.zaman > BEKLE) ? { id: x.id, silme: x.silme } : x)));
+      benim().filter((x) => x.metin && (!yer || x.yer === yer)).reverse().forEach((x) => liste.append(bekleyen(x)));
+      // Bütün defterde birkaç örnek yeter; ötekiler kendi yerlerinin kartında durur
+      let ornek = 0;
+      l.filter((h) => !h.ornek || yer || ornek++ < 6).forEach((h) => liste.append(satir(h, !yer)));
     }).catch((e) => { durum.textContent = e.message; });
     if (hemenYaz) { hemenYaz = false; setTimeout(() => { if (ac.isConnected) ac.click(); }, 0); }
   }

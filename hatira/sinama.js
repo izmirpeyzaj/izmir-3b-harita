@@ -39,6 +39,11 @@ async function uyeOl(p, ad, ek) {
   await olmali(iste('/uye/gir', { posta: 'ayse@ornek.com', kod, ad: 'Ayşe' }), 400, 'rızasız');
   for (let i = 0; i < 4; i++) await iste('/uye/gir', { posta: 'ayse@ornek.com', kod: yanlis });
   await olmali(iste('/uye/gir', { posta: 'ayse@ornek.com', kod, ad: 'Ayşe', onay: true }), 410, 'beş yanlıştan sonra doğru kod da geçmemeli');
+  // Başkasının yanlış denemeleri ya da kod istekleri adresin sahibini kapıda bırakmamalı; kod başka bağlantıdan da geçmeli
+  assert.deepEqual(await olmali(iste('/uye/gir', { posta: 'ayse@ornek.com', kod }, ip('9.9.9.1')), 200), { yeni: true });
+  for (let i = 0; i < 6; i++) await iste('/uye/kod', { posta: 'ayse@ornek.com' }, ip('9.9.9.2'));
+  await olmali(iste('/uye/kod', { posta: 'ayse@ornek.com' }, ip('9.9.9.2')), 429);
+  await olmali(iste('/uye/kod', { posta: 'ayse@ornek.com' }, ip('9.9.9.3')), 200);
   const ayse = await uyeOl('ayse@ornek.com', 'Ayşe', { bulten: true }), ali = await uyeOl('ali@ornek.com', 'Ali');
   await olmali(iste('/uye/gir', { posta: 'x@ornek.com', kod: await kodAl('x@ornek.com'), ad: 'AYSE', onay: true }), 409, 'benzer ad');
   assert.equal((await iste('/uye/ben', null, ayse))[1].uye.ad, 'Ayşe'); assert.equal((await iste('/uye/ben'))[1].uye, null);
@@ -57,6 +62,7 @@ async function uyeOl(p, ad, ek) {
     assert.deepEqual((await olmali(oy(), 200)).n, [1, 0]); assert.deepEqual((await olmali(oy({ sik: 1 }), 200)).n, [1, 1]); for (const s of [2, -1, '0', 0.5, null]) await olmali(oy({ sik: s }), 400); await olmali(oy({ donem: y.donem - 1 }), 409); await olmali(oy({}, { Origin: 'https://kotu.example' }), 403);
     for (let i = 0; i < 18; i++) await olmali(oy(), 200); await olmali(oy(), 429); assert.deepEqual((await iste('/yoklama'))[1].n, [19, 1]);
     for (const [a, c] of [['2001:db8:1:2::1', 200], ['2001:db8:1:2:ffff::9', 200]]) await olmali(oy({}, ip(a)), c); for (let i = 0; i < 18; i++) await oy({}, ip('2001:db8:1:2::' + i)); await olmali(oy({}, ip('2001:db8:1:2:abcd::1')), 429, 'aynı evin IPv6 adresleri tek sayılmalı');
+    for (let i = 1; i <= 20; i++) await oy({}, ip('2001:db8::' + i)); await olmali(oy({}, ip('2001:db8::99')), 429, 'kısa yazılmış IPv6');
     await olmali(iste('/yonetim/yoklama', { is: 'sifirla' }), 401); await olmali(iste('/yonetim/yoklama', { is: 'kapat' }, yon), 200); assert.equal((await iste('/yoklama'))[1].acik, false); await olmali(oy({}, ip('7.7.7.8')), 403); await iste('/yonetim/yoklama', { is: 'ac' }, yon); await iste('/yonetim/yoklama', { is: 'sifirla' }, yon); assert.deepEqual((await iste('/yoklama'))[1].n, [0, 0]);
   }
 

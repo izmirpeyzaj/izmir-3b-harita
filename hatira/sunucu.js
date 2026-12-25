@@ -151,6 +151,12 @@ const maske = (p) => p.replace(/^(.).*(@.*)$/, '$1•••$2');
 
 // Adını gizleyenin adını yalnız site sahibi görür; yönetici üyeler yalnız gizlendiğini bilir
 const kimlik = (x, y) => ({ gizli: x.gizli ? 1 : undefined, uyeAd: x.gizli && y.sahip ? x.uyeAd : undefined });
+// IPv6 adresinin ilk 64 biti; kısa yazım (::) önce açılır, yoksa aynı ev her adresle ayrı sayılırdı
+function agParcasi(ip) {
+  const [a, b = ''] = ip.split('::'), x = a.split(':').filter(Boolean), y = b.split(':').filter(Boolean);
+  if (ip.includes('::')) x.push(...Array(Math.max(0, 8 - x.length - y.length)).fill('0'), ...y);
+  return x.slice(0, 4).map((p) => (parseInt(p, 16) || 0).toString(16)).join(':');
+}
 const EN_COK_YASAK = 20000;
 function yasakEkle(ham) {
   const sozler = [...new Set(String(ham || '').split(/[\n\r,;\t]+/).map((s) => temiz(s)).filter(Boolean))], olmayan = [];
@@ -263,7 +269,7 @@ const sunucu = http.createServer(async (q, r) => {
   try {
     const u = new URL(q.url, 'http://x'), p = u.pathname.replace(/^\/hatira-api(?=\/|$)/, '').replace(/\/$/, '') || '/', is = q.method + ' ' + p;
     // En sağdaki adresi bizim vekil sunucumuz yazar; soldakiler uydurulabilir
-    const ip = String(q.headers['x-forwarded-for'] || q.socket.remoteAddress).split(',').pop().trim(), ag = ip.includes(':') && !ip.includes('.') ? ip.split(':').slice(0, 4).join(':') : ip, // IPv6'da bir evin adresleri ilk 64 bitte birleşir
+    const ip = String(q.headers['x-forwarded-for'] || q.socket.remoteAddress).split(',').pop().trim(), ag = ip.includes(':') && !ip.includes('.') ? agParcasi(ip) : ip, // IPv6'da bir evin adresleri ilk 64 bitte birleşir
       kim = createHash('sha256').update(TUZ + ag).digest('base64url').slice(0, 16);
     if (q.method === 'POST' && !KAYNAK.includes(q.headers.origin)) throw new Hata(403, 'Bu adresten gönderilemez.');
     if (is === 'GET /saglik') { S.bekleyen.get(); return bitir(200, { tamam: true }); }
@@ -274,7 +280,7 @@ const sunucu = http.createServer(async (q, r) => {
     if (is === 'GET /yer') return bitir(200, { liste: S.yer.all(String(u.searchParams.get('id') || '').slice(0, 60)).map(disari) }, { 'Cache-Control': 'public, max-age=30' });
     if (is === 'GET /uye/ben') { const u = uye.kim(q); return bitir(200, u ? { uye: { ad: u.ad, yonetici: !!u.yonetici, engel: uye.engelli(u) ? uye.engelYazi(u) : '', uyari: u.uyari ? 1 : undefined, foto: (foto.uyenin(u.id) || {}).anahtar, fotoBekliyor: (foto.uyenin(u.id) || {}).durum === 'bekliyor' || undefined, bekleyen: u.yonetici && !uye.engelli(u) ? S.bekleyen.get().n + takilanSayi() + sohbet.bildirilenSayi() : undefined }, hatiralar: S.uyeninkiler.all(u.id).map((x) => x.id) } : { uye: null }); }
     if (is === 'POST /uye/kod') return bitir(200, await uye.kodIste(await govde(q), kim));
-    if (is === 'POST /uye/gir') return bitir(200, ...uye.gir(await govde(q)));
+    if (is === 'POST /uye/gir') return bitir(200, ...uye.gir(await govde(q), kim));
     if (is === 'POST /uye/foto') { const u = uye.yazabilen(q), n = foto.yukle(await govde(q, false, 90000), u); if (n.bekliyor) haberVer(); return bitir(200, n); }
     if (is === 'POST /uye/foto-sil') { const u = uye.kim(q); if (u) foto.sil(u.id); return bitir(200, { tamam: true }); }
     if (is === 'GET /foto') {

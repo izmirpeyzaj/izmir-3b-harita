@@ -1,5 +1,5 @@
 // Sitenin kendi yazdığı isimsiz örnek anılar. Defter boşken neyin, nasıl yazılacağını gösterirler; sitede hep "Örnek anı" etiketiyle görünürler,
-// ziyaretçi yazısı sayılmazlar. Yönetici panelden silebilir; silinen yeniden gelmez. Yeni örnek eklemek için listeye satır ekleyip kodunu değiştirin.
+// ziyaretçi yazısı sayılmazlar. Yönetici panelden silebilir; silinen yeniden gelmez. İşletmelere örnek anı yazılmaz: uydurma müşteri övgüsü olur. Yeni örnek eklemek için listeye satır ekleyip kodunu değiştirin.
 'use strict';
 module.exports = [
   ['saat', 'saat-kulesi', 'Buluşma yeri diye bir şey konuşmazdık. "Saat Kulesi" denirdi, saat söylenirdi. Geç kalan kuşlara yem alırdı.'],
@@ -25,5 +25,5 @@ module.exports = [
   ['urla', 'urla-sanat-sokagi', 'Enginar almaya gittik, bir tabloyla döndük. Enginarı ertesi gün aldık.'],
   ['teleferik', 'teleferik', 'Yarı yolda gözlerimi açtım. Körfez ayağımın altındaydı. İnişte bir daha kapatmadım.'],
   ['bergama', 'bergama-akropol', 'Tiyatronun en üst sırasına oturduk. Aşağıdan arkadaşım fısıldadı, duyduk. Hâlâ şaşarım.'],
-  ['boyoz', 'alsancak-dostlar-firini', 'Gurbetten dönünce önce fırına uğrarım. Sıcak boyoz, demli çay. Sonra anneme geldiğimi haber veririm.']
+  ['boyoz', 'kibris-sehitleri-caddesi', 'Gurbetten dönünce önce fırına uğrarım. Sıcak boyoz, demli çay. Sonra anneme geldiğimi haber veririm.']
 ];

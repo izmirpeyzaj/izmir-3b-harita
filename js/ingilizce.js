@@ -162,6 +162,7 @@
     'Keşif rotaları': 'Discovery routes',
     'İzmir\'de şu an gece.': 'It is night in İzmir right now.',
     'Şimdiki hâlini göster': 'Show it as it is now',
+    'Geri çek': 'Withdraw',
     'Onay bekliyor, yalnız siz görüyorsunuz': 'Waiting for approval, only you can see it',
     '© OpenStreetMap katkıcıları · İzmir B.B. Açık Veri (CC BY 4.0)': '© OpenStreetMap contributors · İzmir Metropolitan Municipality Open Data (CC BY 4.0)',
     'Ara': 'Search',

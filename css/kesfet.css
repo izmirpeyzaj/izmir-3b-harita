@@ -273,7 +273,7 @@ body:is(.oyun, .ucus, .taksi, .gunluk, .yurek, .bilmece, .yas) #topluluk, body:h
 #topluluk .tHatiraKart .tKatil { max-width: 100%; }
 /* İzmir'e soruyoruz */
 #topluluk .tSoruKutu { padding: 2px 14px 12px; }
-#topluluk .tKart.kapali .tSoruKutu { display: none; }
+#topluluk:not(.acik) .tKart.kapali .tSoruKutu { display: none; }
 #topluluk.acik .tSoruKutu { padding-top: 10px; border-top: 1px solid var(--kenar); }
 #topluluk .tSoruAd { font-size: 12.5px; font-weight: 600; color: var(--zeytin); }
 #topluluk .tSoruKutu p { margin: 1px 0 8px; font: 700 18px/1.25 var(--baslik); text-wrap: balance; }
@@ -284,7 +284,8 @@ body:is(.oyun, .ucus, .taksi, .gunluk, .yurek, .bilmece, .yas) #topluluk, body:h
 #topluluk .tSiklar.sonuc > .benim { font-weight: 600; border-color: var(--dolu); }
 #topluluk .tSiklar b { font-variant-numeric: tabular-nums; }
 #topluluk .tSoruKutu small { display: block; margin-top: 7px; font-size: 13px; color: var(--soluk); }
-#topluluk .tSoruKutu small button { min-height: 28px; font: inherit; font-weight: 600; color: var(--yazi); text-decoration: underline; text-underline-offset: 3px; }
+#topluluk.acik .tSoruKutu small button { display: none; }
+#topluluk .tSoruKutu small button { min-height: 44px; font: inherit; font-weight: 600; color: var(--yazi); text-decoration: underline; text-underline-offset: 3px; }
 #topluluk .tSohbetKart .tSoruKutu:not([hidden]) + .tOnizleme { border-top: 1px solid var(--kenar); padding-top: 9px; }
 #topluluk .tSiklar:focus { outline: none; }
 /* Yer kartı ya da tur açıkken iki kutu başlığa iner: yer ve etiketi görünsün */

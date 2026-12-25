@@ -16,8 +16,9 @@ module.exports = ({ vt, Hata, sayi, say, acik }) => {
     if (!acik()) throw new Hata(403, 'Soru şu an kapalı.');
     if (!Number.isInteger(b.sik) || b.sik < 0 || b.sik > 1) throw new Hata(400, 'İstek anlaşılmadı.');
     if (b.donem !== simdi()) throw new Hata(409, 'Soru az önce değişti. Yenisi burada.');
-    if (sayi('o' + kim) >= 20) throw new Hata(429, 'Bu bağlantıdan bugün çok oy geldi. Sonucu yine görebilirsiniz.');
-    say('o' + kim, GUN);
+    const a = 'o' + b.donem + kim; // sınır sorunun üç günü boyunca geçerli
+    if (sayi(a) >= 20) throw new Hata(429, 'Bu bağlantıdan çok oy geldi. Sonucu yine görebilirsiniz.');
+    say(a, SURE * GUN);
     ekle.run(b.donem, b.sik);
     return { tamam: true, n: oylar(b.donem) };
   }
