@@ -178,11 +178,10 @@
     return { el, ad, dis: i >= COG.semtler.length, nokta: D(x, y, 0.5), acik: null, ex: 0, ey: 0, yx: NaN, yy: NaN };
   });
   const aydinlananlar = new Set();
-  function yerKur(veri) {
+  // Modeli kurar ve sahneye koyar: { grup, olcek, taban, aglar, golgeliler, golgeli, cizgide }
+  function govdeKur(veri) {
     const kat = IZ.KATEGORILER[veri.kategori];
-    veri.hazir = !!IZ.yapilar[veri.id] || !!(veri.tur && IZ.mekanModeli);
     const grup = IZ.yapilar[veri.id] ? IZ.yapilar[veri.id]() : veri.hazir ? IZ.mekanModeli(veri) : IZ.igne(kat.renk);
-    if (veri.kucuk && veri.donus === undefined) veri.donus = (((veri.konum[0] * 7.3 + veri.konum[1] * 3.1) % 4 + 4) % 4 | 0) * Math.PI / 2 + Math.PI;
     if (veri.hazir) IZ.birlestir(grup);
     grup.position.copy(D(veri.konum[0], veri.konum[1], veri.kot || 0));
     grup.rotation.y = veri.donus || 0;
@@ -198,17 +197,6 @@
         aydinlananlar.add(o.material);
       }
     });
-
-    const etiket = document.createElement('button');
-    etiket.className = 'etiket' + (veri.hazir ? '' : ' sirada') + (veri.kucuk ? ' kucuk' : '');
-    etiket.appendChild(document.createElement('span')).textContent = veri.etiket || veri.ad;
-    etiket.type = 'button';
-    etiket.tabIndex = -1; // klavyeyle aynı yerlere soldaki listeden ulaşılır
-    etiket.style.display = 'none';
-    etiket.style.setProperty('--renk', kat.renk);
-    etiket.addEventListener('click', () => (IZ.sahne.tiklamaYakala ? IZ.sahne.tiklamaYakala(veri) : sec(veri.id)));
-    etiketKatmani.appendChild(etiket);
-
     // Katalogdaki yerlerin modelleri simge yapılardan biraz küçük çizilir (kalabalık merkezde sığsınlar)
     const taban = veri.kucuk ? 0.8 * ((COG.olcek || {})[veri.id] || 1) : 1;
     if (veri.kucuk) veri.boy = veri.boy * taban + 0.2;
@@ -225,16 +213,67 @@
       o.children.forEach(dondur);
     })(grup);
     grup.updateMatrixWorld(true);
-    return {
-      veri, grup, etiket, capa: D(veri.konum[0], veri.konum[1], (veri.kot || 0) + veri.boy), olcek: taban, taban, aglar, golgeliler, golgeli: true, cizgide: true,
+    return { grup, olcek: taban, taban, aglar, golgeliler, golgeli: true, cizgide: true };
+  }
+  // Açılışta uzaktan seçilmeyen yerler (katalog ve dış ilçeler) harita açıldıktan sonra kurulur. Kutuları js/yerkutu.js'ten bilinir:
+  // bayraklar, bekçiler ve öteki öğeler onları şimdiden gözetir. Kutusu yazılmamış yer baştan kurulur.
+  const KUTU = IZ.YER_KUTU || {}, sonraKur = (veri) => !!(KUTU[veri.id] && (veri.kucuk || veri.dis));
+  function yerKur(veri) {
+    const kat = IZ.KATEGORILER[veri.kategori];
+    veri.hazir = !!IZ.yapilar[veri.id] || !!(veri.tur && IZ.mekanModeli);
+    if (veri.kucuk && veri.donus === undefined) veri.donus = (((veri.konum[0] * 7.3 + veri.konum[1] * 3.1) % 4 + 4) % 4 | 0) * Math.PI / 2 + Math.PI;
+    const sonra = sonraKur(veri);
+    let govde;
+    if (sonra) {
+      const grup = new THREE.Group();
+      grup.position.copy(D(veri.konum[0], veri.konum[1], veri.kot || 0));
+      grup.rotation.y = veri.donus || 0;
+      veri.boy = KUTU[veri.id][6];
+      govde = { grup, olcek: 1, taban: 1, aglar: [], golgeliler: [], golgeli: true, cizgide: true };
+    } else govde = govdeKur(veri);
+    const etiket = document.createElement('button');
+    etiket.className = 'etiket' + (veri.hazir ? '' : ' sirada') + (veri.kucuk ? ' kucuk' : '');
+    etiket.appendChild(document.createElement('span')).textContent = veri.etiket || veri.ad;
+    etiket.type = 'button';
+    etiket.tabIndex = -1; // klavyeyle aynı yerlere soldaki listeden ulaşılır
+    etiket.style.display = 'none';
+    etiket.style.setProperty('--renk', kat.renk);
+    etiket.addEventListener('click', () => (IZ.sahne.tiklamaYakala ? IZ.sahne.tiklamaYakala(veri) : sec(veri.id)));
+    etiketKatmani.appendChild(etiket);
+
+    return Object.assign({
+      veri, etiket, sonra, capa: D(veri.konum[0], veri.konum[1], (veri.kot || 0) + veri.boy),
       gorunur: true, kadrajda: true, ekranda: false, acik: false, ex: 0, ey: 0, yx: NaN, yy: NaN, uzaklik: 0, gen: 0
-    };
+    }, govde);
   }
   const yerler = [];
   for (const veri of IZ.YERLER) { yerler.push(yerKur(veri)); if (dolduMu()) await soluk(); }
   goruntu.derle();
   await soluk();
   const yerBul = (id) => yerler.find((y) => y.veri.id === id);
+
+  // Sonraya bırakılan yerlerin modeli
+  function doldur(y) {
+    if (!y.sonra) return;
+    y.sonra = false;
+    const gorunur = y.grup.visible;
+    Object.assign(y, govdeKur(y.veri));
+    y.grup.visible = gorunur;
+    sonIsik = -1; // yeni malzemeler de gece ışığını alsın
+    renderer.shadowMap.needsUpdate = true;
+  }
+  const hepsiniKur = () => yerler.forEach(doldur); // oyunlar ve yolculuklar bütün yapıları bekler
+  // Harita açılınca, bakılan yere yakın olandan başlayıp her karede birkaç tane
+  function kalaniKur() {
+    const kalan = yerler.filter((y) => y.sonra).sort((a, b) => b.capa.distanceTo(controls.target) - a.capa.distanceTo(controls.target));
+    let onceki = performance.now();
+    (function adim() {
+      const bas = performance.now(), pay = Math.min(50, Math.max(7, (bas - onceki) * 0.4));
+      onceki = bas;
+      while (kalan.length && performance.now() - bas < pay) doldur(kalan.pop());
+      if (kalan.length) requestAnimationFrame(adim);
+    })();
+  }
 
   // Gece ışıkları: pencereler, lambalar ve simge yapıların projektörleri
   let sonIsik = -1, sonIsikli = -1;
@@ -564,7 +603,7 @@
   let etiketKirli = true; // seçim, süzgeç ya da panel değişti: etiketler yeniden yerleşsin
   let ucus = null;
   // Yere bakan yön: şimdiki açıdan başlayıp yana dönerek, önünü başka bir yapının kapatmadığı ilk açıyı seçer
-  const yerKutulari = yerler.map((y) => ({ y, kutu: new THREE.Box3().setFromObject(y.grup) }));
+  const yerKutulari = yerler.map((y) => { const k = y.sonra && KUTU[y.veri.id]; return { y, kutu: k ? new THREE.Box3(new THREE.Vector3(k[0], k[1], k[2]), new THREE.Vector3(k[3], k[4], k[5])) : new THREE.Box3().setFromObject(y.grup) }; });
   // İzmirli öğeler (js/izmirli.js): boş yer ararken yapıları, yolları ve ağaçları gözetir
   const izmirli = IZ.kur.izmirli(Object.assign(B, { binalar: sehir.binalar, yerKutulari }));
   const gurur = IZ.kur.gurur(B); // bayraklar, Hükümet Konağı, Fuar akşamı (js/gurur.js)
@@ -591,6 +630,7 @@
   function sec(id, gidis) {
     const y = yerBul(id);
     if (!y) return;
+    if (y.sonra) doldur(y);
     if (!y.grup.visible) suzgecSec(null, ''); // süzgecin gizlediği bir yer başka bölümden açıldı
     secili = y;
     const kat = IZ.KATEGORILER[y.veri.kategori];
@@ -1235,6 +1275,7 @@
     calisiyor = true;
     kare();
     document.body.classList.add('hazir');
+    kalaniKur();
     setTimeout(perdeAc, 9000);
     if (yerBul(acilisYeri)) sec(acilisYeri);
   });
@@ -1264,7 +1305,7 @@
   // Dışa açılanlar: hata ayıklama ve oyunlar (js/oyun.js) için
   IZ.sahne = {
     scene, camera, controls, sec, yerler, turda: () => turZaman !== null, renderer, D, araziKodu, kiyiUzakligi: B.kiyiUzakligi, kartiKapat, turDurdur,
-    ilceyeGit, kareler: [], tiklamaYakala: null, kameraSerbest: false, oyunAktif: false, gokyuzu, goruntu, modKur, listeyiCiz, yerSecildi: null, izmirli, secili: () => secili && secili.veri,
+    ilceyeGit, kareler: [], tiklamaYakala: null, kameraSerbest: false, oyunAktif: false, gokyuzu, goruntu, modKur, hepsiniKur, listeyiCiz, yerSecildi: null, izmirli, secili: () => secili && secili.veri,
     zamanOlcegi: 1, tasitlar, binalar: sehir.binalar, hatlar: zemin.hatlar, duraklar: zemin.donat, tepeKotu: B.tepeKotu,
   };
 })().catch((e) => { setTimeout(() => { throw e; }); }); // yükleme ekranındaki hata iletisi window.error ile çalışır

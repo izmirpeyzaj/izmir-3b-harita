@@ -497,6 +497,7 @@
     c.width = w;
     c.height = h;
     if (!y) return c;
+    S.hepsiniKur();
     kutular = kutular || S.yerler.map((o) => ({ y: o, kutu: new THREE.Box3().setFromObject(o.grup) }));
     const kam = S.camera, konum = kam.position.clone(), donme = kam.quaternion.clone(), gorunum = kam.view && kam.view.enabled ? Object.assign({}, kam.view) : null, gorunur = y.grup.visible;
     const kutu = kutular.find((k) => k.y === y).kutu, orta = kutu.getCenter(new THREE.Vector3()), olcu = kutu.getSize(new THREE.Vector3());

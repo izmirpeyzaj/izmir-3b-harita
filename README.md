@@ -38,6 +38,7 @@ Kurulum ve derleme gerektirmez; `index.html` dosyasını açmak yeterlidir.
 | `js/hava.js`, `hatira/hava.js` | İzmir'in o anki saati ve havası (Open-Meteo, sunucuda 15 dakika saklanır) |
 | `ses/muzik/`, `araclar/muzik.py` | Fon müzikleri ve düzenlemeleri |
 | `js/sesler.js`, `js/sesverisi.js`, `js/hikaye.js`, `ses/rehber/` | Müzik, çevre ve menü sesleri; ses kayıtları; yer ve taksi hikâyeleri; sesli anlatımlar |
+| `js/yerkutu.js` | Harita açıldıktan sonra kurulan yerlerin kapladığı kutular; `node araclar/yer_kutusu.js` üretir, model ya da yer değişince yeniden çalıştırılır |
 | `js/semtler.js`, `js/seyret.js` | Aramada ve hatıra yazarken tanınan semt adları; panelleri çekip kamerayı gezdiren Seyret kipi |
 | `js/zaman.js` | Zaman yolculuğu: 1905'in Konak'ı ve Kordon'u ile bugünü yan yana (`#zaman`) |
 | `js/topluluk.js`, `js/hatira.js`, `hatira/` | Üyelik, sohbet, hatıra defteri ve bülten kaydı: sitedeki bölümler ve ayrı çalışan küçük sunucusu (`izmir.cloud/hatira-api`). Yönetim paneli `/hatira-api/yonetim` (yönetici üyenin e-posta koduyla girilir), küfür ve reklam süzgeci `hatira/suzgec.js`; sınama: `node hatira/sinama.js` |

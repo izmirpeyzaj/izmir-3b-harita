@@ -44,6 +44,7 @@
   }
   function hazirla(sinif) {
     temizle();
+    S.hepsiniKur();
     kalici = S.kareler.slice();
     S.turDurdur();
     S.kartiKapat();
