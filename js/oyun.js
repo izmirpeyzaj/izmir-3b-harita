@@ -50,13 +50,15 @@
       '<button class="oyunSecenek" id="oyunNeresi"><b>Neresi?</b><small>İpucunu okuyun, haritada doğru yapıya tıklayın. 10 soru.</small></button>' +
       '<button class="oyunSecenek" id="oyunMarti"><b>Martı uçuşu</b><small>Körfezin üstünde uçun, yapıların tepesindeki 20 simidi toplayın.</small></button>' +
       '<button class="oyunSecenek" id="oyunKaptan"><b>Vapur kaptanı</b><small>Vapuru iskeleler arasında sürün, 3 dakikada en çok yolcuyu taşıyın.</small></button>' +
-      '<button class="oyunSecenek" id="oyunVatman"><b>Tramvay ve İZBAN</b><small>Konak, Karşıyaka tramvayını ya da İZBAN\'ı gerçek durak sırasıyla sürün; platformda durun, kırmızıda bekleyin.</small></button>';
+      '<button class="oyunSecenek" id="oyunVatman"><b>Tramvay ve İZBAN</b><small>Konak, Karşıyaka tramvayını ya da İZBAN\'ı gerçek durak sırasıyla sürün; platformda durun, kırmızıda bekleyin.</small></button>' +
+      '<button class="oyunSecenek" id="oyunBisiklet"><b>Kordon\'da bisiklet</b><small>Gün batımında Konak\'tan Alsancak\'a sakin bir sürüş. Süre yok; gevrek toplayın, zil çalın.</small></button>';
     $('oyunCik').addEventListener('click', bitir);
     $('oyunTaksi').addEventListener('click', () => IZ.oyun.taksi());
     $('oyunNeresi').addEventListener('click', neresi);
     $('oyunMarti').addEventListener('click', marti);
     $('oyunKaptan').addEventListener('click', kaptan);
     $('oyunVatman').addEventListener('click', vatman);
+    $('oyunBisiklet').addEventListener('click', () => IZ.oyun.bisiklet());
   }
   function sonEkrani(baslik, satirlar, tekrar) {
     S.tiklamaYakala = null;
@@ -926,6 +928,6 @@
   // ortak: kendi dosyasındaki oyunların (js/taksi.js) kullandığı parçalar
   IZ.oyun = {
     menu, neresi, marti, kaptan, vatman, bitir,
-    ortak: { hazirla, bitir, rekor, sonEkrani, kamerayiBirak, kutu, tuslar, temizleyici: (f) => { aktif = f; } }
+    ortak: { denetim, sil, parcaciklar, simitGeometrisi, hazirla, bitir, rekor, sonEkrani, kamerayiBirak, kutu, tuslar, temizleyici: (f) => { aktif = f; } }
   };
 })();

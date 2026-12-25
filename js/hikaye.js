@@ -25,6 +25,18 @@
     alacati: 'Önce rüzgâr vardı. Tepedeki değirmenler onunla döndü, taş evler ona göre dizildi, dar sokaklar onu gölgeye çağırdı. Bugün aynı rüzgâr koydaki sörfçüleri uçuruyor. Alaçatı\'da saate bakmayın. Rüzgâr dindiyse akşam olmuştur.'
   };
 
+  // Karttaki "Biliyor muydunuz?" satırı: en az iki kaynakta geçen bilgiler. Envanter: İZKA, İzmir Endüstriyel Miras Envanteri (2021)
+  IZ.BILGI = {
+    asansor: ['Birinci Dünya Savaşı yıllarında bu kulenin alt katı kumarhane, orta katı fotoğrafhane, üst katı da sinema olarak kullanıldı.', 'İZKA Endüstriyel Miras Envanteri, Küre Ansiklopedi'],
+    'basmane-gari': ['Semtin adının, burada bir zamanlar çalışan basma fabrikasından geldiği kabul edilir. Bir başka anlatı ise adı eski bir basımevine bağlar.', 'İZKA Endüstriyel Miras Envanteri, yerel basın'],
+    havagazi: ['Fabrika için bilerek kentin en rüzgârlı yerlerinden biri seçildi: Kömür tozu birikmesin, esip gitsin diye.', 'İZKA Endüstriyel Miras Envanteri, Küre Ansiklopedi'],
+    'konak-pier': ['Alışveriş merkezi olmadan önce, 1990\'ların ilk yarısında burası belediye otobüslerinin idaresiydi; ESHOT ofis olarak kullandı.', 'İZKA Endüstriyel Miras Envanteri, Vikipedi'],
+    'alsancak-gari': ['Alsancak\'ın eski adı Punta\'dır. İtalyanca "burun" demektir; semt gerçekten de körfeze uzanan bir burunda kuruldu.', 'İZKA Endüstriyel Miras Envanteri, Vikipedi'],
+    'birinci-kordon': ['Kordon\'da bir zamanlar atlı tramvay işlerdi. Kentte elektrikli tramvay 1928\'de, Konak ile Güzelyalı arasında başladı.', 'İZKA Endüstriyel Miras Envanteri, Vikipedi, Cumhuriyet'],
+    'tuzakoglu-un-fabrikasi': ['Fabrika 1914\'e gelindiğinde İzmir\'in en büyük işletmelerinden biriydi.', 'İZKA Endüstriyel Miras Envanteri, Visit İzmir'],
+    efes: ['Efes\'e trenle gelmek yeni bir fikir değil: İzmir\'den gelen demiryolu, o zamanki adı Ayasuluk olan Selçuk\'a Eylül 1862\'de ulaştı.', 'İZKA Endüstriyel Miras Envanteri, Vikipedi']
+  };
+
   // ---------- Taksideki bölümlü hikâyeler ----------
   // Her kişi dört kez biner; bölüm bittikçe tarayıcıda saklanır. hedef: IZ.YERLER kimliği (yolcu oraya gider)
   IZ.TAKSI_HIKAYE = [
@@ -120,6 +132,14 @@
     if (metin) { kutu.appendChild(document.createElement('h3')).textContent = 'Hikâyesi'; kutu.appendChild(document.createElement('p')).textContent = metin; }
     kutu.appendChild(b);
     dugmeYaz();
+    const bilgi = IZ.BILGI[v.id];
+    if (bilgi) {
+      const d = kutu.appendChild(document.createElement('div'));
+      d.className = 'kartBilgi';
+      d.appendChild(document.createElement('h3')).textContent = 'Biliyor muydunuz?';
+      d.appendChild(document.createElement('p')).textContent = bilgi[0];
+      d.appendChild(document.createElement('small')).textContent = 'Kaynak: ' + bilgi[1];
+    }
   }
   IZ.rehber = { kart, anlat, sus, get konusuyor() { return !!calan; } };
   if (window.speechSynthesis) speechSynthesis.getVoices(); // tarayıcı ses listesini hazırlasın

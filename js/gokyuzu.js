@@ -112,7 +112,7 @@
     },
     gunbatimi: {
       ust: '#3f69a6', orta: '#b0a7ae', ufuk: '#f0b47e', gokGuc: 0.82, hale: '#ff8d3e', haleGuc: 1.2, gunesKonum: [-128, 38, 74], gunes: '#ffb676', gunesSiddet: 3.5,
-      hemiUst: '#a9b4cc', hemiAlt: '#947760', hemiSiddet: 0.6, su: '#28607f', bulut: '#ffc79c', bulutGolge: '#a08ea2', bulutGuc: 1.15, ortam: 0.6, isik: 0.4, bulutKes: 0.12, pus: 0.0004
+      hemiUst: '#b3bcd6', hemiAlt: '#a8866a', hemiSiddet: 0.88, su: '#28607f', bulut: '#ffc79c', bulutGolge: '#a08ea2', bulutGuc: 1.15, ortam: 0.74, isik: 0.4, bulutKes: 0.12, pus: 0.0004
     },
     gece: {
       ust: '#0a1328', orta: '#1a294b', ufuk: '#3f4a68', gokGuc: 0.8, hale: '#7d93cc', haleGuc: 0.3, gunesKonum: [96, 66, -84], gunes: '#aec2f2', gunesSiddet: 1.7,

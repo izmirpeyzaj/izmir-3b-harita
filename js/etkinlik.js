@@ -940,7 +940,7 @@
         let y, n;
         try { y = await fetch(a.adres, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ posta: posta.value, onay: true, tuzak: tuzak.value }) }); n = await y.json(); } catch (h) { throw new Error(ulasilamadi); }
         if (!y.ok) throw new Error(n.hata || ulasilamadi);
-        yaz('localStorage', GONDERILDI, String(Date.now()));
+        IZ.bulten.kaydoldu();
         olay('bulten', { kaynak });
         const son = el('div', 'bultenTamam'), metin = el('p');
         son.tabIndex = -1;
@@ -1021,7 +1021,24 @@
     if (nasil !== 'suruyor') k.focus({ preventScroll: true }); // süren turda klavye odağı yerinde kalır
     olay('bulten-davet', { kaynak: 'tur' });
   }
-  IZ.bulten = { davet, turSonu, kaydoldu: () => yaz('localStorage', GONDERILDI, String(Date.now())) };
+  // Sağ üstteki duyuru simgesi: açılana dek "1" yazar ve arada yanıp söner; açılınca bir hafta susar. Kaydolana görünmez.
+  const ZIL = 'izmir-bulten-zil';
+  function zilTazele() {
+    const z = $('bultenZil'), yeni = Date.now() - (+oku('localStorage', ZIL) || 0) > 7 * GUN;
+    if (!z) return;
+    z.hidden = !bultenAcik() || kayitli();
+    z.classList.toggle('yeni', yeni);
+    z.setAttribute('aria-label', yeni ? 'Haftalık bülten, 1 yeni duyuru' : 'Haftalık bülten');
+  }
+  IZ.bulten = { davet, turSonu, kaydoldu: () => { yaz('localStorage', GONDERILDI, String(Date.now())); zilTazele(); } };
+  if ($('bultenZil')) $('bultenZil').addEventListener('click', () => {
+    yaz('localStorage', ZIL, String(Date.now())); zilTazele();
+    document.querySelectorAll('.bultenDuyuru').forEach((e) => e.remove());
+    ac('bulten');
+  });
+  const zilDar = window.matchMedia('(max-width: 720px) and (orientation: portrait)'), zilYer = () => { const z = $('bultenZil'); if (z) (zilDar.matches ? $('solBaslik').insertBefore(z, $('listeDugme')) : $('modlar').prepend(z)); };
+  zilDar.addEventListener('change', zilYer); zilYer();
+  zilTazele();
   if (bultenAcik()) setTimeout(duyuru, IZ.AYAR.bulten.duyuru || 40000);
 
   // ---------- Kurulum ----------
