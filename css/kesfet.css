@@ -446,3 +446,7 @@ body.seyret > :not(#seyret, #sahne) { display: none !important; }
 #liste .semtSonuc .ikon { margin-left: 0; }
 .hatira.bekleyen { border-left-style: dashed; }
 #bildirim button { min-height: 44px; margin: -8px -6px -8px 2px; padding: 0 8px; pointer-events: auto; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+/* Hikâyesi yazılmamış yerde boş kutu değil, yalnız Dinle düğmesi */
+#kartHikaye:not(:has(h3, p)) { padding: 0; background: none; }
+#kartHikaye:not(:has(h3, p)) button { grid-area: auto; justify-self: start; }
+@media (max-width: 720px) and (min-height: 481px) { #sol:not(.kapali) #listeDugme { width: 62px; padding: 0; justify-content: center; } #sol:not(.kapali) #listeDugme span { display: none; } }

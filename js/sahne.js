@@ -1256,6 +1256,7 @@
     requestAnimationFrame(() => { ipucu = b.textContent; });
     const gizle = () => { if (b.textContent === ipucu) b.hidden = true; };
     setTimeout(gizle, 12000);
+    modDugmeleri.forEach((x) => x.addEventListener('click', gizle));
     tuval.addEventListener('pointerdown', gizle, { once: true });
   })();
 
