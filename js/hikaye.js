@@ -21,7 +21,7 @@
     'ataturk-muzesi': 'Kordon\'daki bu evi bir halı tüccarı yaptırmıştı. İzmir, onu 1926\'da eşyalarıyla birlikte Atatürk\'e armağan etti. İzmir\'e geldiğinde burada kaldı, bu pencerelerden körfeze baktı. Odalar bugün o günlerin eşyalarıyla duruyor. İçeri girince sesinizi kendiliğinden alçaltırsınız.',
     efes: 'Bu mermer caddede bir akşamüstü yürüdüğünüzü düşünün. Tiyatrodan yirmi beş bin kişinin uğultusu geliyor. İleride, Aquila\'nın babası Celsus için yaptırdığı kütüphane; içinde binlerce rulo, altında ise Celsus\'un mezarı. Cephedeki dört heykel bilgeliği, bilgiyi, düşünceyi ve erdemi anlatır. Şehir sustu, onlar hâlâ konuşuyor.',
     'bergama-akropol': 'Krallar şehirlerini ovaya kurar; Bergama ise göğe kuruldu. Üç yüz otuz beş metrelik tepede, teras teras yükseldi. On bin kişilik tiyatrosu öyle diktir ki, en üst sırada oturunca sahneye değil, bütün Bakırçay Ovası\'na bakarsınız. Belki de asıl oyun oydu.',
-    sirince: 'Bu köyde hiçbir evin ötekinin manzarasını kapatmadığı söylenir. Eskiden adı Çirkince\'ydi. Mübadeleyle gidenler oldu, Kavala köylerinden gelenler oldu. Cumhuriyet\'in ilk yıllarında adı değişti: Şirince. Bazen bir yerin gerçeğini anlatmak için bir harfini değiştirmek yeter.',
+    sirince: 'Bu köyde hiçbir evin ötekinin manzarasını kapatmadığı söylenir. Eskiden adı Çirkince\'ydi. Mübadeleyle gidenler oldu, Kavala köylerinden gelenler oldu. Cumhuriyet\'in ilk yıllarında adı değişti: Şirince. Bazen bir yerin gerçeğini anlatmak için adını değiştirmek yeter.',
     alacati: 'Önce rüzgâr vardı. Tepedeki değirmenler onunla döndü, taş evler ona göre dizildi, dar sokaklar onu gölgeye çağırdı. Bugün aynı rüzgâr koydaki sörfçüleri uçuruyor. Alaçatı\'da saate bakmayın. Rüzgâr dindiyse akşam olmuştur.'
   };
 
