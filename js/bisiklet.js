@@ -219,7 +219,7 @@
     const kutu = O.kutu, kamera = S.camera, eski = { near: kamera.near, fov: kamera.fov };
     const R = guzergah(), yer = R.yer, BAS = 2.4, SON = R.boy - 2.6, cev = cevre(R), bis = bisikletli(), yoluKapat = yoluAc(R);
     S.scene.add(bis.g);
-    const mod = (ad) => { S.gokyuzu.modSec(ad); document.body.classList.toggle('gece', ad === 'gece'); };
+    const mod = S.modKur, sakin = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     mod('gunbatimi');
 
     // Her yönde 12 gevrek; dönüştekiler gidiş bitince yola dizilir
@@ -242,6 +242,7 @@
     kutu.innerHTML = '<div class="oyunUst"><b id="oyunBaslik">Kordon\'da bisiklet</b><span id="oyunPuan"></span><button id="oyunCik" aria-label="Oyundan çık">×</button></div>' +
       '<p id="oyunMetin"></p><p id="oyunIpucu">' + (DOKUNMA ? 'Sol düğmeler: yön · Sağ düğmeler: zil ve pedal' : 'Pedal: W ya da ↑ · Fren: S ya da ↓ · Yön: A/D ya da ←/→ · Zil: boşluk') + '</p>';
     $('oyunCik').addEventListener('click', IZ.oyun.bitir);
+    O.fotoEkle('bisiklet');
     const { basili, kaldir } = O.denetim(['sol', 'sag', 'yukari', 'asagi', 'hiz'], '<div><button data-t="sol" aria-label="Sola">◀</button><button data-t="sag" aria-label="Sağa">▶</button></div>' +
       '<div><button data-t="hiz" class="zil" aria-label="Zil çal">Zil</button><button data-t="yukari" aria-label="Pedal çevir">▲</button></div>');
     const metin = $('oyunMetin');
@@ -294,7 +295,7 @@
       bak.set(p.x + Math.sin(kamYon) * 1.6, 0.46, p.z + Math.cos(kamYon) * 1.6);
       kamera.lookAt(bak);
       S.controls.target.copy(bak);
-      const fov = 48 + hiz * 3;
+      const fov = 48 + (sakin ? 0 : hiz * 3);
       if (kamera.near !== 0.25 || Math.abs(fov - kamera.fov) > 0.1) { kamera.near = 0.25; kamera.fov += (fov - kamera.fov) * (ilk ? 1 : yumusa(2, dt)); kamera.updateProjectionMatrix(); }
       ilk = false;
 
@@ -368,7 +369,7 @@
       O.sil(cev.concat(bis.g, toz, martilar.map((k) => k.m), gevrek.map((g) => g.m), yaya.map((k) => k.g)));
       _simit = null; simitMat.dispose(); tozMat.map.dispose(); tozMat.dispose();
       document.body.classList.remove('bisiklet');
-      mod(document.querySelector('#modlar button[data-mod].secili').dataset.mod);
+      mod();
       kamera.near = eski.near; kamera.fov = eski.fov; kamera.updateProjectionMatrix();
       O.kamerayiBirak(p.x, p.z);
     });

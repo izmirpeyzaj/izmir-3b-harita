@@ -9,7 +9,7 @@
 
   // Kamera k0'dan k1'e, bakışı h0'dan h1'e süzülür (x doğu, y yukarı, z güney). sure: saniye.
   // Dar ekranda bakış "dikey" noktasına döner, kamera "uzak" kadar geri çekilir ki konu kadraja sığsın.
-  // kes: önceki sahneden uçarak değil kısa kararmayla gelinir.
+  // kes: önceki sahneden uçarak değil kısa kararmayla gelinir. gizle: yalnız bu sahnede görünmeyen yapılar (anıtın önünü kesen oteller).
   // Tarihler: Atatürk Ansiklopedisi (9 Eylül 1922, İktisat Kongresi), Kültür Portalı (anıt, 1932), İZFAŞ (Kültürpark, 1936),
   // Ege Üniversitesi (1955), İzmir Büyükşehir Belediyesi (Elhamra'da opera, 1982).
   const SAHNELER = [
@@ -19,14 +19,14 @@
       soz: ['Vapur kalkar, martılar peşine takılır.', 'Gevreğin yarısı bizim, yarısı onların.'] },
     { yer: 'Kemeraltı', sure: 11, mod: 'gunbatimi', k0: V(21.7, 9.5, 18.6), k1: V(22.4, 8.8, 16.8), h0: V(23.4, 0.6, 6), h1: V(23.8, 0.6, 4), sofra: true,
       soz: ['Kumru sıcak, boyoz çıtır, kahve köpüklü.', 'Kemeraltı\'na müşteri girer, tanıdık çıkarsın.'] },
-    { yer: 'Cumhuriyet Meydanı', sure: 13, kes: true, mod: 'gunbatimi', k0: V(12.6, 1.3, -19.6), k1: V(14.2, 1.5, -21.2), h0: V(17, 5.6, -30.5), h1: V(17.8, 5.9, -30), dikey: V(19.4, 5, -29.6), uzak: 1.1,
+    { yer: 'Cumhuriyet Meydanı', sure: 13, kes: true, mod: 'gunbatimi', gizle: ['movenpick-izmir', 'key-hotel', 'izmir-marriott'], k0: V(9.6, 1.5, -16), k1: V(11, 1.7, -17.6), h0: V(17.2, 4.9, -30.2), h1: V(17.8, 5, -29.9), dikey: V(19.4, 4.6, -29.6), uzak: 1.05,
       soz: ['9 Eylül 1922\'de özgürlük bu kıyıya ulaştı.', 'Atatürk, atının üstünde hâlâ denizi gösterir. Önünden her geçişte içimizden bir teşekkür geçer.'] },
     { yer: 'Kültürpark', sure: 13, kes: true, mod: 'gunbatimi', k0: V(37, 15, -40), k1: V(40, 16, -42), h0: V(50.5, 6.6, -27), h1: V(50.5, 6.6, -27),
-      soz: ['Yangın yerine park kurduk, kapısını dünyaya açtık.', 'Aklı, bilimi ve sahneyi baş tacı ettik.'],
+      soz: ['Yangın yerine park kurduk, kapısını dünyaya açtık.', 'İzmir\'de aklı, bilimi ve sahneyi baş tacı ettik.'],
       yillar: [['1923', 'İktisat Kongresi'], ['1936', 'Kültürpark'], ['1955', 'Ege Üniversitesi'], ['1982', 'Elhamra\'da opera']] },
     { yer: 'Kordon akşamı', sure: 11, kes: true, mod: 'gece', k0: V(18, 5.4, -36.6), k1: V(16.6, 4.4, -34.6), h0: V(12.4, -0.4, -28.8), h1: V(12, -0.4, -28.4),
       soz: ['Akşam olunca sokak, hepimizin salonu olur.', 'Kıyıda sohbet, meydanda şenlik, sahnede oyun. Yabancı oturan, ahbap kalkar.'] },
-    { yer: 'Kadifekale', sure: 11, mod: 'gece', k0: V(39, 21, 15), k1: V(33, 17.5, 9), h0: V(6, -1, -24), h1: V(2, -1, -28),
+    { yer: 'Kadifekale', sure: 11, mod: 'gece', k0: V(37, 21, 24), k1: V(32, 18.6, 19.4), h0: V(-6, -1, -13), h1: V(-8, -1, -16.5),
       soz: ['Kadifekale\'den bakınca körfez bir avuç ışık.', 'O ışıklardan biri mutlaka senin için yanıyor.'] },
     { yer: 'Körfez', sure: 9, mod: 'gece', k0: V(-46, 24, 6), k1: V(-58, 30, 10), h0: V(6, 3, -20), h1: V(8, 3, -22), son: true,
       soz: ['Sen de İzmirliysen…', 'Doğuştan ya da gönülden, yolun hep bu körfeze çıkar.'] }
@@ -184,6 +184,13 @@
       ph.lerpVectors(s.h0, s.h1, k);
       if (dik && s.dikey) { ph.copy(s.dikey); pk.sub(ph).multiplyScalar(s.uzak).add(ph); }
     }
+    let saklanan = []; // sahne boyunca gizlenen yapılar
+    function gizle(adlar) {
+      saklanan.forEach((q) => { q.grup.visible = true; });
+      saklanan = S.yerler.filter((q) => (adlar || []).includes(q.veri.id) && q.grup.visible);
+      saklanan.forEach((q) => { q.grup.visible = false; });
+      S.renderer.shadowMap.needsUpdate = true;
+    }
     function yazdir(ne) {
       yazi.append(ne);
       requestAnimationFrame(() => requestAnimationFrame(() => ne.classList.add('gor')));
@@ -198,9 +205,9 @@
       yazi.className = 'yYazi' + (s.son ? ' ySon' : '');
       kok.classList.toggle('son', !!s.son);
       yer.textContent = s.yer;
-      S.gokyuzu.modSec(s.mod);
+      S.modKur(s.mod);
+      gizle(s.gizle);
       if (kesik) S.gokyuzu.guncelle(2, 0); // ışık perde arkasında yerine otursun
-      document.body.classList.toggle('gece', s.mod === 'gece');
       cizgiler.forEach((b, j) => { b.firstChild.style.transform = 'scaleX(' + (j < i ? 1 : 0) + ')'; if (j === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
       geri.disabled = i === 0;
       ileri.disabled = !!s.son;
@@ -311,9 +318,8 @@
       S.scene.remove(sofra);
       sofra.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
       document.body.classList.remove('yurek');
-      const mod = document.querySelector('#modlar button[data-mod].secili').dataset.mod;
-      S.gokyuzu.modSec(mod);
-      document.body.classList.toggle('gece', mod === 'gece');
+      gizle();
+      S.modKur();
       kamera.clearViewOffset();
       kamera.fov = onceki.fov;
       kamera.updateProjectionMatrix();
@@ -332,7 +338,7 @@
     kesikAc(0);
     duraklat.focus({ preventScroll: true });
     // Sınama kapısı: sahnenin istenen anına atlar
-    IZ.yurek.dene = (i, t) => { sahneAc(i, true); y.t = t; dur(true); };
+    IZ.yurek.dene = (i, t, ek) => { Object.assign(SAHNELER[i], ek); sahneAc(i, true); y.t = t; dur(true); };
   }
   function bitir() { if (y) O.bitir(); }
 

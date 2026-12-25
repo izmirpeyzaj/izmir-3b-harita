@@ -259,6 +259,7 @@
   // Yolcu vagonu (x boyunca); burun: -1 ise -x ucu lokomotif burnudur
   function vagon(g, x, y, z, uz, renk, serit, burun) {
     const v = grupla(g, x, y, z);
+    v.userData.yeni = true;
     v.add(koy(IZ.kutu(uz - 0.3, 0.14, 0.62, '#33383d', DUZ), 0, 0.1, 0));
     for (const wx of [-uz / 2 + 0.35, -uz / 2 + 0.65, uz / 2 - 0.65, uz / 2 - 0.35]) for (const s of [-1, 1]) {
       const t = IZ.silindir(0.11, 0.11, 0.05, 9, '#22262a', DUZ);
@@ -315,6 +316,7 @@
   // Çatıdaki demiryolu amblemi: kırmızı hilal, yıldız, mavi kanatlar
   function amblem(g, x, y, z) {
     const p = grupla(g, x, y, z, PI), al = '#c8202c', mavi = '#31557c';
+    p.userData.yeni = true; // 1905 görünümünde çizilmez (js/zaman.js)
     p.add(koy(halka(0.3, 0.05, al, DUZ, 18, PI * 1.6), 0, 0.42, 0));
     p.children[0].rotation.z = PI * 0.7;
     p.add(koy(IZ.silindir(0.09, 0.09, 0.04, 5, al, DUZ).rotateX(PI / 2), 0, 0.86, -0.02));

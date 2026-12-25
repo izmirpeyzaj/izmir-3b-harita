@@ -3,7 +3,7 @@
 (function () {
   const THREE = window.THREE, IZ = window.IZ, S = IZ.sahne;
   if (!S || !IZ.oyun || !IZ.taksiYol) return;
-  const { hazirla, bitir, rekor, sonEkrani, kamerayiBirak, kutu, tuslar, temizleyici } = IZ.oyun.ortak;
+  const { hazirla, bitir, rekor, sonEkrani, kamerayiBirak, kutu, tuslar, temizleyici, seyrelt } = IZ.oyun.ortak;
   const V = THREE.Vector3, rast = Math.random, sec = (l) => l[Math.floor(rast() * l.length)], kis = THREE.MathUtils.clamp;
   const aciFark = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   const yumusa = (hiz, dt) => 1 - Math.exp(-hiz * dt);
@@ -21,12 +21,13 @@
   const DOKUNMA = window.matchMedia('(pointer: coarse)').matches;
   // Nasıl oynanır: ilk açılışta ve her duraklatmada görünür
   const BILGI = [
+    DOKUNMA ? ['Sürüş', 'Oklar ve gaz', 'Soldaki oklarla dön, kırmızı düğmeyle gaz ver.'] : ['Sürüş', 'W A S D', 'ya da ok tuşları. H korna, C kamera, R yola dön, P duraklat.'],
     ['Nitro', DOKUNMA ? 'Şimşek düğmesi' : 'Shift', 'Basılı tut: araba fırlar. Mavi çubuk bitene kadar sürer.'],
     ['Drift', DOKUNMA ? 'Lastik izi düğmesi' : 'Boşluk', 'Hızlıyken dön ve bas. Nitroyu doldurur, para kazandırır.'],
     ['Kıl payı', '', 'Arabaların dibinden çarpmadan geç: nitro ve ek süre.'],
     ['Gevrek, boyoz, kumru', '', 'Yoldaki yiyecekleri topla: süre, nitro ya da para.'],
     ['Müşteri', '', 'Işıklı halkada dur. Yeşil kısa, sarı orta, kırmızı uzun yol; mavi şehir boyu gider, binince ek süre verir.']
-  ].concat(DOKUNMA ? [] : [['Diğer tuşlar', 'W A S D', 'ya da oklarla sür. H korna, C kamera, R yola dön, P duraklat.']]);
+  ];
 
   // ---------- Dokular ve malzemeler (oyun açıldıkça kurulur, sonra saklanır) ----------
   let gorsel = null;
@@ -89,36 +90,6 @@
         if (var_) ['position', 'renk', 'boy'].forEach((a) => { g.attributes[a].needsUpdate = true; });
       }
     };
-  }
-
-  // Kamera ile taksinin arasına giren her şey (yapı, ağaç, direk) noktacıklı saydamlaşır; böylece kamera kaçmak zorunda kalmaz, yolu hep aynı açıdan gösterir.
-  // xyz: taksinin göz uzayındaki yeri, w: açılan yolun yarıçapı (0 kapalı); tUst: göz uzayında yukarısı (zemin ve kaldırım hiç silinmez)
-  const aralik = { value: new THREE.Vector4() }, ustYon = { value: new THREE.Vector3(0, 1, 0) }, SEYRELT = `#include <clipping_planes_fragment>
-    if (tAralik.w > 0.) {
-      vec3 tP = -vViewPosition; float tU = length(tAralik.xyz), tB = dot(tP, tAralik.xyz) / tU, tR = length(tP - tAralik.xyz * tB / tU);
-      float tK = max(smoothstep(tAralik.w * .6, tAralik.w, tR), smoothstep(tU - .6, tU - .3, tB)) * smoothstep(.5, 1.1, length(tP));
-      tK = max(tK, 1. - smoothstep(-.05, .2, dot(tP - tAralik.xyz, tUst)));
-      if (tK < .98 && tK <= fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))) discard;
-    }`;
-  let seyrek = false;
-  function seyreltmeKur() { // bir kez: harita malzemeleri yerinde değişir, oyun dışında etkisizdir
-    if (seyrek) return;
-    seyrek = true;
-    const mat = new Set();
-    const al = (n) => { if (n.isMesh) [].concat(n.material).forEach((m) => { if (m.isMeshStandardMaterial) mat.add(m); }); };
-    S.scene.children.forEach(al);
-    S.yerler.forEach((y) => { if (!y.veri.dis) y.grup.traverse(al); });
-    S.duraklar.traverse(al);
-    mat.forEach((m) => {
-      const once = m.onBeforeCompile, ad = m.customProgramCacheKey();
-      m.onBeforeCompile = function (g, r) {
-        once.call(m, g, r);
-        g.uniforms.tAralik = aralik; g.uniforms.tUst = ustYon;
-        g.fragmentShader = 'uniform vec4 tAralik;\nuniform vec3 tUst;\n' + g.fragmentShader.replace('#include <clipping_planes_fragment>', SEYRELT);
-      };
-      m.customProgramCacheKey = () => ad + '-seyrek';
-      m.needsUpdate = true;
-    });
   }
 
   // Müşterilerin görünüşü (bkz. IZ.parca.yolcu); listede olmayan sade giyimlidir
@@ -253,7 +224,7 @@
     kutu.innerHTML = '<div class="oyunUst"><b>İzmir Taksi</b><span></span><button id="oyunCik" aria-label="Kapat">×</button></div><p>Taksi ısınıyor, ara sokaklar açılıyor…</p><div class="tYukle"><i></i></div>';
     kutu.querySelector('button').addEventListener('click', bitir);
     const cubuk = kutu.querySelector('.tYukle i');
-    seyreltmeKur();
+    seyrelt.kur();
     const A = await IZ.taksiYol.kur((oran) => { cubuk.style.width = oran * 100 + '%'; });
     if (no !== kusak) return;
     basla(A, ses, dinle, dinleyiciler);
@@ -512,18 +483,21 @@
       }
       return null;
     }
-    function musteriKoy(m) {
-      const dolu = new Set(bekleyen.map((b) => b.yer)), uygun = YERLER.filter((y) => { const u = Math.hypot(y.x - o.x, y.z - o.z); return u > 7 && u < 48 && !dolu.has(y) && bekleyen.every((b) => !b.yer || Math.hypot(b.yer.x - y.x, b.yer.z - y.z) > 4); });
+    // Yola çıkarken: 1 ilk müşteri (yakında, önde, kısa yol), 2 ötekiler (ondan uzakta)
+    function musteriKoy(m, kalkis) {
+      const ilk = kalkis === 1;
+      const dolu = new Set(bekleyen.map((b) => b.yer)), uygun = YERLER.filter((y) => { const u = Math.hypot(y.x - o.x, y.z - o.z); return u > (ilk ? 4 : kalkis ? 14 : 7) && u < 48 && !dolu.has(y) && bekleyen.every((b) => !b.yer || Math.hypot(b.yer.x - y.x, b.yer.z - y.z) > 4); });
       if (!uygun.length) return;
-      const y = uygun.sort((p, q) => Math.hypot(p.x - o.x, p.z - o.z) - Math.hypot(q.x - o.x, q.z - o.z))[Math.floor(rast() * rast() * uygun.length)];
+      const sapma = (q) => { const dx = q.x - o.x, dz = q.z - o.z, u = Math.hypot(dx, dz); return u * (2 - (dx * Math.cos(o.a) - dz * Math.sin(o.a)) / u); };
+      const y = ilk ? uygun.reduce((p, q) => (sapma(q) < sapma(p) ? q : p)) : uygun.sort((p, q) => Math.hypot(p.x - o.x, p.z - o.z) - Math.hypot(q.x - o.x, q.z - o.z))[Math.floor(rast() * rast() * uygun.length)];
       // Kısa, orta, uzun yolculuk karışık çıkar; arada bir de şehrin öbür ucuna giden bulunur
-      const sirada = o.teslim >= uzunSira && !bekleyen.some((b) => b !== m && b.yer && b.sinif === 3), sinif = sirada ? 3 : sec([0, 0, 1, 1, 1, 2, 2, 3]), [en, cok] = [[14, 28], [28, 50], [50, 80], [80, 170]][sinif], h = YERLER.filter((q) => { const u = Math.hypot(q.x - y.x, q.z - y.z); return q.belli && u > en && u < cok; });
+      const sirada = o.teslim >= uzunSira && !bekleyen.some((b) => b !== m && b.yer && b.sinif === 3), sinif = ilk ? 0 : sirada ? 3 : sec([0, 0, 1, 1, 1, 2, 2, 3]), [en, cok] = [[14, 28], [28, 50], [50, 80], [80, 170]][sinif], h = YERLER.filter((q) => { const u = Math.hypot(q.x - y.x, q.z - y.z); return q.belli && u > en && u < cok; });
       // Çok dolambaçlı hedef verilmez
       let hedef = null;
       for (let i = 0; i < 6 && h.length && !hedef; i++) { const q = sec(h), r = A.rota(y.i, q.i, Math.hypot(q.x - y.x, q.z - y.z) * 1.9 + 10); if (r) hedef = q; }
       if (!hedef) return;
       if (!tipSira.length) tipSira = C.musteriler.slice().sort(() => rast() - 0.5);
-      const hk = o.teslim >= hikayeSira && !bekleyen.some((b) => b.yer && b.hikaye) && hikayeSec(y);
+      const hk = !ilk && o.teslim >= hikayeSira && !bekleyen.some((b) => b.yer && b.hikaye) && hikayeSec(y);
       m.hikaye = hk || null;
       if (hk) hedef = hk.hedef;
       m.tip = hk ? hk.tip : tipSira.pop(); m.yer = y; m.hedef = hedef; m.sinif = hk ? [28, 50, 80, 1e9].findIndex((n) => Math.hypot(hedef.x - y.x, hedef.z - y.z) < n) : sinif;
@@ -1176,7 +1150,7 @@
     function kameraGuncelle(dt, ilk) {
       const kaput = kameraKip === 2 && o.dusus <= 0;
       if (kaput) { // camın ardından: gövdeyle birlikte yatar, virajda dönülen yere bakar
-        kam.a = o.a; kam.yV = kam.yer = kam.yerV = 0; kam.yuk = 1.2; kam.uzak = 2; aralik.value.w = 0;
+        kam.a = o.a; kam.yV = kam.yer = kam.yerV = 0; kam.yuk = 1.2; kam.uzak = 2; seyrelt.kapat();
         // Göz, gövdenin titreşimini değil yalnız yolun iniş çıkışını izler: ufuk sabit kalır, baş dönmez
         const yer = Math.max(o.y, A.kot(o.x, o.z)); kam.y += (yer - kam.y) * (ilk || Math.abs(yer - kam.y) > 0.5 ? 1 : yumusa(9, dt)); gozEgim += (burun - gozEgim) * yumusa(4, dt);
         const c = Math.cos(o.a), s = Math.sin(o.a), y = kam.y + 0.47, d = o.dumen * 0.12, sr = sarsinti * sarsinti * 0.02;
@@ -1193,7 +1167,7 @@
       const geri = (o.il || 0) < -0.6 && basili.fren;
       const donus = aciFark(o.a - kam.a);
       kam.a += ilk ? donus : kis(donus * yumusa(geri ? 2 : 5.2, dt), -3.2 * dt, 3.2 * dt); // savrulmada başı döndürmesin
-      // Açı ve yükseklik sabittir; araya giren yapı saydamlaşır (SEYRELT). Kasis ve zıplamada kamera taksiyle birlikte hoplamaz
+      // Açı ve yükseklik sabittir; araya giren yapı saydamlaşır (js/oyun.js seyrelt). Kasis ve zıplamada kamera taksiyle birlikte hoplamaz
       const dik = kamera.aspect < 0.8, ykn = kameraKip === 1, k1 = ilk ? 1 : yumusa(1.6, dt);
       kam.yuk += ((ykn ? (dik ? 1.5 : 1.3) : dik ? 2.35 : 2.05) - kam.yuk) * k1;
       kam.uzak += ((ykn ? (dik ? 2.7 : 2.35) : dik ? 3.6 : 3.25) + kis((o.il || 0) / NITRO_HIZ, 0, 1) * 0.35 - kam.uzak) * k1;
@@ -1210,8 +1184,7 @@
       bak.set(o.x + c * on, kam.y + 0.35, o.z - s * on);
       kamera.lookAt(bak);
       kamera.updateMatrixWorld();
-      aralik.value.set(o.x, kam.y + 0.25, o.z, 1).applyMatrix4(kamera.matrixWorldInverse).setW(1.35);
-      ustYon.value.set(0, 1, 0).transformDirection(kamera.matrixWorldInverse);
+      seyrelt.ac(o.x, kam.y + 0.25, o.z, 1.35, 0.6);
       const fov = (dik ? 66 : 54) + kis((o.il || 0) / HIZ, 0, 1) * 3 + (o.nitroda && !azHareket ? 4 : 0);
       if (Math.abs(fov - kamera.fov) > 0.05 || kamera.near !== 0.4 || ilk) { kamera.near = 0.4; kamera.fov += (fov - kamera.fov) * (ilk ? 1 : yumusa(2.5, dt)); kamera.updateProjectionMatrix(); }
       S.controls.target.set(o.x + c * 6, 0, o.z - s * 6);
@@ -1316,7 +1289,7 @@
       if (hedefIsaret.visible) { hedefIsaret.rotation.y = gt; yapiOku.rotation.y = gt * 1.6; yapiOku.position.y = o.yolcu ? o.yolcu.hedef.tepe + 1 + Math.sin(gt * 3) * 0.2 : yapiOku.position.y; }
 
       if (!o.bitti) kameraGuncelle(dt); else { // son ekran: yükselip çatıların üstünden taksinin çevresinde döner
-        kam.a += dt * 0.25; const k = yumusa(2, dt); kam.yuk += (9.5 - kam.yuk) * k; kam.uzak += (6.5 - kam.uzak) * k;
+        if (!azHareket) kam.a += dt * 0.25; const k = yumusa(2, dt); kam.yuk += (9.5 - kam.yuk) * k; kam.uzak += (6.5 - kam.uzak) * k;
         kamera.position.set(o.x - Math.cos(kam.a) * kam.uzak, o.y + kam.yuk, o.z + Math.sin(kam.a) * kam.uzak); kamera.lookAt(o.x, o.y + 1.2, o.z);
       }
       ses.surus({ hiz: kis(Math.abs(o.il || 0) / HIZ, 0, 1.5), devir: o.bitti ? 850 : o.devir, gaz: !o.bitti && !o.vitesBekle && !!(basili.gaz || basili.nitro), kayma: o.bitti ? 0 : o.kayma || 0, nitro: o.nitroda && !o.bitti, yolda: o.yolda !== false });
@@ -1393,7 +1366,7 @@
     }
     function bitis() {
       o.bitti = true;
-      aralik.value.w = 0;
+      seyrelt.kapat();
       ses.bitti();
       if (etkin) mistikBitir();
       el.remove();
@@ -1429,7 +1402,7 @@
       const i = S.tasitlar.engeller.indexOf(engel);
       if (i >= 0) S.tasitlar.engeller.splice(i, 1);
       S.tasitlar.trafikYogunluk(1);
-      aralik.value.w = 0;
+      seyrelt.kapat();
       kamera.near = eskiKamera.near; kamera.fov = eskiKamera.fov;
       kamera.updateProjectionMatrix();
       // Paylaşılan geometriler (işaret, lezzet kopyaları, filo araçları) saklanır
@@ -1444,7 +1417,7 @@
       kamerayiBirak(o.x, o.z);
     });
     for (let i = 0; i < DUBA / 5; i++) dubaKur(i);
-    for (let i = 0; i < 5; i++) musteriKoy(bekleyen[i]);
+    for (let i = 0; i < 5; i++) musteriKoy(bekleyen[i], i ? 2 : 1);
     kameraGuncelle(0.016, true);
     buyuk('Müşteri bul, yetiştir!', 'yon', 2.4);
     soyle('Durak', 'Işıklı halkada dur, müşteri binsin.' + (DOKUNMA ? ' Göz düğmesi kamerayı değiştirir.' : ' C ile kamera, H ile korna.'), 'var(--kiremit)', 3);
@@ -1466,7 +1439,7 @@
         const i = kalkisNoktasi(sc.value);
         Object.assign(o, { x: D[i].x, z: D[i].z, y: Math.max(YER, A.kot(D[i].x, D[i].z)), vx: 0, vz: 0, a: yonunu(i), eskiA: undefined });
         bekleyen.forEach((b) => { b.yer = null; b.g.visible = false; });
-        bekleyen.slice(0, 5).forEach((b) => musteriKoy(b));
+        bekleyen.slice(0, 5).forEach((b, i) => musteriKoy(b, i ? 2 : 1));
         o.enYakin = null;
         arac.position.set(o.x, o.y, o.z); arac.rotation.set(0, o.a, 0);
         kameraGuncelle(0.016, true);

@@ -607,8 +607,10 @@
       p.add(koy(golgesiz(ag(new THREE.TorusGeometry(0.18, 0.025, 3, 12), oyma)), 0, y3 + 3.62, a3 + 0.05));
       const ay = golgesiz(ag(new THREE.TorusGeometry(0.075, 0.018, 3, 8, P * 1.5), '#8d7a58'));
       ay.rotation.z = P * 0.25;
+      const yildiz = golgesiz(IZ.kure(0.022, '#8d7a58'));
+      ay.userData.yeni = yildiz.userData.yeni = true; // 1905 görünümünde çizilmez (js/zaman.js)
       p.add(koy(ay, -0.015, y3 + 3.62, a3 + 0.06));
-      p.add(koy(golgesiz(IZ.kure(0.022, '#8d7a58')), 0.06, y3 + 3.62, a3 + 0.06));
+      p.add(koy(yildiz, 0.06, y3 + 3.62, a3 + 0.06));
     });
     const y4 = y3 + h3;
     mukarnas(g, 0, y4 - 0.12, 0, 8, r3, 1.26, 0.52, 3, 4, acik, oyma);

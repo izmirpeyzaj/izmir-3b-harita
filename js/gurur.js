@@ -521,7 +521,8 @@
   // ---------- Anlatımlar ----------
   // Kaynaklar. Fuar: izfas.com.tr/about-us-our-history, ief.izfas.com.tr/history, izfas.com.tr/fuar-alanlarimiz-kulturpark,
   // DergiPark 2837402 (9 Eylül Sergisi'nin tarihi ve ziyaretçisi). 9 Eylül: milliyet.com.tr (6595342), sozcu.com.tr (wp6364039),
-  // hurriyet.com.tr (21420303). Bayrağı ilk çeken konusunda kaynaklar ayrışır; metin bu yüzden üç adı birlikte anar.
+  // hurriyet.com.tr (21420303). 10 Eylül: N. N. Kara, "İşgal Altındaki İstanbul Basınında İzmir'in Kurtuluşu", ÇTTAD XVII/35, 2017, s. 125.
+  // Adımın altıncı öğesi varsa o adımın kendi kaynağıdır. Bayrağı ilk çeken konusunda kaynaklar ayrışır; metin bu yüzden üç adı birlikte anar.
   const ANLATIM = {
     fuar: {
       ad: 'Fuarı yaşa', yerler: ['kulturpark'], mod: 'gece', kaynak: ['İZFAŞ', 'https://ief.izfas.com.tr/history'],
@@ -540,7 +541,8 @@
         ['9 Eylül 1922', 'Süvariler şehirde', 'Türk süvarileri o sabah İzmir\'e girdi ve Konak\'a, Hükümet Konağı\'na yöneldi.', [-7.4, 5.4, -1.2], [0.3, 1.5, 0]],
         ['Hükümet Konağı', 'Bayrak balkonda', 'Türk bayrağı konağın balkonundaki göndere çekildi. Yüzbaşı Şerafettin, Teğmen Ali Rıza Akıncı ve Teğmen Hamdi o anın adları olarak anılır. İlk çekenin kim olduğu kaynaktan kaynağa değişir.', [-4.4, 2.5, 1.5], [-0.6, 1.75, 0]],
         ['Aynı gün', 'Tepeden körfeze', 'Kadifekale\'de, Sarıkışla\'da ve Karşıyaka\'da da Türk bayrakları yükseldi.', 'kale'],
-        ['Her 9 Eylül', 'Aynı balkon, aynı bayrak', 'Törenlerde süvarileri temsil eden bir birlik konağa gelir ve bayrağı yeniden asar. İzmir kurtuluşunu her yıl böyle kutlar.', [-6.2, 3.2, -2.6], [-0.4, 1.7, 0]]
+        ['10 Eylül 1922', 'Mustafa Kemal Paşa İzmir\'de', 'Başkomutan Mustafa Kemal Paşa, 9 Eylül akşamı Nif\'e, bugünkü Kemalpaşa\'ya geçti. Ertesi gün otomobille İzmir\'e geldi.', [-6.6, 4.2, -2.2], [0.1, 1.5, 0], ['ÇTTAD, 2017', 'https://dergipark.org.tr/en/download/article-file/474355']],
+        ['Her 9 Eylül', 'Aynı yerde, aynı tören', 'Törenlerde süvarileri temsil eden bir birlik konağa gelir ve bayrağı yeniden asar. İzmir kurtuluşunu her yıl böyle kutlar.', [-6.2, 3.2, -2.6], [-0.4, 1.7, 0]]
       ]
     }
   };
@@ -594,14 +596,14 @@
 
     const merkez = k === 'fuar' ? V(kurulan.park[0], 0, -kurulan.park[1]) : V(KONAK.x, 0, -KONAK.y);
     acik = { i: 0, p1: V(), h1: V(), h: h.clone(), fuar: k === 'fuar' ? kurulan.fuarAc() : null };
-    S.gokyuzu.modSec(A.mod);
-    document.body.classList.toggle('gece', A.mod === 'gece');
+    S.modKur(A.mod);
     function adim(i) {
       if (i < 0 || i >= A.adim.length) return;
       acik.i = i;
-      const [yil, bas, yazi, k0, h0] = A.adim[i], kale = k0 === 'kale';
+      const [yil, bas, yazi, k0, h0, kay = A.kaynak] = A.adim[i], kale = k0 === 'kale';
       govde.replaceChildren(yaratan('p', 'gururYil', yil), yaratan('h2', '', bas), yaratan('p', '', yazi));
       sayi.textContent = i + 1 + ' / ' + A.adim.length;
+      kaynak.textContent = 'Kaynak: ' + kay[0]; kaynak.href = kay[1];
       geri.disabled = !i;
       const son = i === A.adim.length - 1;
       ileri.setAttribute('aria-label', son ? 'Bitir' : 'Sonraki'); ileri.title = son ? 'Bitir' : 'Sonraki';
@@ -630,9 +632,7 @@
       if (acik.fuar) kurulan.fuarKapat();
       acik = null;
       document.body.classList.remove('gurur');
-      const mod = document.querySelector('#modlar button[data-mod].secili').dataset.mod;
-      S.gokyuzu.modSec(mod);
-      document.body.classList.toggle('gece', mod === 'gece');
+      S.modKur();
       kamera.position.copy(onceki.p);
       h.copy(onceki.h);
       S.kameraSerbest = false;

@@ -28,7 +28,7 @@
     ['1872 ve 1901', 'Hükümet Konağı ve Saat Kulesi', 'Konak 1872\'de, kule 1901\'de tamamlandı. Konak 1970\'te yandı ve eski görünüşüne sadık kalınarak yeniden yapıldı.', [-19, 5.4, -4.5], [1.2, 3.6, 7.4], 0.68],
     ['1880', 'Gümrük', 'Dussaud Kardeşler\'in kurduğu limanla birlikte bir gümrük binası da yapıldı ve 1880\'de tamamlandı. Büyüyüp değişen bu yer bugün Konak Pier.', [-17, 7.5, -37], [4, 0.8, -24.5], 0.58],
     ['1875 sonrası', 'Birinci Kordon', '3,5 kilometrelik rıhtım 1869 ile 1875 arasında denizin kıyısına kuruldu. Cumbalı evlerin önünden 1880\'lerde atlı tramvay geçmeye başladı.', [17.9, 1.75, -48.6], [8.6, 1.25, -36.2], 0.68],
-    ['13 Eylül 1922 ve sonrası', 'Yangın ve yeniden kuruluş', '13 Eylül 1922\'de çıkan büyük yangın kentin önemli bir bölümünü ve rıhtım boyundaki pek çok yapıyı yok etti. Şehir yeniden kuruldu; bugünün Kordon\'u aynı kıyıda uzanıyor.', [-15, 15, -55], [15, 0, -34], 0.5]
+    ['13 Eylül 1922 ve sonrası', 'Yangın ve yeniden kuruluş', '13 Eylül 1922\'de çıkan büyük yangın kentin önemli bir bölümünü ve rıhtım boyundaki pek çok yapıyı yok etti. Şehir yeniden kuruldu; bugünün Kordon\'u aynı kıyıda uzanıyor. Solda yangından önceki rıhtımı, sağda bugünü görüyorsunuz.', [-15, 15, -55], [15, 0, -34], 0.5]
   ];
   const YERLER = { 'saat-kulesi': 0, 'konak-pier': 3, 'birinci-kordon': 4, pasaport: 4 };
   const KAYNAK = [
@@ -40,7 +40,10 @@
     ['Levantine Heritage (fotoğraflar)', 'https://levantineheritage.com/old-smyrna-photos.html']
   ];
   // 1905'te de ayakta olan ve haritada özgün hâliyle duran yapılar
-  const KALAN = new Set(['saat-kulesi', 'yali-camii', 'kizlaragasi', 'polikarp', 'hisar-camii', 'kestanepazari-camii', 'salepcioglu-camii', 'kadifekale', 'alsancak-gari', 'basmane-gari', 'ataturk-muzesi', 'izmir-etnografya-muzesi', 'aziz-yuhanna-katedrali', 'aziz-vukolos-kilisesi']);
+  const KALAN = new Set(['yali-camii', 'kizlaragasi', 'polikarp', 'hisar-camii', 'kestanepazari-camii', 'salepcioglu-camii', 'kadifekale', 'ataturk-muzesi', 'izmir-etnografya-muzesi', 'aziz-yuhanna-katedrali', 'aziz-vukolos-kilisesi']);
+
+  // Bunlar da ayaktaydı ama sonradan eklenen parçaları (ay yıldızlar, bugünün trenleri: userData.yeni) olmadan yeniden kurulur
+  const ESKILENEN = ['saat-kulesi', 'alsancak-gari', 'basmane-gari'];
 
   // ---------- Yerleşim (dünya konumu: x doğu, z güney) ----------
   // Rıhtım çizgisi güneyden kuzeye; bugünkü kıyının hemen açığından geçer ki yeni dolgu taş döşemenin altında kalsın
@@ -364,6 +367,13 @@
     // Simge yapılar
     parca(koy(kisla(), 0, TAS, 0));
     parca(koy(gumruk(), 2.6, TAS, -29.4));
+    ESKILENEN.forEach((id) => {
+      const y = S.yerler.find((q) => q.veri.id === id), m = IZ.yapilar[id](), yeni = [];
+      m.traverse((o) => { if (o.userData.yeni) yeni.push(o); });
+      yeni.forEach((o) => o.removeFromParent());
+      m.position.copy(y.grup.position); m.quaternion.copy(y.grup.quaternion); m.scale.setScalar(y.taban);
+      parca(m);
+    });
     const bugunkuKonak = S.scene.getObjectByName('hukumet-konagi'), paylasilan = new Set();
     if (bugunkuKonak) {
       // Bugünkü yapı 1970'ten sonra eski görünüşüyle yeniden yapıldı: aynı model, kule ve camiyle oranı düzeltilmiş ölçekte
@@ -570,8 +580,7 @@
     S.tiklamaYakala = () => {};
     Object.assign(C, { minDistance: 5, maxDistance: 62, maxPolarAngle: PI / 2.06, zoomToCursor: false });
     onceki.gizli.forEach((y) => { y.grup.visible = true; }); // açık süzgeç iki dönemi de eksiltmesin
-    S.gokyuzu.modSec('gunduz');
-    document.body.classList.remove('gece');
+    S.modKur('gunduz');
 
     // ---------- Ekran ----------
     const kok = el('div', '');
@@ -638,7 +647,7 @@
     const surdur = () => { if (A.ucus && A.i >= 0) A.ucus = null; }; // elle gezinme uçuşu keser
     ['pointerdown', 'wheel'].forEach((o) => S.renderer.domElement.addEventListener(o, surdur, { passive: true }));
 
-    const v = V(0, 0, 0);
+    const v = V(0, 0, 0), v2 = V(0, 0, 0);
     function kare(dt, t) {
       const u = A.ucus;
       if (u) {
@@ -677,7 +686,14 @@
         if (ad === 'Atlı tramvay') { const tr = A.eski.kok.children.find((o) => o.userData.yon); v.copy(tr.position).setY(1.75); } else v.set(x, y, z);
         const uzak = v.distanceTo(kamera.position);
         v.project(kamera);
-        const ex = (v.x + 1) / 2 * en, ey = (1 - v.y) / 2 * boy, e = adlar[i], gor = v.z < 1 && uzak > 6 && uzak < (ad === 'Atlı tramvay' ? 26 : 46) && ex > gen[i] && ex < A.bol * en - gen[i] && ey > (dik() ? 134 : 64) && ey < boy * 0.72;
+        let ex = (v.x + 1) / 2 * en;
+        const ey = (1 - v.y) / 2 * boy;
+        if (ad === 'Hükümet Konağı') { // kule öne düşüyorsa etiket kulenin soluna, konağın açıkta kalan kanadına kayar
+          v2.set(-4.9, 8, 6.9);
+          const yari = 1.7 / v2.distanceTo(kamera.position) * kamera.projectionMatrix.elements[5] * boy / 2 + gen[i], kx = (v2.project(kamera).x + 1) / 2 * en;
+          if (v2.z < 1 && Math.abs(ex - kx) < yari) ex = kx - yari;
+        }
+        const e = adlar[i], gor = v.z < 1 && uzak > 6 && uzak < (ad === 'Atlı tramvay' ? 26 : 46) && ex > gen[i] && ex < A.bol * en - gen[i] && ey > (dik() ? 134 : 64) && ey < boy * 0.72;
         e.classList.toggle('gor', gor);
         if (gor) e.style.transform = 'translate(' + ex.toFixed(1) + 'px,' + ey.toFixed(1) + 'px) translate(-50%,-100%)';
       });
@@ -703,9 +719,7 @@
       onceki.gizli.forEach((y) => { y.grup.visible = false; });
       if (S.goruntu.kalite !== onceki.kalite) S.goruntu.kaliteSec(onceki.kalite);
       document.querySelector('#kaliteMenu small').textContent = onceki.kaliteYazi;
-      const mod = document.querySelector('#modlar button[data-mod].secili').dataset.mod;
-      S.gokyuzu.modSec(mod);
-      document.body.classList.toggle('gece', mod === 'gece');
+      S.modKur();
       kamera.clearViewOffset();
       Object.assign(C, { minDistance: onceki.en, maxDistance: onceki.boy, maxPolarAngle: onceki.aci, zoomToCursor: onceki.imlec });
       kamera.position.copy(onceki.konum);

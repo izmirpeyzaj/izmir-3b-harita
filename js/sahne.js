@@ -387,14 +387,19 @@
   }
 
   const modDugmeleri = document.querySelectorAll('#modlar button[data-mod]');
+  // Işığı ve panel temasını birlikte kurar; ad verilmezse çubukta seçili moda döner (oyun ve yolculuklar bitince)
+  function modKur(ad) {
+    const mod = ad || document.querySelector('#modlar button[data-mod].secili').dataset.mod;
+    gokyuzu.modSec(mod);
+    document.body.classList.toggle('gece', (mod === 'simdi' && IZ.hava ? IZ.hava.durum().faz : mod) === 'gece');
+  }
   modDugmeleri.forEach((b) => {
     b.addEventListener('click', () => {
-      gokyuzu.modSec(b.dataset.mod);
+      modKur(b.dataset.mod);
       modDugmeleri.forEach((x) => {
         x.classList.toggle('secili', x === b);
         x.setAttribute('aria-pressed', String(x === b));
       });
-      document.body.classList.toggle('gece', (b.dataset.mod === 'simdi' && IZ.hava ? IZ.hava.durum().faz : b.dataset.mod) === 'gece');
     });
   });
 
@@ -1118,7 +1123,7 @@
   // Dışa açılanlar: hata ayıklama ve oyunlar (js/oyun.js) için
   IZ.sahne = {
     scene, camera, controls, sec, yerler, turda: () => turZaman !== null, renderer, D, araziKodu, kiyiUzakligi: B.kiyiUzakligi, kartiKapat, turDurdur,
-    ilceyeGit, kareler: [], tiklamaYakala: null, kameraSerbest: false, oyunAktif: false, gokyuzu, goruntu, listeyiCiz, yerSecildi: null, izmirli, secili: () => secili && secili.veri,
+    ilceyeGit, kareler: [], tiklamaYakala: null, kameraSerbest: false, oyunAktif: false, gokyuzu, goruntu, modKur, listeyiCiz, yerSecildi: null, izmirli, secili: () => secili && secili.veri,
     zamanOlcegi: 1, tasitlar, binalar: sehir.binalar, hatlar: zemin.hatlar, duraklar: zemin.donat, tepeKotu: B.tepeKotu,
   };
 })();

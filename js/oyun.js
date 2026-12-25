@@ -5,18 +5,30 @@
   const $ = (id) => document.getElementById(id);
   const kutu = $('oyun'), tuslar = $('ucusTuslari'), DOKUNMA = window.matchMedia('(pointer: coarse)').matches;
 
+  kutu.removeAttribute('aria-live'); // sayaçlar okunmasın; yalnız soru ve sonuç duyurulur
+  kutu.tabIndex = -1;
+  // Oyun başlamadan açık duran menü ve seçim ekranları Escape ile kapanır (oyunların kendi dinleyicisi var)
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !kutu.hidden && !S.oyunAktif) bitir(); });
+
   // En iyi sonuçlar tarayıcıda saklanır; saklama kapalıysa oyun yine çalışır
   const rekor = {
     oku(ad) { try { return Number(localStorage.getItem('izmir-' + ad)) || 0; } catch (e) { return 0; } },
     yaz(ad, deger) { try { localStorage.setItem('izmir-' + ad, String(deger)); } catch (e) { /* yok say */ } }
   };
   const karistir = (dizi) => dizi.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map((c) => c[1]);
+  const BIRIM = 50; // bir harita birimi yaklaşık 50 metre (bisiklet oyunuyla aynı)
+  const uzakYaz = (u) => { const m = Math.max(0, Math.round(u * BIRIM / 50) * 50); return m < 1000 ? m + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km'; };
   const sureYaz = (sn) => Math.floor(sn / 60) + ':' + String(Math.floor(sn % 60)).padStart(2, '0');
 
   let aktif = null; // çalışan oyunun temizleyicisi
   let kalici = null; // oyundan önce kayıtlı kare işlevleri (etkinlik katmanı gibi): oyun bitince korunur
   const kareleriGeriAl = () => { if (kalici) S.kareler.splice(0, S.kareler.length, ...kalici); };
   function bitir() {
+    const acikti = !kutu.hidden || document.body.classList.contains('taksi');
+    temizle();
+    if (acikti && document.activeElement === document.body) $('oyunDugme').focus({ preventScroll: true }); // klavyeyle gezen kaldığı yerden sürdürür
+  }
+  function temizle() {
     if (aktif) aktif();
     aktif = null;
     S.oyunAktif = false;
@@ -31,7 +43,7 @@
     tuslar.innerHTML = '';
   }
   function hazirla(sinif) {
-    bitir();
+    temizle();
     kalici = S.kareler.slice();
     S.turDurdur();
     S.kartiKapat();
@@ -43,51 +55,178 @@
   // ---------- Menü ----------
   function menu() {
     if (!kutu.hidden && !S.oyunAktif) { bitir(); return; }
-    bitir();
+    temizle();
     kutu.hidden = false;
     kutu.innerHTML = '<div class="oyunUst"><b>Oyunlar</b><span></span><button id="oyunCik" aria-label="Kapat">×</button></div>' +
       '<button class="oyunSecenek" id="oyunTaksi"><b>İzmir Taksi</b><small>Müşteriyi al, yetiştir. Drift, nitro, gevrek ve biraz da efsane; süre bitene kadar.</small></button>' +
-      '<button class="oyunSecenek" id="oyunNeresi"><b>Neresi?</b><small>İpucunu okuyun, haritada doğru yapıya tıklayın. 10 soru.</small></button>' +
+      '<button class="oyunSecenek" id="oyunNeresi"><b>Neresi?</b><small>İpucunu okuyun, haritada doğru yapıya dokunun. 10 soru ya da herkese aynı günün beşi.</small></button>' +
       '<button class="oyunSecenek" id="oyunMarti"><b>Martı uçuşu</b><small>Körfezin üstünde uçun, yapıların tepesindeki 20 simidi toplayın.</small></button>' +
       '<button class="oyunSecenek" id="oyunKaptan"><b>Vapur kaptanı</b><small>Vapuru iskeleler arasında sürün, 3 dakikada en çok yolcuyu taşıyın.</small></button>' +
       '<button class="oyunSecenek" id="oyunVatman"><b>Tramvay ve İZBAN</b><small>Konak, Karşıyaka tramvayını ya da İZBAN\'ı gerçek durak sırasıyla sürün; platformda durun, kırmızıda bekleyin.</small></button>' +
       '<button class="oyunSecenek" id="oyunBisiklet"><b>Kordon\'da bisiklet</b><small>Gün batımında Konak\'tan Alsancak\'a sakin bir sürüş. Süre yok; gevrek toplayın, zil çalın.</small></button>';
     $('oyunCik').addEventListener('click', bitir);
     $('oyunTaksi').addEventListener('click', () => IZ.oyun.taksi());
-    $('oyunNeresi').addEventListener('click', neresi);
+    $('oyunNeresi').addEventListener('click', neresiSec);
     $('oyunMarti').addEventListener('click', marti);
     $('oyunKaptan').addEventListener('click', kaptan);
     $('oyunVatman').addEventListener('click', vatman);
     $('oyunBisiklet').addEventListener('click', () => IZ.oyun.bisiklet());
+    $('oyunTaksi').focus({ preventScroll: true });
   }
   function sonEkrani(baslik, satirlar, tekrar) {
     S.tiklamaYakala = null;
     kareleriGeriAl();
     kutu.classList.remove('soru', 'dar');
     kutu.innerHTML = '<div class="oyunUst"><b></b><span></span><button id="oyunCik" aria-label="Kapat">×</button></div>' +
-      satirlar.map(() => '<p></p>').join('') + '<div class="oyunAlt"><button id="oyunTekrar">Tekrar oyna</button><button id="oyunMenu">Diğer oyun</button></div>';
+      '<div role="status">' + satirlar.map(() => '<p></p>').join('') + '</div><div class="oyunAlt"><button id="oyunTekrar">Tekrar oyna</button><button id="oyunMenu">Diğer oyun</button></div>';
     kutu.querySelector('b').textContent = baslik;
     kutu.querySelectorAll('p').forEach((p, i) => { p.textContent = satirlar[i]; });
     $('oyunCik').addEventListener('click', bitir);
     $('oyunTekrar').addEventListener('click', tekrar);
-    $('oyunMenu').addEventListener('click', () => { bitir(); menu(); });
+    $('oyunMenu').addEventListener('click', () => { temizle(); menu(); });
+    kutu.focus({ preventScroll: true });
+  }
+  // Oyundan kare: var olan kartpostal çizimi (js/etkinlik.js) o anki görüntüyü alır; dokunmatikte paylaşır, bilgisayarda indirir
+  function fotoEkle(ad) {
+    const E = IZ.kesfet;
+    if (!E || !E.kartpostalCiz) return;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.id = 'oyunFoto';
+    b.title = 'Bu andan kartpostal yap';
+    b.innerHTML = '<svg class="ikon" aria-hidden="true"><use href="#i-kamera"/></svg><span class="gizliYazi">Bu andan kartpostal yap</span>';
+    b.addEventListener('click', async () => {
+      const boy = window.innerHeight > window.innerWidth ? 'dikey' : 'yatay';
+      const kart = E.kartpostalCiz(E.kartKaresi(E.bakisAl(), ...E.KART_BOYLARI[boy]), { boy, cerceve: 'klasik', selam: 'selam' }, '');
+      b.blur(); // boşluk tuşu oyunda kalsın
+      const blob = await E.tuvalBlob(kart), dosya = 'izmirden-selam-' + ad + '.jpg';
+      if (DOKUNMA && E.dosyaPaylasilir()) await E.resimPaylas(b, blob, dosya, "İzmir'den selam! " + E.SITE);
+      else { E.indir(blob, dosya); E.duyur(b, 'İndirildi'); }
+      b.classList.add('oldu');
+      setTimeout(() => b.classList.remove('oldu'), 1600);
+    });
+    $('oyunCik').before(b);
   }
 
   // ---------- Neresi? ----------
-  // Açıklamadan yerin adını gizler ki ipucu cevabı ele vermesin
-  function maskele(v) {
-    let m = IZ.cevir ? IZ.cevir(v.aciklama) : v.aciklama; // İngilizce görünümde İngilizce ad da gizlenir (v.tamAd)
-    (v.tamAd || v.ad).split(/[\s,()]+/).filter((k) => k.length > 3 && !/^(İzmir|Anıtı|Camii|Garı|Kulesi|Müzesi|Köyü|Parkı|Hanım|Tarihi)$/.test(k)).forEach((k) => { m = m.split(k).join('▢▢▢'); });
-    return m;
+  // Sorulan yerler yalnız simge yapılardır (restoran, bar, otel yok): [yer kimliği, ipucu], tanınandan zora üç kademe.
+  // İpuçları yerin kendi kartındaki bilgilerden kısaltıldı; adı ele vermez.
+  const SIMGE = [[
+    ['saat-kulesi', '1901\'de açıldı, şehrin simgesi oldu. Çevresinde dört çeşme var.'],
+    ['asansor', 'Bir yamacın altını üstüne bağlar. Yapıldığında gücünü buhardan alıyordu.'],
+    ['kadifekale', 'Pagos Tepesi\'nin surları. Efsaneye göre Büyük İskender burada bir rüya gördü.'],
+    ['ataturk-aniti', 'Pietro Canonica\'nın 1932\'de açılan atlı heykeli. Eliyle denizi gösterir.'],
+    ['kulturpark', '1922\'de yanan mahallelerin yerinde yeşerdi. 1936\'da fuarla birlikte açıldı.'],
+    ['alsancak-gari', 'İlk trenler 1860\'ta buradan kalktı. Hattı Aydın\'a uzanıyordu.'],
+    ['kemeralti', 'Dolan iç limanın yerinde büyüyen çarşı. Ana caddesi eski kıyının kıvrımını izler.'],
+    ['karsiyaka-iskele', 'Vapurların kuzey kıyısındaki durağı. Tam karşısında bir çarşı başlar.'],
+    ['konak-pier', 'Eski gümrük binası, bir ara balık haliydi. Bugün denizin üstünde bir alışveriş merkezi.'],
+    ['pasaport', 'Kordon\'un tarihi vapur iskelesi. Adını eski bir resmî daireden alır.'],
+    ['ataturk-maski', 'Yeşildere yamacında 42 metrelik dev bir yüz. 2009\'da açıldı.'],
+    ['teleferik', '1974\'ten beri Dede Dağı\'na yolcu çıkarır. Yol havadan gider.'],
+    ['folkart', 'Bayraklı\'da 200 metrelik ikizler. Temelleri 2010\'da atıldı.'],
+    ['efes', 'Celsus Kütüphanesi burada. 2015\'ten beri UNESCO Dünya Mirası.'],
+    ['bergama-akropol', 'Bir krallığın 335 metrelik tepedeki başkenti. Antik dünyanın en dik tiyatrolarından biri burada.'],
+    ['alacati', 'Taş evler, cumbalar, dar sokaklar. Tepesinde yel değirmenleri var.'],
+    ['sirince', 'Yamaca dizilmiş beyaz evli bir köy. Eski adlarından biri Kırkınca.'],
+    ['meryem-ana', 'Bülbüldağı\'nda küçük bir taş ev. İnanışa göre Hz. İsa\'nın annesi son yıllarını burada geçirdi.']
+  ], [
+    ['agora', 'Antik kentin pazar ve toplanma yeri. MS 178 depreminden sonra yeniden yapıldı.'],
+    ['kizlaragasi', '1744\'te yapılan avlulu bir Osmanlı hanı. Alt katı ticaret, üst katı konaklama içindi.'],
+    ['basmane-gari', 'Turgutlu demiryolunun ilk durağı. 1866\'da açıldı.'],
+    ['ilk-kursun-aniti', 'Meydanda bir gazetecinin anısına dikildi. Heykeltıraşı Turgut Pura.'],
+    ['cumhuriyet-agaci', 'Mermer bir dikmenin üstünde dörtnala tunç atlılar. 2003\'ten beri Gündoğdu Meydanı\'nda.'],
+    ['hisar-camii', 'İzmir merkezindeki tarihi camilerin en büyüğü sayılır. Adını yanındaki eski kaleden alır.'],
+    ['ataturk-muzesi', 'Kordon\'da eski bir halı tüccarının konağı. 1941\'de müze oldu.'],
+    ['yali-camii', 'Meydanda sekizgen planlı küçük bir ibadet yeri. Tek kubbesi, tek minaresi var.'],
+    ['elhamra', '1926\'da sinema olarak açıldı. Bugün opera ve bale izlenir.'],
+    ['havagazi', '1864\'te sokak lambalarına yakıt vermeye başladı. Bugün bir kültür merkezi.'],
+    ['latife-kosku', 'Uşakizade ailesinin yazlık evi. Zübeyde Hanım son günlerini burada geçirdi.'],
+    ['foca', 'Marsilya\'yı kuran denizcilerin şehri. Kıyısında beş kemerli bir kapı var.'],
+    ['cesme-kalesi', '1508\'de deniz akınlarına karşı yapıldı. Önünde bir paşa, yanında aslanıyla durur.'],
+    ['sigacik-kalesi', 'Surlarının içinde bugün de evler var. Rodos Seferi hazırlığında onarıldı.'],
+    ['deniz-muzesi', 'Bir firkateyn ile bir denizaltı gezilir. 2007\'de İnciraltı\'nda açıldı.'],
+    ['kus-cenneti', 'Gediz Deltası\'nda geniş bir sulak alan. Flamingolarıyla tanınır.']
+  ], [
+    ['su-kemerleri', 'Meles Çayı\'nın vadisini aşar. Bir zamanlar Smyrna\'ya su taşıdı.'],
+    ['polikarp', '1625\'te yapılan bir Katolik kilisesi. Adı, İzmir\'in 2. yüzyıldaki piskoposundan.'],
+    ['kizil-avlu', 'Mısır tanrıları için yapılmış dev bir tuğla tapınak. Kulelerinden biri bugün cami.'],
+    ['birgi', 'Bozdağ\'ın eteğinde, Aydınoğulları\'ndan kalma bir yerleşim. Çakırağa Konağı burada.'],
+    ['teos', 'Şarap tanrısı Dionysos\'un şehri. Tapınağı zeytinliklerin arasında.'],
+    ['claros', 'Antik çağda insanlar geleceği burada sorardı. Kutsal alan Apollon\'a adanmıştı.'],
+    ['karabel', 'Kayaya oyulmuş üç bin yıllık bir savaşçı. Bir elinde yay, ötekinde mızrak var.'],
+    ['yesilova', 'İzmir\'in bilinen en eski yerleşimi. 2003\'te bulundu.'],
+    ['eski-smyrna-tepekule', 'MÖ 7. yüzyılda parlayan ilk kent. Kazılarını Ekrem Akurgal yönetti.'],
+    ['metropolis', 'Adı Ana Tanrıça Kenti demek. Torbalı yakınında bir tepede kurulu.'],
+    ['candarli-kalesi', 'Bir yarımadanın boynunda, kuleleri uzaktan seçilir. Bugünkü halini 15. yüzyılda bir sadrazam yaptırdı.'],
+    ['camlik-buharli-lokomotif-muzesi', 'Otuz kadar buharlı tren burada dinleniyor. Eski Aydın hattının üstünde.'],
+    ['urla-karantina-adasi', 'Osmanlı\'da gemi yolcuları burada muayene edilirdi. Karaya dar bir yolla bağlı.']
+  ]];
+  const NERESI_ADRES = 'https://izmir.cloud/#neresi', GUNLUK_DEPO = 'izmir-neresi-gun';
+  // Gün İzmir saatiyle döner (UTC+3); sorular gün sayısından karıldığı için herkeste aynıdır
+  const bugunNo = () => Math.floor((Date.now() + 3 * 3600000) / 86400000);
+  function gununBesi(gun) {
+    const l = SIMGE[0].slice();
+    let t = gun * 2654435761 >>> 0;
+    const rast = () => { t = (t + 0x6D2B79F5) >>> 0; let r = Math.imul(t ^ (t >>> 15), 1 | t); r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r; return ((r ^ (r >>> 14)) >>> 0) / 4294967296; };
+    for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(rast() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
+    return l.slice(0, 5);
   }
-  function neresi() {
+  function gunlukOku() {
+    try { const k = JSON.parse(localStorage.getItem(GUNLUK_DEPO)); return k && k.gun === bugunNo() ? k : null; } catch (e) { return null; }
+  }
+
+  // Normal oyun mu, günün beşi mi?
+  function neresiSec() {
+    temizle();
+    S.turDurdur();
+    S.kartiKapat();
+    kutu.hidden = false;
+    const oynandi = gunlukOku();
+    kutu.innerHTML = '<div class="oyunUst"><b>Neresi?</b><span></span><button id="oyunCik" aria-label="Kapat">×</button></div>' +
+      '<button class="oyunSecenek neresiSec" id="neresiNormal"><b>10 soru</b><small>Tanınan yapılardan başlar, gittikçe zorlaşır.</small></button>' +
+      '<button class="oyunSecenek neresiSec" id="neresiGun"><b>Günün Neresi?\'si</b><small></small></button>';
+    kutu.querySelector('#neresiGun small').textContent = oynandi ? 'Bugünü bitirdiniz. Sonucunuzu görün ve paylaşın.' : 'Bugün herkese aynı 5 simge yer. Bitince sonucunuzu paylaşın.';
+    $('oyunCik').addEventListener('click', bitir);
+    $('neresiNormal').addEventListener('click', () => neresi(false));
+    $('neresiGun').addEventListener('click', () => (oynandi ? gunlukSonuc(oynandi) : neresi(true)));
+    $('neresiNormal').focus({ preventScroll: true });
+  }
+  function gunlukSonuc(k) {
+    const dogru = k.kare.filter((n) => n).length, tarih = new Date(k.gun * 86400000).toLocaleDateString(document.documentElement.lang || 'tr', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+    const satir = 'Neresi? ' + tarih + ' · ' + dogru + '/5 · ' + k.puan + ' ' + ceviri('puan') + '\n' + k.kare.map((n) => ['🟥', '🟨', '🟩'][n]).join('');
+    sonEkrani('Günün Neresi?\'si', ['5 sorudan ' + dogru + ' doğru, ' + k.puan + ' puan.', 'Yarın yeni sorular gelir.'], () => neresi(false));
+    $('oyunTekrar').textContent = '10 soru oyna';
+    const p = document.createElement('p'), b = document.createElement('button');
+    p.id = 'oyunSatir';
+    p.textContent = satir;
+    b.type = 'button';
+    b.innerHTML = '<span>Sonucu paylaş</span>';
+    b.addEventListener('click', async () => {
+      if (navigator.share && DOKUNMA) {
+        try { await navigator.share({ text: satir + '\n' + NERESI_ADRES }); return; } catch (e) { if (e.name === 'AbortError') return; }
+      }
+      const oldu = await IZ.kesfet.kopyala(satir + '\n' + NERESI_ADRES);
+      b.firstChild.textContent = oldu ? 'Kopyalandı' : 'Kopyalanamadı';
+      b.setAttribute('aria-live', 'polite');
+      setTimeout(() => { b.firstChild.textContent = 'Sonucu paylaş'; }, 2600);
+    });
+    kutu.querySelector('.oyunAlt').before(p);
+    kutu.querySelector('.oyunAlt').prepend(b);
+  }
+  const ceviri = (m) => (IZ.cevir ? IZ.cevir(m) : m);
+
+  function neresi(gunluk) {
     hazirla('oyun');
-    const SORU = 10, SURE = 60;
-    const sira = karistir(S.yerler.map((y) => y.veri)).slice(0, SORU);
-    let tur = -1, puan = 0, sure = 0, yanlis = 0, ipucu = 0, durum = 'soru', bekle = 0;
+    const SURE = 60, gun = bugunNo();
+    const bul = ([id, soz]) => { const y = S.yerler.find((q) => q.veri.id === id); return y && { v: y.veri, soz }; };
+    const sira = (gunluk ? gununBesi(gun) : [4, 3, 3].flatMap((n, i) => karistir(SIMGE[i]).slice(0, n))).map(bul).filter(Boolean), SORU = sira.length;
+    const kare = []; // her soru: 2 ilk denemede, 1 yanlış ya da ipucundan sonra, 0 bilinemedi
+    let tur = -1, puan = 0, sure = 0, yanlis = 0, ipucu = 0, durum = 'soru', bekle = 0, yazilan = '';
     kutu.innerHTML = '<div class="oyunUst"><b id="oyunBaslik"></b><span id="oyunPuan"></span><button id="oyunKucult" type="button" aria-label="Soruyu küçült ya da aç" aria-expanded="true">−</button><button id="oyunCik" aria-label="Oyundan çık">×</button></div>' +
-      '<p id="oyunMetin"></p><p id="oyunIpucu"></p><div class="oyunAlt"><button id="oyunIpucuDugme">İpucu (−15 puan)</button><button id="oyunGec">Geç</button></div>' +
-      '<details class="oyunGit"><summary>Haritada bir ilçeye git</summary><div class="oyunIlceler" id="oyunIlceler"></div></details>';
+      '<p id="oyunMetin" aria-live="polite"></p><p id="oyunIpucu" aria-live="polite"></p><div class="oyunAlt"><button id="oyunIpucuDugme">İpucu (−15 puan)</button><button id="oyunGec">Geç</button></div>' +
+      '<details class="oyunGit"><summary>Haritada bir ilçeye git</summary><div class="oyunIlceler" id="oyunIlceler"></div></details>' +
+      '<details class="oyunGit"><summary>Cevabı listeden seç</summary><div class="oyunCevap"><select aria-label="Cevap"></select><button type="button">Cevapla</button></div></details>';
     // Soru kutusu kenarda durur, haritanın ortası gezinmeye açık kalır; tek dokunuşla başlığa kadar küçülür
     kutu.classList.add('soru');
     const kucult = (d) => { kutu.classList.toggle('dar', d); $('oyunKucult').textContent = d ? '+' : '−'; $('oyunKucult').setAttribute('aria-expanded', String(!d)); };
@@ -99,14 +238,17 @@
       b.addEventListener('click', () => { S.ilceyeGit(ilce); if (window.innerWidth < 700) kutu.querySelector('.oyunGit').open = false; });
       $('oyunIlceler').appendChild(b);
     });
+    // Klavyeyle cevap: haritaya tıklayamayan da oynayabilsin
+    const liste = kutu.querySelector('.oyunCevap select');
+    SIMGE.flat().map(bul).filter(Boolean).sort((a, b) => a.v.ad.localeCompare(b.v.ad, 'tr')).forEach(({ v }) => { const s = document.createElement('option'); s.value = v.id; s.textContent = v.ad; liste.appendChild(s); });
+    kutu.querySelector('.oyunCevap button').addEventListener('click', () => dene(bul([liste.value]).v));
     const metin = $('oyunMetin'), ipucuYazi = $('oyunIpucu');
     function ust() {
-      $('oyunBaslik').textContent = 'Neresi? Soru ' + (tur + 1) + '/' + SORU;
-      $('oyunPuan').textContent = puan + ' puan · ' + Math.max(0, Math.ceil(SURE - sure)) + ' sn';
+      const p = puan + ' puan · ' + Math.max(0, Math.ceil(SURE - sure)) + ' sn';
+      if (p !== yazilan) $('oyunPuan').textContent = yazilan = p;
     }
     function ipucuCiz() {
-      const v = sira[tur];
-      const parca = [];
+      const { v } = sira[tur], parca = [];
       if (ipucu >= 1) parca.push(IZ.KATEGORILER[v.kategori].ad + ', ' + v.ilce + ' ilçesinde');
       if (ipucu >= 2) parca.push([v.semt, v.yil].filter(Boolean).join(', '));
       ipucuYazi.textContent = parca.join(' · ');
@@ -114,35 +256,43 @@
     }
     function soru() {
       tur++;
-      if (tur >= sira.length) return son();
+      if (tur >= SORU) return son();
       sure = 0; yanlis = 0; ipucu = 0; durum = 'soru';
       kucult(false); kutu.scrollTop = 0;
       S.kartiKapat();
+      $('oyunBaslik').textContent = (gunluk ? 'Günün sorusu ' : 'Neresi? Soru ') + (tur + 1) + '/' + SORU;
       metin.className = '';
-      metin.textContent = maskele(sira[tur]);
+      metin.textContent = sira[tur].soz;
       ipucuCiz();
       ust();
     }
     function cevap(yazi, dogru) {
       durum = 'cevap';
       bekle = 3.4;
+      kare.push(!dogru ? 0 : yanlis || ipucu ? 1 : 2);
       metin.className = dogru ? 'dogru' : 'yanlis';
       kucult(false);
       if (IZ.ses) IZ.ses.tikla(dogru ? 'dogru' : 'yanlis');
       metin.textContent = yazi;
       ipucuYazi.textContent = '';
-      S.sec(sira[tur].id); // kamera doğru yere uçar (kart oyun sırasında gizlidir)
+      S.sec(sira[tur].v.id); // kamera doğru yere uçar (kart oyun sırasında gizlidir)
       ust();
     }
     function son() {
+      S.kartiKapat();
+      if (gunluk) {
+        const k = { gun, puan, kare };
+        try { localStorage.setItem(GUNLUK_DEPO, JSON.stringify(k)); } catch (e) { /* saklama kapalı */ }
+        gunlukSonuc(k);
+        return;
+      }
       const eski = rekor.oku('neresi');
       if (puan > eski) rekor.yaz('neresi', puan);
-      S.kartiKapat();
-      sonEkrani('Neresi? Bitti', ['Toplam ' + puan + ' puan (en çok ' + SORU * 100 + ').', puan > eski ? 'Yeni rekor!' + (eski ? ' Önceki: ' + eski + '.' : '') : 'En iyi sonucunuz: ' + eski + ' puan.'], neresi);
+      sonEkrani('Neresi? Bitti', ['Toplam ' + puan + ' puan (en çok ' + SORU * 100 + ').', puan > eski ? 'Yeni rekor!' + (eski ? ' Önceki: ' + eski + '.' : '') : 'En iyi sonucunuz: ' + eski + ' puan.'], () => neresi(false));
     }
-    S.tiklamaYakala = (veri) => {
+    function dene(veri) {
       if (durum !== 'soru' || !veri) return;
-      const v = sira[tur];
+      const { v } = sira[tur];
       if (veri.id === v.id) {
         const k = Math.max(20, Math.round(100 - sure * 1.2 - yanlis * 15 - ipucu * 15));
         puan += k;
@@ -151,14 +301,15 @@
         yanlis++;
         ipucuYazi.textContent = 'Orası ' + veri.ad + '. Tekrar deneyin (−15 puan).';
       }
-    };
+    }
+    S.tiklamaYakala = dene;
     $('oyunCik').addEventListener('click', bitir);
     $('oyunIpucuDugme').addEventListener('click', () => { if (durum === 'soru' && ipucu < 2) { ipucu++; ipucuCiz(); } });
-    $('oyunGec').addEventListener('click', () => { if (durum === 'soru') cevap('Geçildi. Cevap: ' + sira[tur].ad, false); });
+    $('oyunGec').addEventListener('click', () => { if (durum === 'soru') cevap('Geçildi. Cevap: ' + sira[tur].v.ad, false); });
     S.kareler.push((dt) => {
       if (durum === 'soru') {
         sure += dt;
-        if (sure >= SURE) cevap('Süre doldu. Cevap: ' + sira[tur].ad, false);
+        if (sure >= SURE) cevap('Süre doldu. Cevap: ' + sira[tur].v.ad, false);
         else ust();
       } else if (durum === 'cevap') {
         bekle -= dt;
@@ -169,7 +320,16 @@
     window.addEventListener('keydown', tus);
     aktif = () => window.removeEventListener('keydown', tus);
     soru();
+    kutu.focus({ preventScroll: true });
   }
+  // izmir.cloud/#neresi bağlantısı seçim ekranını açar
+  function neresiAdres() {
+    if (location.hash !== '#neresi' || S.oyunAktif) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    neresiSec();
+  }
+  window.addEventListener('hashchange', neresiAdres);
+  (function bekle() { if (document.body.classList.contains('hazir')) neresiAdres(); else setTimeout(bekle, 150); })();
 
   // ---------- Ortak oyun parçaları ----------
   const YON_TUS = { ArrowLeft: 'sol', a: 'sol', A: 'sol', ArrowRight: 'sag', d: 'sag', D: 'sag', ArrowUp: 'yukari', w: 'yukari', W: 'yukari', ArrowDown: 'asagi', s: 'asagi', S: 'asagi', ' ': 'hiz' };
@@ -200,6 +360,47 @@
       n.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); });
     });
   }
+  // Kamera ile oyuncunun aracı arasına giren her şey (yapı, ağaç, direk) noktacıklı saydamlaşır; kamera kaçmak zorunda kalmaz (taksi ve raylı sürüş).
+  // tAralik.xyz: aracın göz uzayındaki yeri, w: açılan yolun yarıçapı (0 kapalı); tUst.xyz: göz uzayında yukarısı (zemin hiç silinmez), w: araca kalan derinlik payı (eksi olursa aracın ötesi de)
+  const aralik = { value: new THREE.Vector4(0, 0, 0, 0) }, ustYon = { value: new THREE.Vector4(0, 1, 0, 0.6) }, SEYRELT = `#include <clipping_planes_fragment>
+    if (tAralik.w > 0.) {
+      vec3 tP = -vViewPosition; float tU = length(tAralik.xyz), tB = dot(tP, tAralik.xyz) / tU, tR = length(tP - tAralik.xyz * tB / tU);
+      float tK = max(smoothstep(tAralik.w * .6, tAralik.w, tR), smoothstep(tU - tUst.w, tU - tUst.w + .3, tB)) * smoothstep(.5, 1.1, length(tP));
+      tK = max(tK, 1. - smoothstep(-.05, .2, dot(tP - tAralik.xyz, tUst.xyz)));
+      if (tK < .98 && tK <= fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))) discard;
+    }`;
+  let seyrek = false;
+  const ustV = new THREE.Vector3();
+  const seyrelt = {
+    get hazir() { return seyrek; },
+    kur() { // bir kez: harita malzemeleri yerinde değişir, oyun dışında etkisizdir
+      if (seyrek) return;
+      seyrek = true;
+      const mat = new Set();
+      const al = (n) => { if (n.isMesh) [].concat(n.material).forEach((m) => { if (m.isMeshStandardMaterial) mat.add(m); }); };
+      S.scene.children.forEach(al);
+      S.yerler.forEach((y) => { if (!y.veri.dis) y.grup.traverse(al); });
+      S.duraklar.traverse(al);
+      mat.forEach((m) => {
+        const once = m.onBeforeCompile, ad = m.customProgramCacheKey();
+        m.onBeforeCompile = function (g, r) {
+          once.call(m, g, r);
+          g.uniforms.tAralik = aralik; g.uniforms.tUst = ustYon;
+          g.fragmentShader = 'uniform vec4 tAralik;\nuniform vec4 tUst;\n' + g.fragmentShader.replace('#include <clipping_planes_fragment>', SEYRELT);
+        };
+        m.customProgramCacheKey = () => ad + '-seyrek';
+        m.needsUpdate = true;
+      });
+    },
+    // Her karede, kamera yerleştikten sonra
+    ac(x, y, z, yaricap, pay) {
+      const M = S.camera.matrixWorldInverse;
+      aralik.value.set(x, y, z, 1).applyMatrix4(M).setW(yaricap);
+      ustV.set(0, 1, 0).transformDirection(M);
+      ustYon.value.set(ustV.x, ustV.y, ustV.z, pay);
+    },
+    kapat() { aralik.value.w = 0; }
+  };
   // Kamerayı serbest gezinmeye geri verir: oyunun bittiği yere yukarıdan bakar
   function kamerayiBirak(x, z) {
     S.controls.target.set(x, 0, z);
@@ -310,6 +511,7 @@
     kutu.innerHTML = '<div class="oyunUst"><b id="oyunBaslik">Martı uçuşu</b><span id="oyunPuan"></span><button id="oyunCik" aria-label="Oyundan çık">×</button></div>' +
       '<p id="oyunMetin"></p><p id="oyunIpucu">' + (DOKUNMA ? 'Sol düğmeler: yön · Sağ düğmeler: yüksel, alçal · Çift ok: hızlan' : 'Yön: ok tuşları ya da A/D · Yüksel/alçal: W/S · Hızlan: boşluk') + '</p>';
     $('oyunCik').addEventListener('click', bitir);
+    fotoEkle('marti');
 
     const { basili, kaldir } = denetim(['sol', 'sag', 'yukari', 'asagi', 'hiz'], '<div><button data-t="sol" aria-label="Sola dön">◀</button><button data-t="sag" aria-label="Sağa dön">▶</button></div>' +
       '<div><button data-t="hiz" aria-label="Hızlan">⚡</button><button data-t="asagi" aria-label="Alçal">▼</button><button data-t="yukari" aria-label="Yüksel">▲</button></div>');
@@ -375,7 +577,7 @@
         const aci = Math.atan2(p.z - konum.z, p.x - konum.x) - yon;
         const dy = p.y - konum.y;
         $('oyunMetin').className = '';
-        $('oyunMetin').innerHTML = '<span id="oyunOk">➤</span> En yakın simit ' + Math.round(enUzak) + ' birim' + (dy > 2.5 ? ' · yüksel ▲' : dy < -2.5 ? ' · alçal ▼' : '');
+        $('oyunMetin').innerHTML = '<span id="oyunOk">➤</span> En yakın simit ' + uzakYaz(enUzak) + (dy > 2.5 ? ' · yüksel ▲' : dy < -2.5 ? ' · alçal ▼' : '');
         $('oyunOk').style.transform = 'rotate(' + aci + 'rad)';
       }
       if (toplanan >= ADET) {
@@ -459,6 +661,7 @@
     kutu.innerHTML = '<div class="oyunUst"><b id="oyunBaslik">Vapur kaptanı</b><span id="oyunPuan"></span><button id="oyunCik" aria-label="Oyundan çık">×</button></div>' +
       '<p id="oyunMetin"></p><p id="oyunIpucu">' + (DOKUNMA ? 'Sol düğmeler: dümen · Sağ düğmeler: gaz ve fren · Halkanın içinde durun' : 'Gaz: W ya da ↑ · Geri/fren: S ya da ↓ · Dümen: A/D ya da ←/→ · Halkanın içinde durun') + '</p>';
     $('oyunCik').addEventListener('click', bitir);
+    fotoEkle('vapur');
 
     const { basili, kaldir } = denetim(['sol', 'sag', 'yukari', 'asagi'], '<div><button data-t="sol" aria-label="Sola dümen">◀</button><button data-t="sag" aria-label="Sağa dümen">▶</button></div>' +
       '<div><button data-t="asagi" aria-label="Geri ya da fren">▼</button><button data-t="yukari" aria-label="Gaz">▲</button></div>');
@@ -556,7 +759,7 @@
       else {
         const aci = Math.atan2(-h.y - z, h.x - x) - yon;
         metin.className = '';
-        metin.innerHTML = '<span id="oyunOk">➤</span> <b></b> İskelesi · ' + Math.round(uzak) + ' birim · hız ' + Math.abs(hiz).toFixed(0) + (uzak < 4.6 ? ' · yavaşlayın, yanaşıyor…' : '');
+        metin.innerHTML = '<span id="oyunOk">➤</span> <b></b> İskelesi · ' + uzakYaz(uzak) + ' · hız ' + Math.abs(hiz).toFixed(0) + (uzak < 4.6 ? ' · yavaşlayın, yanaşıyor…' : '');
         metin.querySelector('b').textContent = h.ad;
         $('oyunOk').style.transform = 'rotate(' + aci + 'rad)';
       }
@@ -673,6 +876,7 @@
     const tus = (e) => { if (e.key === 'Escape') bitir(); };
     window.addEventListener('keydown', tus);
     aktif = () => window.removeEventListener('keydown', tus);
+    kutu.querySelector('[data-hat]').focus({ preventScroll: true });
   }
 
   function vatmanSur(hatNo) {
@@ -785,19 +989,21 @@
     moduller.forEach((m) => { m.scale.set(BOY_OLCEK, OLCEK, OLCEK); ekle(m); });
 
     kutu.innerHTML = '<div class="oyunUst"><b id="oyunBaslik"></b><span id="oyunPuan"></span><button id="oyunCik" aria-label="Oyundan çık">×</button></div>' +
-      '<p id="oyunMetin"></p><p id="oyunIpucu">Hızlan: W ya da ↑ · Fren: S ya da ↓ · Turuncu bölgede durun, kapılar kendiliğinden açılır</p>';
+      '<p id="oyunMetin"></p><p id="oyunIpucu">' + (DOKUNMA ? 'Sağ düğme: hızlan · Sol düğme: fren' : 'Hızlan: W ya da ↑ · Fren: S ya da ↓') + ' · Turuncu bölgede durun, kapılar kendiliğinden açılır</p>';
     $('oyunBaslik').textContent = H.ad;
     const ISIK = TREN ? 'sinyal' : 'ışık';
     $('oyunCik').addEventListener('click', bitir);
     const metin = $('oyunMetin');
 
-    const { basili, kaldir } = denetim(['yukari', 'asagi'], '<div><button data-t="asagi" aria-label="Fren">▼</button><button data-t="yukari" aria-label="Hızlan">▲</button></div>');
+    const { basili, kaldir } = denetim(['yukari', 'asagi'], '<div><button data-t="asagi" aria-label="Fren">▼</button></div><div><button data-t="yukari" aria-label="Hızlan">▲</button></div>');
 
-    let s = D[0].s, hiz = 0, sonraki = 1, kapi = 2.2, bekleme = 0, sure = 0, araSure = 0, puan = 0, yolcu = 0, mesaj = 0;
+    let s = D[0].s, kalkis = s, hiz = 0, sonraki = 1, kapi = 2.2, bekleme = 0, sure = 0, araSure = 0, puan = 0, yolcu = 0, mesaj = 0;
     let isabetli = 0, kacan = 0, ihlal = 0, bitti = false;
     yolcu = 10 + Math.floor(Math.random() * 30);
     function yaz(yazi, sinif, sn) { metin.className = sinif || ''; metin.textContent = yazi; mesaj = sn || 2.8; }
-    yaz(D[0].ad + ': kapılar açık, ' + yolcu + ' yolcu bindi.', 'dogru');
+    // İlk seferde malzemeler yeniden derlenir ve ekran birkaç saniye durur: önce yazı görünsün, sefer sonra başlasın
+    let hazirlik = seyrelt.hazir ? 1 : 6;
+    if (hazirlik > 1) yaz('Hat hazırlanıyor, birkaç saniye sürebilir…');
     function isaretKoy() {
       if (sonraki >= D.length) { isaret.visible = false; return; }
       const y = H.yer(D[sonraki].s);
@@ -817,17 +1023,28 @@
       ], vatman);
     }
     const bak = new THREE.Vector3(), kamHedef = new THREE.Vector3();
-    { const y = H.yer(s - 9); kamera.position.set(y.x, 12, y.z); }
+    // Kameranın yeri; hattın başında arkada ray olmadığından ilk doğrultu geriye uzatılır
+    const DIK = kamera.aspect < 0.8, GERI = TREN ? 13 : 9, boyu = TREN ? 15 : 12;
+    function kamYeri() {
+      const y = H.yer(Math.max(0, s - GERI)), k = Math.max(0, GERI - s);
+      return kamHedef.set(y.x - Math.cos(y.yon) * k, boyu, y.z - Math.sin(y.yon) * k);
+    }
+    kamera.position.copy(kamYeri());
 
     S.kareler.push((dt) => {
       if (bitti) return;
+      if (hazirlik) {
+        dt = 0;
+        if (--hazirlik === 3) seyrelt.kur();
+        if (!hazirlik) yaz(D[0].ad + ': kapılar açık, ' + yolcu + ' yolcu bindi.', 'dogru');
+      }
       sure += dt;
       araSure += dt;
       // Sürüş: kapılar açıkken araç kıpırdamaz
       if (kapi > 0) {
         kapi -= dt;
         hiz = 0;
-        if (kapi <= 0) { araSure = 0; if (sonraki >= D.length) { son(); return; } }
+        if (kapi <= 0) { araSure = 0; kalkis = s; if (sonraki >= D.length) { son(); return; } }
       } else {
         hiz += ((basili.yukari ? (TREN ? 3.6 : 3.2) : 0) - (basili.asagi ? 7.5 : 0) - 0.25) * dt;
         hiz = Math.min(VMAX, Math.max(0, hiz));
@@ -855,7 +1072,7 @@
       // Durak: turuncu bölgede (±1,5 birim) durunca kapılar açılır
       if (kapi <= 0 && sonraki < D.length) {
         const d = D[sonraki], fark = s - d.s;
-        if (Math.abs(fark) <= PAY && hiz < 0.3) {
+        if (Math.abs(fark) <= PAY && hiz < 0.3 && s - kalkis > 1) { // yerinden kıpırdamadan puan yok
           bekleme += dt;
           if (bekleme > 0.5) {
             const hedefSure = (d.s - D[sonraki - 1].s) / (TREN ? 9 : 6) + 3;
@@ -894,29 +1111,32 @@
       bolge.material.opacity = 0.35 + Math.sin(sure * 5) * 0.12;
 
       // Arkadan, epey yukarıdan izleyen kamera: hattın kenarındaki yapılar görüşü kapatmasın
-      const a = H.yer(s - (TREN ? 13 : 9)), b = H.yer(s + (TREN ? 7 : 5));
-      kamHedef.set(a.x, TREN ? 15 : 12, a.z);
-      kamera.position.lerp(kamHedef, 1 - Math.exp(-dt * 3));
+      const b = H.yer(s + (DIK ? 0.5 : TREN ? 6 : 4)); // dik ekranda araç düğmelerin üstünde kalsın
+      kamera.position.lerp(kamYeri(), 1 - Math.exp(-dt * 3));
       bak.set(b.x, 0.8, b.z);
       kamera.lookAt(bak);
+      kamera.updateMatrixWorld();
+      { const y = H.yer(s); seyrelt.ac(y.x, TREN ? 1.25 : 1.1, y.z, TREN ? 6 : 4, TREN ? -5 : -2.6); } // aracın tavanından yüksek her şey saydamlaşır
+      sutun.visible = sonraki < D.length && D[sonraki].s - s > 6; // durağa girerken ışık aracı örtmesin
       S.controls.target.copy(bak);
 
       $('oyunPuan').textContent = puan + ' puan · ' + Math.round(hiz * 6) + ' km/sa · ' + sureYaz(sure);
       if (mesaj > 0) { mesaj -= dt; return; }
       if (sonraki >= D.length) return;
       const d = D[sonraki], kalan = d.s - s;
-      let yazi = 'Sonraki durak: ' + d.ad + (d.aktarma.length ? ' ⇄ ' + d.aktarma.join(', ') : '') + ' (' + (sonraki + 1) + '/' + D.length + ') · ' + Math.max(0, Math.round(kalan)) + ' birim';
+      let yazi = 'Sonraki durak: ' + d.ad + (d.aktarma.length ? ' ⇄ ' + d.aktarma.join(', ') : '') + ' (' + (sonraki + 1) + '/' + D.length + ') · ' + uzakYaz(Math.max(0, kalan));
       let sinif = '';
       if (onIsik && onIsik.durum === 'kirmizi' && onIsik.s - s > 0) { yazi = 'Kırmızı ' + ISIK + '! Çizginin önünde durun. ' + yazi; sinif = 'yanlis'; }
       else if (onIsik && onIsik.durum === 'sari') yazi = 'Sarı ' + ISIK + ', yavaşlayın. ' + yazi;
       else if (kalan < PAY && kalan > -PAY) yazi = hiz < 0.3 ? 'Kapılar açılıyor…' : 'Durun! ' + yazi;
-      else if (kalan < hiz * hiz / 15 + 2) yazi = 'Fren yapın! ' + yazi;
+      else if (hiz > 0.3 && kalan < hiz * hiz / 15 + 2) yazi = 'Fren yapın! ' + yazi;
       metin.className = sinif;
       metin.textContent = yazi;
     });
 
     aktif = () => {
       kaldir();
+      seyrelt.kapat();
       sil(eklenen);
       bolge.material.dispose();
       const y = H.yer(s);
@@ -927,7 +1147,7 @@
   $('oyunDugme').addEventListener('click', menu);
   // ortak: kendi dosyasındaki oyunların (js/taksi.js) kullandığı parçalar
   IZ.oyun = {
-    menu, neresi, marti, kaptan, vatman, bitir,
-    ortak: { denetim, sil, parcaciklar, simitGeometrisi, hazirla, bitir, rekor, sonEkrani, kamerayiBirak, kutu, tuslar, temizleyici: (f) => { aktif = f; } }
+    menu, neresi: neresiSec, marti, kaptan, vatman, bitir,
+    ortak: { denetim, seyrelt, fotoEkle, sil, parcaciklar, simitGeometrisi, hazirla, bitir, rekor, sonEkrani, kamerayiBirak, kutu, tuslar, temizleyici: (f) => { aktif = f; } }
   };
 })();
