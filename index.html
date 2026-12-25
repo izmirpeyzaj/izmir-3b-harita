@@ -23,8 +23,19 @@
   <meta name="theme-color" content="#14263f">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%2314263f' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23f8f3e8' d='M9 28V16h1v-6h1V7c1-3 4-2 4.5-5h1c.5 3 3.5 2 4.5 5v3h1v6h1v12h-4v-5a3 3 0 0 0-6 0v5z'/%3E%3Ccircle cx='16' cy='13' r='2.5' fill='%23a8412a'/%3E%3C/svg%3E">
   <link rel="canonical" href="https://izmir.cloud/">
-  <link rel="preload" as="image" href="gorsel/acilis.webp" media="(min-aspect-ratio: 4/5)" fetchpriority="high">
-  <link rel="preload" as="image" href="gorsel/acilis-dar.webp" media="(max-aspect-ratio: 4/5)" fetchpriority="high">
+  <script>
+    // Açılış görseli İzmir'in o anki ışığıyla gelir (güneşin yüksekliği: js/hava.js ile aynı hesap). İlk kez geceleyin gelen, şehri gün batımında görür.
+    (function () {
+      var R = Math.PI / 180, g = Date.now() / 86400000 - 10957.5, L = 280.46 + 0.9856474 * g, a = (357.528 + 0.9856003 * g) * R, b = (L + 1.915 * Math.sin(a) + 0.02 * Math.sin(2 * a)) * R, e = 23.439 * R;
+      var D = Math.asin(Math.sin(e) * Math.sin(b)), s = (280.46062 + 360.98564737 * g + 27.14) * R - Math.atan2(Math.cos(e) * Math.sin(b), Math.cos(b));
+      var y = Math.asin(Math.sin(38.42 * R) * Math.sin(D) + Math.cos(38.42 * R) * Math.cos(D) * Math.cos(s)) / R, h = document.documentElement, geldi = true, l = document.createElement('link');
+      try { geldi = localStorage.getItem('izmir-geldi'); localStorage.setItem('izmir-geldi', '1'); } catch (x) { /* saklama kapalı */ }
+      h.dataset.isik = y > 7 ? 'gunduz' : y > -7 ? 'gunbatimi' : 'gece';
+      if (h.dataset.isik === 'gece' && !geldi && location.hash.length < 2) { h.dataset.isik = 'gunbatimi'; h.dataset.ilkgece = '1'; }
+      window.ACILIS = 'gorsel/acilis-' + h.dataset.isik + (window.innerWidth * 5 <= window.innerHeight * 4 ? '-dar' : '') + '.webp';
+      l.rel = 'preload'; l.as = 'image'; l.href = ACILIS; l.fetchPriority = 'high'; document.head.appendChild(l);
+    })();
+  </script>
   <link rel="apple-touch-icon" href="gorsel/ikon-180.png">
   <script>
     // Telefona eklenebilirlik; file:// ile açılınca tarayıcı manifest'i reddettiği için yalnız sunucuda bağlanır
@@ -480,6 +491,7 @@
     <symbol id="gemi" viewBox="0 0 64 36"><path fill="currentColor" fill-rule="evenodd" d="M2 23h60l-7 12H9zM10 21v-9h42v9zM14 14v4h5v-4zM22 14v4h5v-4zM30 14v4h5v-4zM38 14v4h5v-4zM18 11V6h22v5zM30 5V0h7v5z"/></symbol>
   </svg>
   <div id="yukleniyor">
+    <div class="acilisResim"></div>
     <div class="acilisYazi">
       <p class="acilisAd" aria-hidden="true">İzmir</p>
       <p id="yuklemeYazi" role="status">Harita yükleniyor…</p>
@@ -550,10 +562,11 @@
       <div id="kartMeta"></div>
       <div id="kartHikaye" hidden></div>
       <p id="kartAciklama"></p>
+      <button id="kartDevam" type="button" hidden>Devamını oku</button>
       <p id="kartDurum"></p>
       <div id="kartIlgi" role="group" aria-label="İlgi alanları"></div>
-      <div id="kartUlasim"></div>
       <div id="kartBaglantilar"></div>
+      <div id="kartUlasim"></div>
       <figure id="kartHarita">
         <svg id="ilceHarita" role="img" aria-label="İlçenin gerçek haritadaki yeri"></svg>
         <figcaption id="ilceHaritaAd"></figcaption>
@@ -605,7 +618,7 @@
     <p><a href="https://oncu.cc" target="_blank" rel="noopener">oncu.cc</a></p>
     <p><a href="gizlilik.html" target="_blank" rel="noopener">Aydınlatma metni</a></p>
   </section>
-  <div id="not"><span>Kıyı, ilçe sınırları ve yollar gerçektir; merkez büyütülmüştür, uzaklıklar ölçekli değildir. </span>İlçe sınırları, raylı sistemler ve iskeleler: İzmir Büyükşehir Belediyesi Açık Veri Portalı (CC BY 4.0). Yol verisi © OpenStreetMap katkıcıları.</div>
+  <div id="not"><span>Kıyı, ilçe sınırları ve yollar gerçektir; merkez büyütülmüştür, uzaklıklar ölçekli değildir. </span><b>İlçe sınırları, raylı sistemler ve iskeleler: İzmir Büyükşehir Belediyesi Açık Veri Portalı (CC BY 4.0). Yol verisi © OpenStreetMap katkıcıları.</b><i>© OpenStreetMap katkıcıları · İzmir B.B. Açık Veri (CC BY 4.0)</i></div>
 
   <script>
     // Hakkında paneli (harita yüklenmeden de çalışır)
@@ -684,7 +697,8 @@
           setTimeout(function () { sonra(); }, 1500); // arka plandaki sekmede kare çizilmez
         }
         resim.onload = resim.onerror = tamam;
-        resim.src = 'gorsel/' + (window.innerWidth * 5 <= window.innerHeight * 4 ? 'acilis-dar' : 'acilis') + '.webp';
+        document.querySelector('.acilisResim').style.backgroundImage = 'url(' + ACILIS + ')';
+        resim.src = ACILIS;
         setTimeout(tamam, 1500);
       }
       var sahneBasladi = false;

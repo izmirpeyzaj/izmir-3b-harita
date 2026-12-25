@@ -196,9 +196,10 @@
   sohbet.hidden = true;
   sKart.append(bas, onizleme, sohbet);
   // Son hatıralar: kendi başlığı, kendi satırları, kendi "Gizle" düğmesi
+  const dar = matchMedia('(max-width: 720px), (max-height: 480px)'); // telefonda aynı anda yalnız biri açık durur
   const hBas = el('div', 'tBas'), hListe = el('div', 'tOnizleme ceviriYok'), H_KUCUK = 'izmir-hatira-kucuk';
   const hKatla = dugme('Gizle', '', () => hKatlaYaz(!hKart.classList.contains('kapali'), true), 'tKatla'), hatirayaGit = () => { kucult(); if (IZ.hatira) IZ.hatira.ac(); else K.ac('hatiralar'); };
-  function hKatlaYaz(kapali, kaydet) { hKart.classList.toggle('kapali', kapali); hKatla.querySelector('span').textContent = kapali ? 'Göster' : 'Gizle'; if (kaydet) yaz('localStorage', H_KUCUK, kapali ? '1' : '0'); }
+  function hKatlaYaz(kapali, kaydet) { hKart.classList.toggle('kapali', kapali); hKatla.querySelector('span').textContent = kapali ? 'Göster' : 'Gizle'; if (kaydet) { yaz('localStorage', H_KUCUK, kapali ? '1' : '0'); if (!kapali && dar.matches) katlaYaz(true, true); } }
   hBas.append(dugme('Son hatıralar', 'defter', hatirayaGit, 'tBaslik'), hKatla);
   hKart.append(hBas, hListe);
   // Defter boşken sitenin etiketli örnek anıları görünür; her gün başkaları. Gerçek hatıralar hep önce gelir.
@@ -255,6 +256,7 @@
   function ozetYaz() { const m = iletiler[iletiler.length - 1]; sOzet.textContent = yok && yok.acik && !(oyum && oyum.d === yok.donem) ? dilde(yok.soru) : m ? (m.ad || YAZI.adsiz) + ': ' + m.metin.replace(/\n/g, ' ') : EN ? 'Say hello' : 'Bir selam verin'; }
   bas.after(soruKutu);
   kutu.append(hKart, sKart);
+  if (window.ResizeObserver) new ResizeObserver(() => document.body.style.setProperty('--topluY', kutu.offsetHeight + 'px')).observe(kutu);
   kutu.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (kutu.classList.contains('acik')) { kucult(); baslik.focus({ preventScroll: true }); } } else e.stopPropagation(); }); // yazarken harita kıpırdamasın
   document.body.append(kutu);
 
@@ -262,7 +264,7 @@
   function katlaYaz(kapali, kaydet) {
     kutu.classList.toggle('kapali', kapali); sKart.classList.toggle('kapali', kapali);
     katla.querySelector('span').textContent = kapali ? 'Göster' : 'Gizle';
-    if (kaydet) yaz('localStorage', KUCUK, kapali ? '1' : '0');
+    if (kaydet) { yaz('localStorage', KUCUK, kapali ? '1' : '0'); if (!kapali && dar.matches) hKatlaYaz(true, true); }
     if (!kapali) sayacYaz(0);
   }
   function sayacYaz(n) { yeniSayisi = n; okunmamis.hidden = !n; okunmamis.textContent = n > 99 ? '99+' : n; }
@@ -462,7 +464,7 @@
   IZ.uyelik = { gerek, benim: (id) => hatiralar.includes(id), hatiraEkle: (id) => hatiralar.push(id), kim: () => ben };
   dik.addEventListener('change', profilYeri); document.body.append(menu); profilYeri();
   // Telefonda ilk gelişte iki kutu da tek satırdır, şehir görünsün; seçim yapılınca o hatırlanır
-  const darMi = matchMedia('(max-width: 720px), (max-height: 480px)').matches, kapaliMi = (ad) => { const d = oku('localStorage', ad); return d === '1' || (darMi && d !== '0'); };
+  const darMi = dar.matches, kapaliMi = (ad) => { const d = oku('localStorage', ad); return d === '1' || (darMi && d !== '0'); };
   katlaYaz(kapaliMi(KUCUK)); hKatlaYaz(kapaliMi(H_KUCUK));
   onizlemeCiz(); uyeYaz(); soruAl(); setInterval(() => { if (!document.hidden) soruAl(); }, 600000);
   benAl().catch(() => {});
