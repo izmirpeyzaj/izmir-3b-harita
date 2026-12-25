@@ -28,7 +28,7 @@
 
   function satir(h, yerli) {
     const li = el('li', 'hatira'), alt = el('div', 'hatiraAlt'), kendi = benim().find((x) => x.id === h.id) || (IZ.uyelik && IZ.uyelik.benim(h.id) ? { id: h.id } : null);
-    li.append(el('p', '', h.metin));
+    li.append(el('p', h.ornek ? '' : 'ceviriYok', h.metin));
     alt.append(h.ornek ? el('b', 'ornekAni', 'Örnek anı, siteden') : el('b', '', h.ad || 'İsimsiz bir İzmirli'));
     if (/^\d{4}-\d\d$/.test(h.ay || '')) alt.append(el('small', '', AY.format(new Date(h.ay + '-15'))));
     if (yerli && adi[h.yer]) alt.append(dugme(adi[h.yer], '', () => K.haritadaGoster(h.yer, 'Deftere dön')));
@@ -182,7 +182,7 @@
       const h = c.liste[0], s = S.secili();
       if (!h || !s || s.id !== v.id || govde.querySelector('.kartHatira')) return;
       const q = el('figure', 'kartHatira'), kim = el('figcaption', h.ornek ? 'ornekAni' : '', h.ornek ? 'Örnek anı, siteden' : h.ad || 'İsimsiz bir İzmirli');
-      q.append(el('blockquote', 'ceviriYok', h.metin), kim);
+      q.append(el('blockquote', h.ornek ? '' : 'ceviriYok', h.metin), kim);
       kutu.before(q);
     }).catch(() => { /* kart alıntısız kalır */ });
     kutu.prepend(dugme(n ? 'Hatıralar (' + n + ')' : 'Bir hatıra bırak', 'defter', () => { seciliYer = v.id; hemenYaz = !n; K.ac('hatiralar'); }, 'hatiraDugme'));

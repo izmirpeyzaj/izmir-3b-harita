@@ -218,7 +218,7 @@
     const yeni = gercek.find((h) => benimki(h) && !eski.includes(h.id)), sec = (yeni ? [yeni] : []).concat(gercek.filter((h) => h !== yeni)).slice(0, SATIR);
     for (let i = 0; sec.length < SATIR && i < ornek.length; i++) sec.push(ornek[(GUN_NO * SATIR + i) % ornek.length]);
     hListe.replaceChildren(...sec.map((h) => {
-      const p = onSatir(adi[h.yer], h.metin);
+      const p = onSatir(adi[h.yer], h.ornek && IZ.cevir ? IZ.cevir(h.metin) : h.metin);
       if (h === yeni) p.querySelector('b').after(' ', el('i', 'tEtiket yeni', EN ? 'Your memory is live' : 'Hatıranız yayında')); else if (h.ornek) p.querySelector('b').after(' ', el('i', 'tEtiket', EN ? 'Example' : 'Örnek'));
       return satir(p, () => { if (h === yeni) yaz('localStorage', DUYURULAN, JSON.stringify(eski.concat(h.id).slice(-50))); kucult(); S.sec(h.yer); }); // yazının yerine uçar; hatıra kartta durur
     }), satir(el('span', 'tKatil', H_SORU[EN ? 1 : 0]), hatiraYaz));

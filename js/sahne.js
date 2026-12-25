@@ -791,6 +791,7 @@
     listeDugme.setAttribute('aria-expanded', String(acik));
     // Telefonda arama da bu düğmenin içindedir: adı ve simgesi bunu söyler
     listeDugme.querySelector('span').textContent = !darEkran.matches ? 'Liste' : acik ? 'Kapat' : 'Ara';
+    listeDugme.setAttribute('aria-label', listeDugme.querySelector('span').textContent);
     listeDugme.querySelector('use').setAttribute('href', darEkran.matches && !acik ? '#i-ara' : '#i-ok');
     etiketKirli = true;
   }

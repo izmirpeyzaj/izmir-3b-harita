@@ -12,7 +12,7 @@ module.exports = [
   ['basmane', 'basmane-gari', 'İzmir\'e ilk adımımı burada attım. Elimde bir bavul, cebimde bir adres. Hava sıcaktı, biri yolu sormadan gösterdi.'],
   ['alsancakgar', 'alsancak-gari', 'Dedem trenin sesinden saati bilirdi. Şimdi ben de duyunca kolumdaki saate bakıyorum.'],
   ['bostanli', 'bostanli', 'Çocuk bisikleti ilk kez burada bıraktı. Ben arkasından koştum, o hiç arkasına bakmadı.'],
-  ['kadife', 'kadifekale', 'Aşağıda bütün şehir, elimizde çekirdek. Evimizi bulana kadar inmezdik. Hiç bulamadık, her seferinde bir ev seçtik.'],
+  ['kadife', 'kadifekale', 'Aşağıda bütün şehir, elimizde çiğdem. Evimizi bulana kadar inmezdik. Hiç bulamadık, her seferinde bir ev seçtik.'],
   ['goztepe', 'goztepe-sahili', 'Maç günü tramvayda herkes tanıdıktır. Yenilsek de yürüyerek döneriz, yenince de.'],
   ['ege', 'ege-universitesi', 'Dört yıl okudum, en iyi bildiğim yer kantinin önündeki çimenler. Dostlarımın yarısını orada tanıdım.'],
   ['inciralti', 'inciralti-kent-ormani', 'Pazar sabahı semaver, akşamüstü uçurtma. Annem "kalkalım" derdi, bir saat daha otururduk.'],
