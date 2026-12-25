@@ -193,5 +193,5 @@
   if (location.hash === '#hatiralar') K.ac('hatiralar'); // bu dosya, adres okunduktan sonra yüklenir
   const acikKart = () => { if (S.secili()) kartDugmesi(S.secili(), document.getElementById('kartBaglantilar')); };
   acikKart();
-  iste('/ozet').then((n) => { sayilar = n.sayilar || {}; ornekler = new Set((n.son || []).filter((h) => h.ornek).map((h) => h.yer)); acikKart(); }).catch(() => { /* kart düğmesi sayısız kalır */ });
+  iste('/ozet').then((n) => { sayilar = n.sayilar || {}; ornekler = new Set((n.son || []).filter((h) => h.ornek).map((h) => h.yer)); S.yerler.forEach((y) => y.etiket.classList.toggle('hatirali', !!sayilar[y.veri.id])); acikKart(); }).catch(() => { /* kart düğmesi sayısız kalır */ });
 })();
