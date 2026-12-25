@@ -97,7 +97,7 @@
   function isaretli(x) { // takılan kelimeler yazının içinde boyanır
     const s = el('p'); x.metin.split(/(\s+)/).forEach((k, i) => s.append(i % 2 || !x.oneri.includes(i / 2) ? k : el('mark', k))); return s;
   }
-  const yerBag = (id) => { const a = el('a', id); a.href = '/#' + id; a.target = '_blank'; a.rel = 'noopener'; return a; };
+  const yerBag = (id) => { const a = el('a', id.replace(/-/g, ' '), 'yerAd'); a.href = '/#' + id; a.target = '_blank'; a.rel = 'noopener'; return a; };
   // Adını gizleyen üyenin adını yalnız site sahibi görür
   const kimAdi = (x, bos) => x.gizli ? x.uyeAd || 'İsimsiz' : x.ad || bos;
   const sakli = (x) => x.gizli ? el('span', x.uyeAd ? 'Adını gizledi' : 'Adı gizli', 'etiket sakli') : null;
@@ -118,7 +118,7 @@
     k.append(o, el('span', 'Sayfa ' + n.sayfa + ' / ' + n.sayfalar), i); $('liste').append(k);
   }
   // Kurallar kapatılınca silinmez; anahtar yeniden açılınca olduğu gibi sürer
-  const KURAL = [['kufur', 'Küfür ve hakaret', 'Yaygın küfürler'], ['reklam', 'Reklam', 'Bahis, takipçi satışı, WhatsApp, Telegram gibi sözler'], ['eposta', 'E-posta adresi', 'ali@… ya da "ali (at) …" gibi yazımlar'], ['web', 'Web adresi', 'Bağlantılar ve site adları'], ['telefon', 'Telefon numarası', 'Aralıklı ya da yazıyla yazılanlar da'], ['yasak', 'Eklediğiniz kelimeler', 'Aşağıdaki liste; kapatınca liste silinmez'], ['sustur', 'Üst üste deneyeni sustur', 'Sohbette bir saatte üç kez yasak yazan, bir saat yazamaz'], ['haber', 'Takılan olunca e-posta gelsin', 'Site sahibine, en çok saatte bir']];
+  const KURAL = [['kufur', 'Küfür ve hakaret', 'Yaygın küfürler'], ['reklam', 'Reklam', 'Bahis, takipçi satışı, WhatsApp, Telegram gibi sözler'], ['eposta', 'E-posta adresi', 'ali@… ya da "ali (at) …" gibi yazımlar'], ['web', 'Web adresi', 'Bağlantılar ve site adları'], ['telefon', 'Telefon numarası', 'Aralıklı ya da yazıyla yazılanlar da'], ['yasak', 'Eklediğiniz kelimeler', 'Aşağıdaki liste; kapatınca liste silinmez'], ['sustur', 'Üst üste deneyeni sustur', 'Sohbette bir saatte üç kez yasak yazan, bir saat yazamaz'], ['haber', 'Karar bekleyen olunca e-posta gelsin', 'Hatıra, takılan yazı ya da fotoğraf gelince; site sahibine, en çok saatte bir']];
   const TAKILDI = { kufur: 'Küfür', reklam: 'Reklam', eposta: 'E-posta adresi', web: 'Web adresi', telefon: 'Telefon numarası', yasak: 'Yasaklı kelime', foto: 'Profil fotoğrafı' };
   const fotoEl = (k, ad, sinif) => { const i = el('img', null, 'foto ' + (sinif || '')); i.src = KOK + '/foto?k=' + encodeURIComponent(k); i.alt = ad + ' profil fotoğrafı'; return i; };
   function kuralCiz(k) {
@@ -151,14 +151,17 @@
     hatira: { ad: 'Hatıralar', rozet: () => ozet.bekleyen, alt: [['bekliyor', 'Bekleyen'], ['onayli', 'Yayında'], ['red', 'Reddedilen']], async ciz(d) {
       aramaKutusu('Hatıra, ad ya da yer ara');
       const n = await iste('/yonetim/liste' + sorgu({ durum: d })), karar = (h, k) => () => iste('/yonetim/karar', { id: h.id, karar: k });
-      return [n, 'Burada hatıra yok.', (h) => kart([yerBag(h.yer), ' · ', el('b', h.uye && !h.ad && !h.gizli ? 'İsimsiz üye' : kimAdi(h, 'İsimsiz, üye değil')), ' · ' + zaman(h.zaman), sakli(h)].filter(Boolean), h.metin, [
-        d !== 'onayli' ? dug('Yayınla', karar(h, 'onayli'), 'ana') : dug('Yayından kaldır', karar(h, 'bekliyor')), d === 'bekliyor' && dug('Reddet', karar(h, 'red')),
+      if (d === 'onayli' && sahip && n.liste.some((h) => h.ornek)) { const u = el('div', null, 'satir'); u.append(el('p', 'Örnek anıları site yazdı; defterde "Örnek anı" etiketiyle, gerçek hatıraların altında görünürler. Silinen geri gelmez.', 'yardim'), dug('Bütün örnekleri sil', () => confirm('Sitenin yazdığı bütün örnek anılar silinsin mi? Ziyaretçi hatıralarına dokunulmaz.') && iste('/yonetim/ornek', { tamam: true }), 'kirmizi')); $('liste').append(u); }
+      return [n, 'Burada hatıra yok.', (h) => h.ornek ? kart([yerBag(h.yer), ' · ', el('span', 'Örnek anı, siteden', 'etiket')], h.metin, [dug('Sil', () => confirm('Kalıcı olarak silinsin mi? Geri alınamaz.') && karar(h, 'sil')(), 'kirmizi')]) : kart([yerBag(h.yer), ' · ', el('b', h.uye && !h.ad && !h.gizli ? 'İsimsiz üye' : kimAdi(h, 'İsimsiz, üye değil')), ' · ' + zaman(h.zaman), sakli(h)].filter(Boolean), h.metin, [
+        d !== 'onayli' ? dug('Yayınla', karar(h, 'onayli'), 'ana') : dug('Yayından kaldır', karar(h, 'bekliyor')), d === 'bekliyor' && dug('Yıldızla ve yayınla…', () => maskele({ ...h, tur: 'hatira', oneri: [] })), d === 'bekliyor' && dug('Reddet', karar(h, 'red')),
         d !== 'bekliyor' && dug('Sil', () => confirm('Kalıcı olarak silinsin mi? Geri alınamaz.') && karar(h, 'sil')(), 'kirmizi')])];
     } },
     sohbet: { ad: 'Sohbet', rozet: () => ozet.bildirilen, alt: [['bildirilen', 'Bildirilen'], ['son', 'Bütün iletiler']], async ciz(d) {
       const n = await iste('/yonetim/sohbet' + sorgu({ tur: d })), u = el('div', null, 'satir');
       u.append(el('p', n.acik ? 'Sohbet açık.' : 'Sohbet kapalı; kimse yazamaz.'), dug(n.acik ? 'Sohbeti kapat' : 'Sohbeti aç', () => iste('/yonetim/ayar', { sohbet: !n.acik }), n.acik ? '' : 'ana'));
-      $('liste').append(u); aramaKutusu('İleti, ad ya da yer ara');
+      $('liste').append(u);
+      if (sahip && n.yoklama) { const q = n.yoklama, k = el('div', null, 'satir'); k.append(...[el('p', "İzmir'e soruyoruz: " + (q.acik ? '' : 'kapalı. ') + q.soru.tr + ' ' + q.siklar.map((x, i) => x.tr + ' ' + q.n[i]).join(', ')), dug(q.acik ? 'Soruyu kapat' : 'Soruyu aç', () => iste('/yonetim/yoklama', { is: q.acik ? 'kapat' : 'ac' })), q.n[0] + q.n[1] > 0 && dug('Sayımı sıfırla', () => confirm('Bu sorunun oyları silinsin mi? Geri alınamaz.') && iste('/yonetim/yoklama', { is: 'sifirla' }))].filter(Boolean)); $('liste').append(k); }
+      aramaKutusu('İleti, ad ya da yer ara');
       return [n, d === 'son' ? 'Henüz ileti yok.' : 'Bildirilen ileti yok.', (m) => kart([el('b', kimAdi(m)), ' · ' + zaman(m.zaman) + (m.yer ? ' · ' + m.yer : '') + (m.n ? ' · ' + m.n + ' bildirim' : ''), m.durum !== 'acik' && el('span', m.durum === 'bekliyor' ? 'Takılanlarda bekliyor' : 'Yayından kalktı', 'etiket'), sakli(m)].filter(Boolean), m.metin, [
         (m.n || m.durum === 'gizli') && dug('Sorun yok', () => iste('/yonetim/mesaj', { id: m.id, is: 'geri' }), 'ana'), dug('Sil', () => iste('/yonetim/mesaj', { id: m.id, is: 'sil' })), dug('Sil ve engelle…', async () => { if (await engelle(kimAdi(m), { mesaj: m.id }) === false) return false; await iste('/yonetim/mesaj', { id: m.id, is: 'sil' }); }, 'kirmizi')], m.durum === 'acik' ? '' : 'gizli')];
     } },

@@ -35,7 +35,8 @@ module.exports = ({ vt, Hata, sayi, say, temiz, suz, ILETI, uye, sayfali, haberV
   const yay = (o) => { const s = `data: ${JSON.stringify(o)}\n\n`; hatlar.forEach((_, r) => r.write(s)); };
   let sonKisi = -1;
   setInterval(() => { hatlar.forEach((_, r) => { if (r.writableLength > 262144) r.destroy(); else r.write(': \n\n'); }); }, 25000).unref();
-  setInterval(() => { if (hatlar.size !== sonKisi) { sonKisi = hatlar.size; yay({ t: 'kisi', n: sonKisi }); } }, 5000).unref();
+  const kisi = () => new Set(hatlar.values()).size; // iki sekme açan bir kişidir
+  setInterval(() => { if (kisi() !== sonKisi) { sonKisi = kisi(); yay({ t: 'kisi', n: sonKisi }); } }, 5000).unref();
   function akis(q, r, kim) {
     let n = 0;
     hatlar.forEach((k) => { if (k === kim) n++; });
@@ -86,7 +87,7 @@ module.exports = ({ vt, Hata, sayi, say, temiz, suz, ILETI, uye, sayfali, haberV
     // Son 50 ileti; "once" verilirse ondan önceki 50. b: isteyenin kendi iletisi (adını gizlese de silebilsin)
     son: (once, u) => {
       const l = S.son.all(Number(once) > 0 ? Number(once) : Number.MAX_SAFE_INTEGER), dahasi = l.length > SAYFA;
-      return { acik: acik(), kisi: hatlar.size, dahasi, liste: l.slice(0, SAYFA).reverse().map((m) => ({ ...disari(m), b: u && m.uye === u.id ? 1 : undefined })) };
+      return { acik: acik(), kisi: kisi(), dahasi, liste: l.slice(0, SAYFA).reverse().map((m) => ({ ...disari(m), b: u && m.uye === u.id ? 1 : undefined })) };
     },
     kendiSil: (b, u) => { const m = S.bul.get(Number(b.id) || 0); if (!m || m.uye !== u.id) return { tamam: false }; kaldir(m.id); return { tamam: true }; },
     bul: (id) => S.bul.get(Number(id) || 0),
