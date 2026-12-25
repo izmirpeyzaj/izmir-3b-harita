@@ -806,7 +806,7 @@
       vertexShader: 'uniform float t, kuyruk; varying vec3 vN; varying vec3 vG; varying float vY; void main(){ vec3 p = position; p.y += sin(t * 4.5 + p.x * 1.5) * .34 * kuyruk * (1. - smoothstep(-3.2, -.5, p.x)); vec4 m = modelViewMatrix * vec4(p, 1.); vN = normalize(normalMatrix * normal); vG = normalize(-m.xyz); vY = position.y; gl_Position = projectionMatrix * m; }',
       fragmentShader: `uniform vec3 renk; uniform float t, gece, guc, kuyruk; varying vec3 vN; varying vec3 vG; varying float vY;
         void main(){ float k = pow(1. - abs(dot(normalize(vN), normalize(vG))), 1.6); float dalga = .82 + .18 * sin(vY * 5. - t * 1.3);
-        gl_FragColor = vec4(renk * (.16 + k) * dalga * guc * gece * (kuyruk > 0. ? smoothstep(-.5, .1, vY) : smoothstep(-.1, .7, vY)), 1.); }`
+        gl_FragColor = vec4(renk * (.16 + k) * dalga * guc * gece * (kuyruk > 0. ? 1. : smoothstep(-.1, .7, vY)), 1.); }`
     });
     // Birleşik tek ağ: parçalar IZ.birlestir ile toplanır, malzemesi ışıltıyla değişir
     function ruhAgi(g, mat) {
@@ -851,12 +851,12 @@
     kiz.castShadow = kiz.receiveShadow = kiz.visible = false;
     kizG.add(kiz);
     // Suda yakamoz halkası
-    const hale = new THREE.Mesh(new THREE.PlaneGeometry(13, 13).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+    const hale = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.6).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: zaman, gece, acik: { value: 1 } },
       vertexShader: 'varying vec2 vU; void main(){ vU = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       fragmentShader: `uniform float t, gece, acik; varying vec2 vU;
         float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
-        void main(){ float d = length(vU), dal = .5 + .5 * sin(d * 24. - t * 1.6); vec2 q = floor(vU * 46.); float pir = step(.955, h(q)) * smoothstep(.45, .1, length(fract(vU * 46.) - .5)) * (.5 + .5 * sin(t * 2.4 + h(q + 7.) * 40.));
+        void main(){ float d = length(vU), dal = .5 + .5 * sin(d * 24. - t * 1.6); vec2 q = floor(vU * 20.); float pir = step(.955, h(q)) * smoothstep(.45, .1, length(fract(vU * 20.) - .5)) * (.5 + .5 * sin(t * 2.4 + h(q + 7.) * 40.));
         gl_FragColor = vec4(vec3(.16, .8, .72) * gece * acik * smoothstep(1., .05, d) * (.16 + .16 * dal * (1. - d) + pir * .9), 1.); }`
     }));
     hale.visible = false;
@@ -865,11 +865,11 @@
       const i = [...Array(16).keys()].find((j) => { const x = -45 + Math.cos(j * 0.3927) * d, y = 34 + Math.sin(j * 0.3927) * d; return [...Array(12).keys()].every((n) => !araziKodu(x + Math.cos(n * 0.5236) * 9, y + Math.sin(n * 0.5236) * 9)); });
       if (i !== undefined) { kizYer = [-45 + Math.cos(i * 0.3927) * d, 34 + Math.sin(i * 0.3927) * d]; break; }
     }
-    kizG.scale.setScalar(1.35);
+    kizG.scale.setScalar(0.34);
     scene.add(kizG, hale);
-    // Deniz kızı gibi gezer: açık suda hedeften hedefe yüzer, arada sıçrar, arada dalıp başka yerden çıkar
+    // Deniz kızı gibi gezer: açık suda hedeften hedefe yüzer, hep su altındadır; yalnızca sıçradığında birkaç saniye görünür
     const acikSu = (x, y, pay) => x > KX0 + 14 && x < KX1 - 14 && y > KY0 + 14 && y < KY1 - 14 && [...Array(8).keys()].every((n) => !araziKodu(x + Math.cos(n * 0.7854) * pay, y + Math.sin(n * 0.7854) * pay));
-    const yuzen = { x: kizYer[0], y: kizYer[1], yon: 0.6, hedef: null, evre: 'yuz', t: 0, sure: 14, derin: 0, egim: 0, sicra: 0 };
+    const yuzen = { x: kizYer[0], y: kizYer[1], yon: 0.6, hedef: null, evre: 'yuz', t: 0, sure: 7, egim: 0, parla: 0 };
     function rotaSec() {
       let yedek = null;
       for (let i = 0; i < 60; i++) {
@@ -884,29 +884,29 @@
     function yuzdur(dt, secili) {
       const y = yuzen, fark = (a) => Math.atan2(Math.sin(a), Math.cos(a));
       y.t += dt;
-      if (vapur && y.evre === 'yuz' && Math.hypot(vapur.array[12] - y.x, -vapur.array[14] - y.y) < 9) { y.evre = 'dal'; y.t = 0; y.sure = 6; } // vapura yol verir
-      else if (secili && y.evre === 'dal') { y.evre = 'yuz'; y.t = 0; y.sure = 12; }
-      else if (y.t > y.sure) {
+      const vapurda = vapur && Math.hypot(vapur.array[12] - y.x, -vapur.array[14] - y.y) < 6; // vapurun dibinde sıçramaz
+      if (secili && !y.secili) y.sure = Math.min(y.sure, y.t + 1.2);
+      y.secili = secili;
+      if (y.t > y.sure && !(y.evre === 'yuz' && vapurda)) {
         y.t = 0;
-        if (y.evre === 'yuz' && (secili || Math.random() < 0.5)) { y.evre = 'sicra'; y.sure = 2.1; } else if (y.evre === 'yuz') { y.evre = 'dal'; y.sure = 6 + Math.random() * 6; } else { y.evre = 'yuz'; y.sure = 9 + Math.random() * 9; }
+        if (y.evre === 'yuz') { y.evre = 'sicra'; y.sure = 1.9; } else { y.evre = 'yuz'; y.sure = secili ? 3 + Math.random() * 2 : 8 + Math.random() * 9; }
       }
       if (!y.hedef || Math.hypot(y.hedef[0] - y.x, y.hedef[1] - y.y) < 6) y.hedef = rotaSec();
-      const dalgin = y.evre === 'dal', hiz = dalgin ? 4.6 : y.evre === 'sicra' ? 3.4 : secili ? 1.3 : 2.1;
+      const hiz = y.evre === 'sicra' ? 2.6 : secili ? 1.1 : 1.9;
       const onu = acikSu(y.x + Math.cos(y.yon) * 4, y.y + Math.sin(y.yon) * 4, 2.5);
       if (!onu && !y.dar) y.hedef = rotaSec();
       y.dar = !onu;
-      const don = fark(Math.atan2(y.hedef[1] - y.y, y.hedef[0] - y.x) - y.yon), enCok = dt * (onu ? (dalgin ? 1.3 : 0.7) : 3);
+      const don = fark(Math.atan2(y.hedef[1] - y.y, y.hedef[0] - y.x) - y.yon), enCok = dt * (onu ? 0.8 : 3);
       y.yon += THREE.MathUtils.clamp(don, -enCok, enCok);
       const nx = y.x + Math.cos(y.yon) * hiz * dt, ny = y.y + Math.sin(y.yon) * hiz * dt;
       if (acikSu(nx, ny, 2)) { y.x = nx; y.y = ny; }
-      const yaklas = Math.min(1, dt * 1.7), q = y.evre === 'sicra' ? y.t / y.sure : 0;
-      y.derin += ((dalgin ? 4.6 : 0) - y.derin) * yaklas;
-      y.sicra = Math.sin(q * Math.PI) * 3;
-      const egim = y.evre === 'sicra' ? 0.8 - q * 1.7 : dalgin && y.t < 2 ? -0.8 : Math.sin(zaman.value * 1.6) * 0.09;
-      y.egim += (egim - y.egim) * Math.min(1, dt * 5);
-      kizG.position.set(y.x, -0.75 + Math.sin(zaman.value * 1.6) * 0.16 - y.derin + y.sicra, -y.y);
+      // Su yüzü -0,55'te: yüzerken bütünüyle altında, sıçrarken yay çizip geri dalar
+      const havada = y.evre === 'sicra', q = havada ? Math.min(1, y.t / y.sure) : 0, yay = Math.sin(q * Math.PI);
+      y.egim += ((havada ? 0.85 - q * 1.7 : 0) - y.egim) * Math.min(1, dt * 7);
+      y.parla += ((havada ? 1.1 : 0.32) - y.parla) * Math.min(1, dt * 3);
+      kizG.position.set(y.x, -1.75 + yay * 1.75, -y.y);
       kizG.rotation.set(0, y.yon, y.egim);
-      hale.material.uniforms.acik.value = Math.max(0, 1 - y.derin / 2.2);
+      hale.material.uniforms.acik.value = y.parla;
     }
 
     // ---------- Vapurun ardında gevrek kapan martılar ----------
@@ -988,7 +988,7 @@
 
     ogeler.push(martiOge,
       { id: 'nemesis', ad: 'Pagos\'un iki Nemesis\'i', gece: true, yon: nemG.rotation.y, nokta: nemG.position.clone().add(new THREE.Vector3(0, 2.6, 0)), yaricap: 3, boy: 5.6, soz: ['Biri "kur" dedi, öteki "park yerini unutma" dedi.', 'Rüyana gireriz ama randevuyla.'], bilgi: 'Efsaneye göre Büyük İskender Pagos\'ta bir çınarın altında uyurken rüyasında iki Nemesis ona yeni Smyrna\'yı kurmasını söyledi (Pausanias).' },
-      { id: 'kiz', ad: 'Körfezin ışıklı kızı', gece: true, nokta: new THREE.Vector3(), yaricap: 3, boy: 3.6, soz: ['Son vapuru kaçırdım, yüzerek geçiyorum.', 'Fotoğrafımı çekme, saçım yakamoz içinde.'], bilgi: 'Bu deniz kızı bizim uydurmamız. Yakamoz ise gerçek: denizdeki tek hücreli canlılar geceleri mavi yeşil ışık saçar.' });
+      { id: 'kiz', ad: 'Körfezin ışıklı kızı', gece: true, nokta: new THREE.Vector3(), yaricap: 1.6, boy: 1.5, soz: ['Son vapuru kaçırdım, yüzerek geçiyorum.', 'Fotoğrafımı çekme, saçım yakamoz içinde.'], bilgi: 'Bu deniz kızı bizim uydurmamız. Yakamoz ise gerçek: denizdeki tek hücreli canlılar geceleri mavi yeşil ışık saçar.' });
     const acikOgeler = ogeler.filter((o) => o.nokta), kizO = ogeler[ogeler.length - 1];
 
     // ---------- Baloncuk ve küçük tabelalar ----------
@@ -1102,7 +1102,6 @@
           // Baloncuğu açıkken kamera onu izler
           if (acik === kizO && !ucus) { v.set(kizG.position.x - kizO.nokta.x, 0, kizG.position.z - kizO.nokta.z); camera.position.add(v); controls.target.add(v); }
           kizO.nokta.set(kizG.position.x, 1, kizG.position.z);
-          kizO.dalgin = yuzen.derin > 1.4;
           nemG.position.y = kale.max.y - 1.1 + Math.sin(zaman.value * 0.6) * 0.12;
         }
         martiGuncelle(dt, t);
