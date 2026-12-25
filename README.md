@@ -41,6 +41,7 @@ Kurulum ve derleme gerektirmez; `index.html` dosyasını açmak yeterlidir.
 | `js/yerkutu.js` | Harita açıldıktan sonra kurulan yerlerin kapladığı kutular; `node araclar/yer_kutusu.js` üretir, model ya da yer değişince yeniden çalıştırılır |
 | `js/semtler.js`, `js/seyret.js` | Aramada ve hatıra yazarken tanınan semt adları; panelleri çekip kamerayı gezdiren Seyret kipi |
 | `js/zaman.js` | Zaman yolculuğu: 1905'in Konak'ı ve Kordon'u ile bugünü yan yana (`#zaman`) |
+| `js/simdi.js`, `hatira/simdi.js`, `js/pazarlar.js` | "İzmir'de şu an": vapur, nöbetçi eczane, semt pazarları, barajlar. Canlı bilgiyi sunucu belediyenin açık verisinden alıp saklar; pazar listesini `python araclar/pazarlar.py` yeniler |
 | `js/topluluk.js`, `js/hatira.js`, `hatira/` | Üyelik, sohbet, hatıra defteri ve bülten kaydı: sitedeki bölümler ve ayrı çalışan küçük sunucusu (`izmir.cloud/hatira-api`). Yönetim paneli `/hatira-api/yonetim` (yönetici üyenin e-posta koduyla girilir), küfür ve reklam süzgeci `hatira/suzgec.js`; sınama: `node hatira/sinama.js` |
 | `js/ingilizce.js`, `js/ingilizce-yerler.js` | İngilizce sürümün sözlükleri; yalnız İngilizce seçilince yüklenir (`?dil=en`). Yeni Türkçe metnin karşılığı buraya eklenir |
 | `js/cografya.js`, `js/hatlar.js`, `js/cografya-dis.js` | Üretilen veri: arazi ve konumlar; yollar, raylar, duraklar, iskeleler; dış ilçeler |

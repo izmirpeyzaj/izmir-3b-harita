@@ -834,6 +834,7 @@
 
   // ---------- Girişler: Keşfet panelinin "Bugün" sekmesi (js/etkinlik.js) ----------
   function bugunCiz(kap) {
+    if (IZ.simdi) IZ.simdi.ciz(kap);
     gunBatimiCiz(kap);
     gunuAc();
     const [hedef, soru] = bilmece(D.gun), n = D.tahmin.length;

@@ -460,3 +460,27 @@ body.seyret > :not(#seyret, #sahne) { display: none !important; }
 .dokunma .dokunSayi { font-size: 13px; color: #555f6c; } .dokunma .dokunSayi:empty { display: none; }
 .dokunma .benimDe { min-height: 40px; padding: 0; color: #a8412a; font: 600 13.5px/1.3 var(--govde); text-align: left; text-decoration: underline; text-underline-offset: 3px; background: none; border: 0; }
 .kartHatira .dokun { color: var(--yazi); } .kartHatira .dokunSayi { color: var(--soluk); } .kartHatira .benimDe { color: inherit; }
+
+/* İzmir'de şu an (js/simdi.js) */
+.simdi { margin: 16px 0 22px; }
+.simdi h3, .kartVapur h3 { margin-top: 0; }
+.simdiHava { margin: 4px 0 10px; font-size: 15px; } .simdiHava:empty { display: none; } .simdiHava b { font-size: 19px; } .simdiHava small { color: var(--soluk); font-size: 13px; }
+.simdiUyari { display: block; margin-top: 4px; font-weight: 600; color: var(--kiremit); }
+.simdiBolum { border-top: 1px solid var(--kenar); } .simdiBolum:last-of-type { border-bottom: 1px solid var(--kenar); }
+.simdiBolum summary { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 2px; cursor: pointer; list-style: none; }
+.simdiBolum summary::-webkit-details-marker { display: none; }
+.simdiBolum summary > span { flex: 1; min-width: 0; } .simdiBolum summary b { display: block; font-size: 15px; } .simdiBolum summary small { font-size: 13px; color: var(--soluk); }
+.simdiBolum summary .ikon { flex: none; width: 21px; height: 21px; color: var(--kiremit); } .simdiBolum summary .ikon:last-child { width: 16px; height: 16px; color: var(--soluk); } .simdiBolum[open] summary .ikon:last-child { transform: rotate(90deg); }
+.simdiBolum summary:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.simdiIc { padding: 2px 2px 16px; }
+.simdiSec { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; } .simdiSec label { flex: none; font-size: 13.5px; font-weight: 600; } .simdiSec .alan { flex: 1; min-width: 0; margin: 0; height: 44px; }
+.simdiVapur, .simdiListe, .simdiBaraj { margin: 0; padding: 0; list-style: none; }
+.simdiVapur li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 7px 0; border-bottom: 1px solid var(--kenar); } .simdiVapur b { min-width: 86px; } .simdiVapur span { font-variant-numeric: tabular-nums; } .simdiVapur small { color: var(--soluk); }
+.simdiListe li { padding: 9px 0; border-bottom: 1px solid var(--kenar); } .simdiListe li > b, .simdiListe li > small, .simdiListe li > span { display: block; } .simdiListe small { font-size: 12.5px; color: var(--soluk); }
+.simdiListe .simdiIs { display: flex; flex-wrap: wrap; gap: 0 20px; } .simdiIs a { display: inline-flex; align-items: center; min-height: 40px; }
+.simdiGun { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; } .simdiGun button { min-height: 40px; padding: 0 11px; font-size: 13.5px; border: 1px solid var(--kenar); border-radius: 4px; } .simdiGun small { margin-left: 5px; font-size: 12px; }
+.simdiGun button[aria-pressed="true"] { font-weight: 600; color: var(--doluYazi); background: var(--dolu); border-color: var(--dolu); }
+.simdiBaraj li { display: grid; grid-template-columns: 1fr auto; gap: 5px 12px; padding: 8px 0; } .simdiBaraj b { font-weight: 600; } .simdiBaraj span { font-variant-numeric: tabular-nums; }
+.simdiBaraj i { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--dolu) var(--n), var(--kenar) var(--n)); }
+.simdi .simdiNot, .kartVapur .simdiNot { margin: 10px 0 0; font-size: 12.5px; color: var(--soluk); }
+.kartVapur { margin: 16px 0 0; }

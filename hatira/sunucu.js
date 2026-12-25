@@ -76,7 +76,7 @@ const temiz = (s, satirli) => String(s == null ? '' : s).normalize('NFC')
   .replace(/\r\n?/g, '\n').replace(satirli ? /[^\S\n]+/g : /\s+/g, ' ')
   .replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, '')
   .replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim();
-const hava = require('./hava');
+const hava = require('./hava'), simdi = require('./simdi');
 const yasakOku = () => S.yasaklar.all().sort((a, b) => a.soz.localeCompare(b.soz, 'tr'));
 let yasaklar = yasakOku();
 let kapali = new Set(); // site sahibinin panelden kapattığı kurallar
@@ -274,6 +274,7 @@ const sunucu = http.createServer(async (q, r) => {
     if (q.method === 'POST' && !KAYNAK.includes(q.headers.origin)) throw new Hata(403, 'Bu adresten gönderilemez.');
     if (is === 'GET /saglik') { S.bekleyen.get(); return bitir(200, { tamam: true }); }
     if (is === 'GET /hava') return bitir(200, await hava(), { 'Cache-Control': 'public, max-age=300' });
+    if (is === 'GET /simdi') return bitir(200, await simdi(), { 'Cache-Control': 'public, max-age=120' });
     if (is === 'GET /ozet') { const s = {}; S.sayilar.all().forEach((x) => { s[x.yer] = x.n; }); return bitir(200, { sayilar: s, son: S.son.all().map(disari) }, { 'Cache-Control': 'public, max-age=30' }); }
     if (is === 'GET /yoklama') return bitir(200, yoklama.durum(), { 'Cache-Control': 'public, max-age=15' });
     if (is === 'POST /yoklama') return bitir(200, yoklama.oy(await govde(q), kim));

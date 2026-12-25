@@ -44,7 +44,7 @@
     uygula();
   }
   IZ.hava = {
-    gunes, durum, cevir,
+    gunes, durum, cevir, olcum: () => son,
     bagla(g) { gok = g; uygula(); g.modSec('simdi', true); setTimeout(tazele, 0); setInterval(tazele, 300000); document.addEventListener('visibilitychange', tazele); },
     // Sınama: { kod, bulut, derece } ve saat kayması (saat)
     dene(v, saat) { son = v; saatFarki = (saat || 0) * 3600000; sonIstek = Date.now(); uygula(); }

@@ -3,9 +3,19 @@
 const { spawn } = require('child_process'), assert = require('assert'), fs = require('fs'), os = require('os'), yol = require('path');
 const kl = fs.mkdtempSync(yol.join(os.tmpdir(), 'hatira-')), PORT = 18000 + process.pid % 2000, A = 'sinama-anahtari-sinama-anahtari', K = `http://127.0.0.1:${PORT}/hatira-api`;
 // Hava servisinin yerine geçen küçük sunucu: gerçek servise sınamada gidilmez
-let havaIstek = 0;
-const havaS = require('http').createServer((q, r) => { havaIstek++; r.end(JSON.stringify({ current: { temperature_2m: 11.6, weather_code: 61, cloud_cover: 100 } })); }).listen(PORT + 1).unref();
-const s = spawn(process.execPath, [yol.join(__dirname, 'sunucu.js')], { env: { ...process.env, HATIRA_ANAHTAR: A, HATIRA_VERI: yol.join(kl, 'a.db'), HATIRA_KAYNAK: 'https://izmir.cloud', POSTA_DOSYA: yol.join(kl, 'posta'), PORT, HAVA_ADRES: 'http://127.0.0.1:' + (PORT + 1) + '/' }, stdio: ['ignore', 'pipe', 'inherit'] });
+let havaIstek = 0, simdiIstek = 0;
+// Belediyenin açık verisi yerine geçen küçük sunucu
+const bugun = new Date(Date.now() + 10800000).toISOString().slice(0, 10), dun = new Date(Date.now() - 75600000).toISOString().slice(0, 10);
+function simdiS(q, r) {
+  simdiIstek++;
+  const e = (Adi, BolgeId, gun) => ({ Tarih: gun + 'T00:00:00', LokasyonX: '38.42', LokasyonY: '27.14', Adi, BolgeId, Bolge: 'BÖLGE', BolgeAciklama: '', Telefon: '02324619045', Adres: 'Bir <b>sokak</b>' });
+  const s = (KalkisSaati, IptalMi) => ({ KalkisSaati, IptalMi, VarisYerleri: [{ iskeleAdi: 'Bostanlı' }], arabaliVapurSeferi: false });
+  r.end(JSON.stringify(q.url.includes('eczane') ? [e('ESKİ ECZANE', 6, dun), e('BALÇOVA ECZANESİ', 6, bugun), e('YENİ BÖLGE', 9999, bugun)]
+    : q.url.includes('baraj') ? { date: bugun, data: [{ occupancyRate: 38.73, damWellFacility: { name: 'Tahtalı Barajı' } }, { occupancyRate: null, damWellFacility: { name: 'Bozuk' } }] }
+      : { seferler: q.url.includes('/1/') ? [s('00:45:00', null), s('08:00:00', true), s('23:59:00', null)] : [] }));
+}
+const havaS = require('http').createServer((q, r) => { if (q.url.startsWith('/s/')) return simdiS(q, r); havaIstek++; r.end(JSON.stringify({ current: { temperature_2m: 11.6, weather_code: 61, cloud_cover: 100 } })); }).listen(PORT + 1).unref();
+const s = spawn(process.execPath, [yol.join(__dirname, 'sunucu.js')], { env: { ...process.env, HATIRA_ANAHTAR: A, HATIRA_VERI: yol.join(kl, 'a.db'), HATIRA_KAYNAK: 'https://izmir.cloud', POSTA_DOSYA: yol.join(kl, 'posta'), PORT, HAVA_ADRES: 'http://127.0.0.1:' + (PORT + 1) + '/', SIMDI_ADRES: 'http://127.0.0.1:' + (PORT + 1) + '/s', SIMDI_BARAJ: 'http://127.0.0.1:' + (PORT + 1) + '/s/baraj' }, stdio: ['ignore', 'pipe', 'inherit'] });
 const iste = async (p, veri, ek = {}) => { const y = await fetch(K + p, { method: veri ? 'POST' : 'GET', headers: { Origin: 'https://izmir.cloud', 'Content-Type': 'application/json', 'X-Forwarded-For': '1.1.1.1', ...ek }, body: veri && JSON.stringify(veri) }); return [y.status, await y.json()]; };
 const yon = { Authorization: 'Bearer ' + A }, h = (m, e) => ({ yer: 'asansor', metin: m, onay: true, ...e }), ip = (a) => ({ 'X-Forwarded-For': a });
 const posta = () => fs.readFileSync(yol.join(kl, 'posta'), 'utf8').trim().split('\n').map((x) => JSON.parse(x)), bekle = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -74,6 +84,12 @@ async function uyeOl(p, ad, ek) {
     for (let i = 0; i < 19; i++) await olmali(d({ id: g.id }), 200); await olmali(d({ id: g.id }), 429, 'aynı bağlantı sayıyı şişirememeli'); await olmali(d({ id: g.id }, ip('6.6.6.2')), 200); assert.equal((await son()).dokunan, 20);
     await olmali(d({ id: g.id }, { Origin: 'https://kotu.example' }), 403); await olmali(d({ id: 'yok' }), 404); await olmali(d({ id: g.id, geri: null }), 200);
     await iste('/yonetim/karar', { id: g.id, karar: 'sil' }, yon); assert.equal((await olmali(d({ id: g.id, geri: 'x' }), 200)).n, 0, 'hatıra silinince işaretleri de gitmeli');
+  }
+
+  { // İzmir'de şu an: yalnız geçerli nöbet, iptal ve gece yarısı seferleri dışarıda, bütün ziyaretçilere tek istek
+    const [a] = await Promise.all([iste('/simdi'), iste('/simdi'), iste('/simdi')]), s = a[1], n = simdiIstek; await iste('/simdi'); assert.equal(simdiIstek, n, 'kaynak yeniden sorulmamalı'); assert.equal(n, 10);
+    assert.deepEqual(s.eczane.liste.map((x) => [x.ad, x.ilce]), [['BALÇOVA ECZANESİ', 'Balçova'], ['YENİ BÖLGE', '']]); assert(!/[<>]/.test(JSON.stringify(s))); assert.deepEqual(s.eczane.liste[0].k, [38.42, 27.14]);
+    assert.equal(s.vapur.gun, bugun); assert.deepEqual(s.vapur.iskele.Konak, [['23:59', ['Bostanlı']]]); assert.deepEqual(s.baraj, { gun: bugun, liste: [['Tahtalı Barajı', 38.73]] });
   }
 
   // Hatıra defteri
