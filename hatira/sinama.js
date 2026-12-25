@@ -125,7 +125,19 @@ async function uyeOl(p, ad, ek) {
     await bekle(2050); const g = await olmali(iste('/gonder', h('Bu casino burada mıydı, hatırlayan var mı', { adsiz: true }), uc[2]), 200); assert(g.bekliyor);
     const [x] = await al(); assert.deepEqual([x.uyeAd, x.oneri], ['Fatma', [1]]); await olmali(iste('/yonetim/uye', { hatira: x.id, is: 'engelle', sure: 'saat' }, yon), 200); await olmali(iste('/sohbet/yaz', { metin: 'Deneme' }, uc[2]), 403);
     await iste('/yonetim/uye', { hatira: x.id, is: 'ac' }, yon); await olmali(karar(x, 'maskele', { kelimeler: x.oneri }), 200); assert(await acikMi('Bu *** burada')); assert.equal((await iste('/sil', { id: x.id }, uc[2]))[1].tamam, true);
-    assert(!posta().some((m) => /süzgece/.test(m.duz)), 'site sahibi yokken e-posta gitmemeli');
+    assert(!posta().some((m) => /kararınızı/.test(m.duz)), 'site sahibi yokken e-posta gitmemeli');
+  }
+  { // Profil fotoğrafı: ek bilgileri atılır, onaya dek sohbette görünmez, adını gizleyende hiç görünmez
+    const par = (t, g) => { const b = Buffer.alloc(4 + g.length); b[0] = 255; b[1] = t; b.writeUInt16BE(g.length + 2, 2); g.copy(b, 4); return b; }, sof = (y, x) => { const b = Buffer.alloc(15); b[0] = 8; b.writeUInt16BE(y, 1); b.writeUInt16BE(x, 3); return b; };
+    const jpg = (y = 192, x = 192) => Buffer.concat([Buffer.from([255, 216]), par(0xe1, Buffer.from('Exif GIZLIKONUM')), par(0xc0, sof(y, x)), par(0xda, Buffer.alloc(10)), Buffer.alloc(100, 7), Buffer.from([255, 217])]), yukle = (b, c, onay = true) => iste('/uye/foto', { foto: b.toString('base64'), onay }, c);
+    await olmali(yukle(jpg()), 401); await olmali(yukle(jpg(), uc[2], false), 400); await olmali(yukle(jpg(5000, 5000), uc[2]), 400, 'ölçü'); await olmali(yukle(Buffer.from('<svg onload=1>'.repeat(20)), uc[2]), 400); await olmali(yukle(Buffer.alloc(120000, 65), uc[2]), 413).catch(() => {});
+    const f = await olmali(yukle(jpg(), uc[2]), 200), al = async (k) => { const y = await fetch(K + '/foto?k=' + k); return [y.status, y.headers.get('content-type'), Buffer.from(await y.arrayBuffer()).toString('latin1')]; }; assert(f.bekliyor);
+    const [st, tip, ic] = await al(f.foto); assert.equal(st, 200); assert.equal(tip, 'image/jpeg'); assert(!ic.includes('GIZLIKONUM'), 'ek bilgi atılmalı'); assert.equal((await al('yok'))[0], 404);
+    await bekle(2050); await olmali(iste('/sohbet/yaz', { metin: 'Fotoğraflı selam' }, uc[2]), 200); const son = async () => (await iste('/sohbet'))[1].liste.at(-1); assert.equal((await son()).foto, undefined, 'onaysız foto görünmemeli');
+    const x = (await iste('/yonetim/takilan', null, yon))[1].liste[0]; assert.deepEqual([x.tur, x.foto, x.ad], ['foto', f.foto, 'Fatma']);
+    await olmali(iste('/yonetim/takilan', { tur: 'foto', id: x.id, foto: 'baska', is: 'yayinla' }, yon), 404, 'değişmiş foto onaylanmamalı'); await olmali(iste('/yonetim/takilan', { tur: 'foto', id: x.id, foto: x.foto, is: 'yayinla' }, yon), 200); assert.equal((await son()).foto, f.foto);
+    await bekle(2050); await iste('/sohbet/yaz', { metin: 'Adsız ve fotoğrafsız', gizli: true }, uc[2]); assert.equal((await son()).foto, undefined, 'adını gizleyenin fotoğrafı görünmemeli'); for (const m of (await iste('/sohbet', null, uc[2]))[1].liste) if (m.b) await iste('/sohbet/sil', { id: m.id }, uc[2]);
+    await olmali(iste('/yonetim/uye', { id: x.id, is: 'fotoSil' }, yon), 200); assert.equal((await al(f.foto))[0], 404); assert.equal((await iste('/uye/ben', null, uc[2]))[1].uye.foto, undefined); await bekle(50); olaylar.length = 0;
   }
   // Yönetici üye: engeller, ama adres göremez ve yönetici atayamaz
   const veli = (await iste('/yonetim/uyeler?ara=veli', null, yon))[1].liste[0].id;
@@ -163,7 +175,7 @@ async function uyeOl(p, ad, ek) {
     const kural = (ad, deger, e = sh) => iste('/yonetim/yasak', { is: 'kural', ad, deger }, e), tel = () => iste('/gonder', h('Telefonum 0532 123 45 67 arayın, sıra ' + sira), { ...ip('6.6.7.' + ++sira) });
     assert.equal((await iste('/yonetim/yasak', null, sh))[1].kurallar.telefon, true); await olmali(kural('telefon', false, uc[1]), 403); await olmali(kural('olmayan', false), 400); const takildi = async (v, ad) => assert.equal(!!(await olmali(tel(), 200)).bekliyor, v, ad); await takildi(true);
     await olmali(kural('telefon', false), 200); await takildi(false, 'kural kapalıyken'); assert.equal((await iste('/yonetim/yasak', null, sh))[1].kurallar.telefon, false); await olmali(kural('telefon', true), 200); await takildi(true, 'yeniden açılınca');
-    const haber = posta().filter((m) => /süzgece takıldı/.test(m.konu + m.duz)); assert.equal(haber.length, 1, 'saatte en çok bir haber'); assert.equal(haber[0].kime, 'f@ornek.com'); assert(!haber[0].duz.includes('0532'));
+    const haber = posta().filter((m) => /kararınızı bekliyor/.test(m.konu + m.duz)); assert.equal(haber.length, 1, 'saatte en çok bir haber'); assert.equal(haber[0].kime, 'f@ornek.com'); assert(!haber[0].duz.includes('0532'));
     assert.equal((await iste('/uye/ben', null, sh))[1].uye.bekleyen > 0, true); assert.equal((await iste('/uye/ben', null, ali))[1].uye.bekleyen, undefined); await olmali(kural('haber', false), 200); assert.equal((await iste('/yonetim/yasak', null, sh))[1].kurallar.haber, false);
     Object.keys(yon).forEach((x) => delete yon[x]); Object.assign(yon, sh); // buradan sonra yönetim sahibin oturumuyla
   }

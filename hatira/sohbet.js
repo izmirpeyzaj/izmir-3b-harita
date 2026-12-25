@@ -11,7 +11,7 @@ module.exports = ({ vt, Hata, sayi, say, temiz, suz, ILETI, uye, sayfali, haberV
   if (!vt.prepare('PRAGMA table_info(mesaj)').all().some((k) => k.name === 'gizli')) vt.exec('ALTER TABLE mesaj ADD COLUMN gizli INTEGER NOT NULL DEFAULT 0');
   // takildi: süzgeçte hangi kurala takıldı. Durumu 'bekliyor' olan ileti yayımlanmaz, yöneticinin kararını bekler
   if (!vt.prepare('PRAGMA table_info(mesaj)').all().some((k) => k.name === 'takildi')) vt.exec("ALTER TABLE mesaj ADD COLUMN takildi TEXT NOT NULL DEFAULT ''");
-  const ALAN = 'm.id, m.uye, m.metin, m.yer, m.zaman, m.durum, m.gizli, u.ad, u.yonetici', ARA = "(:ara = '' OR instr(aranir(m.metin), :ara) OR instr(aranir(m.yer), replace(:ara, ' ', '-')) OR ((:sahip = 1 OR m.gizli = 0) AND instr(aranir(u.ad), :ara)))";
+  const ALAN = 'm.id, m.uye, m.metin, m.yer, m.zaman, m.durum, m.gizli, u.ad, u.yonetici, CASE WHEN m.gizli = 0 THEN (SELECT f.anahtar FROM foto f WHERE f.uye = m.uye AND f.durum = \'onayli\') END AS foto', ARA = "(:ara = '' OR instr(aranir(m.metin), :ara) OR instr(aranir(m.yer), replace(:ara, ' ', '-')) OR ((:sahip = 1 OR m.gizli = 0) AND instr(aranir(u.ad), :ara)))";
   const SEC = 'SELECT ' + ALAN + ' FROM mesaj m JOIN uye u ON u.id = m.uye ';
   const HEPSI = sayfali(ALAN, 'FROM mesaj m JOIN uye u ON u.id = m.uye WHERE ' + ARA, 'm.id DESC', SAYFA);
   const BILDIRILEN = sayfali(ALAN + ', (SELECT count(*) FROM sikayet s WHERE s.mesaj = m.id) AS n', 'FROM mesaj m JOIN uye u ON u.id = m.uye WHERE m.id IN (SELECT mesaj FROM sikayet) AND ' + ARA, 'm.id DESC', SAYFA);
@@ -28,7 +28,7 @@ module.exports = ({ vt, Hata, sayi, say, temiz, suz, ILETI, uye, sayfali, haberV
     ayar: vt.prepare('SELECT deger FROM ayar WHERE ad = ?'), ayarla: vt.prepare('INSERT OR REPLACE INTO ayar VALUES (?, ?)')
   };
   const ayarOku = (ad) => (S.ayar.get(ad) || { deger: '1' }).deger === '1', acik = () => ayarOku('sohbet'); // yazılmamış ayar açıktır
-  const disari = (m) => ({ id: m.id, ad: m.gizli ? '' : m.ad, y: m.yonetici && !m.gizli ? 1 : undefined, metin: m.metin, yer: m.yer || undefined, zaman: m.zaman });
+  const disari = (m) => ({ id: m.id, ad: m.gizli ? '' : m.ad, y: m.yonetici && !m.gizli ? 1 : undefined, foto: m.foto || undefined, metin: m.metin, yer: m.yer || undefined, zaman: m.zaman });
 
   // ---------- Akış ----------
   const hatlar = new Map(); // yanıt → kim

@@ -27,6 +27,7 @@
   .kirmizi { color: #a8412a; border-color: #a8412a; } .satir { display: flex; gap: 8px; margin-bottom: 14px; } .satir input { flex: 1; min-width: 0; } .satir > button { align-self: center; margin: 0; } .satir > p { margin: auto 0; } .gizli { opacity: .65; } .etiket { margin-left: 8px; padding: 2px 8px; font-size: 13px; background: #ede5d3; border-radius: 10px; }
   select { min-height: 44px; padding: 0 8px; font: inherit; border: 1px solid #b9b2a2; border-radius: 4px; background: #fff; } dialog { max-width: 420px; width: calc(100% - 32px); padding: 20px; color: inherit; background: #f8f3e8; border: 0; border-radius: 6px; } dialog::backdrop { background: rgba(12,25,45,.5); } dialog label { display: block; margin: 12px 0 6px; font-weight: 600; } dialog .tik { display: flex; gap: 8px; align-items: center; font-weight: 400; } dialog .tik input { width: 22px; min-height: 22px; } dialog select { width: 100%; }
   .kelimeler { display: flex; flex-wrap: wrap; gap: 6px; max-height: 45vh; overflow-y: auto; margin: 12px 0; padding: 2px; } .kelimeler button { min-height: 40px; padding: 0 10px; font-weight: 400; } .kelimeler [aria-pressed=true] { color: #fff; background: #a8412a; border-color: #a8412a; text-decoration: line-through; } .takilan { background: #f3d9cf; } mark { padding: 0 2px; color: inherit; background: #f6cdbd; border-radius: 2px; } #maskele { max-width: 560px; } #onizleme { margin: 0 0 14px; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; background: #fffdf7; border: 1px solid #ddd5c3; border-radius: 4px; } #maskele button:disabled { opacity: .5; cursor: default; }
+  .foto { display: block; width: 120px; height: 120px; margin: 8px 0; border-radius: 50%; object-fit: cover; background: #ede5d3; } .foto.kucuk { width: 44px; height: 44px; }
   form label { display: block; margin-bottom: 6px; font-weight: 600; } form button { margin-top: 12px; } #ileti:empty { display: none; } #ileti { color: #a8412a; font-weight: 600; }
 </style>
 </head>
@@ -118,7 +119,8 @@
   }
   // Kurallar kapatılınca silinmez; anahtar yeniden açılınca olduğu gibi sürer
   const KURAL = [['kufur', 'Küfür ve hakaret', 'Yaygın küfürler'], ['reklam', 'Reklam', 'Bahis, takipçi satışı, WhatsApp, Telegram gibi sözler'], ['eposta', 'E-posta adresi', 'ali@… ya da "ali (at) …" gibi yazımlar'], ['web', 'Web adresi', 'Bağlantılar ve site adları'], ['telefon', 'Telefon numarası', 'Aralıklı ya da yazıyla yazılanlar da'], ['yasak', 'Eklediğiniz kelimeler', 'Aşağıdaki liste; kapatınca liste silinmez'], ['sustur', 'Üst üste deneyeni sustur', 'Sohbette bir saatte üç kez yasak yazan, bir saat yazamaz'], ['haber', 'Takılan olunca e-posta gelsin', 'Site sahibine, en çok saatte bir']];
-  const TAKILDI = { kufur: 'Küfür', reklam: 'Reklam', eposta: 'E-posta adresi', web: 'Web adresi', telefon: 'Telefon numarası', yasak: 'Yasaklı kelime' };
+  const TAKILDI = { kufur: 'Küfür', reklam: 'Reklam', eposta: 'E-posta adresi', web: 'Web adresi', telefon: 'Telefon numarası', yasak: 'Yasaklı kelime', foto: 'Profil fotoğrafı' };
+  const fotoEl = (k, ad, sinif) => { const i = el('img', null, 'foto ' + (sinif || '')); i.src = KOK + '/foto?k=' + encodeURIComponent(k); i.alt = ad + ' profil fotoğrafı'; return i; };
   function kuralCiz(k) {
     const f = el('fieldset', null, 'kurallar'); f.append(el('legend', 'Neler yasak?'));
     KURAL.forEach(([id, ad, not]) => {
@@ -136,12 +138,12 @@
   }
   const BOLUM = {
     takilan: { ad: 'Takılanlar', rozet: () => ozet.takilan, async ciz() {
-      $('liste').append(el('p', 'Süzgece takılan sohbet iletileri ve hatıralar. Siz karar verene dek kimse görmez; sohbet iletileri 30 gün sonra kendiliğinden silinir.', 'yardim ekle')); aramaKutusu('Yazı, ad ya da yer ara');
-      const n = await iste('/yonetim/takilan' + sorgu({})), karar = (x, is, ek) => iste('/yonetim/takilan', { tur: x.tur, id: x.id, is, ...ek });
-      return [n, 'Süzgece takılan yazı yok.', (x) => {
-        const kim = x.uye ? kimAdi(x) || 'İsimsiz üye' : 'İsimsiz, üye değil', hedef = x.tur === 'sohbet' ? { mesaj: x.id } : { hatira: x.id }, cezali = x.uye && x.yonetici !== 2 && (!x.yonetici || sahip);
-        kart([x.tur === 'sohbet' ? 'Sohbet' : 'Hatıra', ' · ', el('b', kim), ' · ' + zaman(x.zaman), x.yer && ' · ', x.yer && yerBag(x.yer), el('span', TAKILDI[x.takildi] || x.takildi, 'etiket takilan'), sakli(x), x.engelli && el('span', 'Şu an yazamıyor', 'etiket')].filter(Boolean), isaretli(x), [
-          dug('Yıldızla ve yayınla…', () => maskele(x), 'ana'), dug('Olduğu gibi yayınla', () => confirm('Yazı hiç değiştirilmeden herkese görünecek. Yayınlansın mı?') && karar(x, 'yayinla')), dug('Reddet', () => karar(x, 'reddet')),
+      $('liste').append(el('p', 'Süzgece takılan sohbet iletileri ve hatıralar ile onay bekleyen profil fotoğrafları. Siz karar verene dek kimse görmez; sohbet iletileri 30 gün sonra kendiliğinden silinir.', 'yardim ekle')); aramaKutusu('Yazı, ad ya da yer ara');
+      const n = await iste('/yonetim/takilan' + sorgu({})), karar = (x, is, ek) => iste('/yonetim/takilan', { tur: x.tur, id: x.id, foto: x.foto, is, ...ek });
+      return [n, 'Kararınızı bekleyen bir şey yok.', (x) => {
+        const kim = x.uye ? kimAdi(x) || 'İsimsiz üye' : 'İsimsiz, üye değil', hedef = x.tur === 'foto' ? { id: x.id } : x.tur === 'sohbet' ? { mesaj: x.id } : { hatira: x.id }, cezali = x.uye && x.yonetici !== 2 && (!x.yonetici || sahip);
+        kart([{ sohbet: 'Sohbet', hatira: 'Hatıra', foto: 'Üye' }[x.tur], ' · ', el('b', kim), ' · ' + zaman(x.zaman), x.yer && ' · ', x.yer && yerBag(x.yer), el('span', TAKILDI[x.takildi] || x.takildi, 'etiket takilan'), sakli(x), x.engelli && el('span', 'Şu an yazamıyor', 'etiket')].filter(Boolean), x.foto ? fotoEl(x.foto, kim) : isaretli(x), [
+          x.foto ? dug('Onayla', () => karar(x, 'yayinla'), 'ana') : dug('Yıldızla ve yayınla…', () => maskele(x), 'ana'), !x.foto && dug('Olduğu gibi yayınla', () => confirm('Yazı hiç değiştirilmeden herkese görünecek. Yayınlansın mı?') && karar(x, 'yayinla')), dug('Reddet', () => karar(x, 'reddet')),
           x.uye && dug('Reddet ve uyar', () => karar(x, 'reddet', { uyar: true })), cezali && dug('Reddet ve engelle…', async () => { if (await engelle(kim, hedef) === false) return false; await karar(x, 'reddet').catch((h) => { if (h.kod !== 404) throw h; }); }, 'kirmizi'),
           cezali && x.engelli && dug('Engeli kaldır', () => iste('/yonetim/uye', { ...hedef, is: 'ac' }))]);
       }];
@@ -163,9 +165,9 @@
     uye: { ad: 'Üyeler', alt: [['', 'Hepsi'], ['1', 'Engelliler']], async ciz(d) {
       aramaKutusu(sahip ? 'Ad ya da e-posta ara' : 'Ad ara');
       const n = await iste('/yonetim/uyeler' + sorgu({ engelli: d }));
-      return [n, 'Üye bulunamadı.', (u) => kart([el('b', u.ad), ' · ' + u.posta + ' · ' + zaman(u.zaman) + ' tarihinden beri', u.yonetici > 0 && el('span', u.yonetici === 2 ? 'Site sahibi' : 'Yönetici', 'etiket'), u.engelli && el('span', u.engel < 0 ? 'Süresiz engelli' : zaman(u.engel) + ' tarihine kadar engelli', 'etiket')].filter(Boolean), u.engelli && u.neden ? u.neden : null, u.yonetici === 2 ? [] : [
+      return [n, 'Üye bulunamadı.', (u) => kart([el('b', u.ad), ' · ' + u.posta + ' · ' + zaman(u.zaman) + ' tarihinden beri', u.yonetici > 0 && el('span', u.yonetici === 2 ? 'Site sahibi' : 'Yönetici', 'etiket'), u.engelli && el('span', u.engel < 0 ? 'Süresiz engelli' : zaman(u.engel) + ' tarihine kadar engelli', 'etiket')].filter(Boolean), u.foto ? fotoEl(u.foto, u.ad, 'kucuk') : u.engelli && u.neden ? u.neden : null, u.yonetici === 2 ? [] : [
         u.engelli ? dug('Engeli kaldır', () => iste('/yonetim/uye', { id: u.id, is: 'ac' }), 'ana') : (!u.yonetici || sahip) && dug('Engelle…', () => engelle(u.ad, { id: u.id }), 'kirmizi'),
-        sahip && dug(u.yonetici ? 'Yöneticiliği al' : 'Yönetici yap', () => (u.yonetici || confirm(u.ad + ' hatıraları onaylayabilecek, ileti silebilecek ve üye engelleyebilecek. Yönetici yapılsın mı?')) && iste('/yonetim/uye', { id: u.id, is: 'yonetici', deger: !u.yonetici }))])];
+        u.foto && dug('Fotoğrafı kaldır', () => confirm(u.ad + ' adlı üyenin fotoğrafı silinsin mi?') && iste('/yonetim/uye', { id: u.id, is: 'fotoSil' })), sahip && dug(u.yonetici ? 'Yöneticiliği al' : 'Yönetici yap', () => (u.yonetici || confirm(u.ad + ' hatıraları onaylayabilecek, ileti silebilecek ve üye engelleyebilecek. Yönetici yapılsın mı?')) && iste('/yonetim/uye', { id: u.id, is: 'yonetici', deger: !u.yonetici }))])];
     } },
     yasak: { ad: 'Yasaklı kelimeler', async ciz() {
       const f = el('form', null, 'ekle'), e = el('label', 'Yasaklanacak kelimeler'), g = el('textarea'), b = el('button', 'Hepsini ekle', 'ana');

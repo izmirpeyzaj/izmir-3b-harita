@@ -146,7 +146,7 @@
   function ciz(g) {
     const bas = el('div'), durum = el('p', 'hatiraBos', 'Hatıralar geliyor…'), liste = el('ul', 'hatiralar'), yer = seciliYer;
     bas.append(el('p', 'kesfetGiris', 'Bu şehrin asıl haritası hatıralarda. İlk vapur, ilk buluşma, dedenizin gevrekçisi: bir yere küçük bir anı bırakın.'));
-    const ac = dugme('Bir hatıra bırak', 'defter', () => { const f = form(), y = seciliYer || S.secili(); ac.replaceWith(f); f.querySelector(y ? 'textarea' : 'input').focus(); }, 'zBasla');
+    const ac = dugme('Bir hatıra bırak', 'defter', () => { const f = form(), y = seciliYer || S.secili(); ac.replaceWith(f); if (soru) { f.querySelector('textarea').placeholder = soru; soru = ''; } f.querySelector(y ? 'textarea' : 'input').focus(); }, 'zBasla');
     bas.append(ac);
     const baslik = el('h3', '', yer ? adi[yer] : 'Son hatıralar');
     g.append(bas, baslik);
@@ -161,7 +161,7 @@
     }).catch((e) => { durum.textContent = e.message; });
     if (hemenYaz) { hemenYaz = false; setTimeout(() => { if (ac.isConnected) ac.click(); }, 0); }
   }
-  let hemenYaz = false;
+  let hemenYaz = false, soru = '';
   K.bolumEkle({ id: 'hatiralar', ad: 'Hatıra defteri', ciz });
   // Sekmeye elle dokunulunca bütün defter açılır
   document.getElementById('sekme-hatiralar').addEventListener('click', () => { if (seciliYer) { seciliYer = ''; K.ac('hatiralar'); } });
@@ -174,7 +174,7 @@
   }
   const kartEkle = IZ.gurur.kartEkle;
   IZ.gurur.kartEkle = (v, kutu) => { kartEkle(v, kutu); kartDugmesi(v, kutu); };
-  IZ.hatira = { ac: () => { seciliYer = ''; K.ac('hatiralar'); } };
+  IZ.hatira = { ac: () => { seciliYer = ''; K.ac('hatiralar'); }, yaz: (s) => { seciliYer = ''; soru = s || ''; hemenYaz = true; K.ac('hatiralar'); } };
   if (location.hash === '#hatiralar') K.ac('hatiralar'); // bu dosya, adres okunduktan sonra yüklenir
   const acikKart = () => { if (S.secili()) kartDugmesi(S.secili(), document.getElementById('kartBaglantilar')); };
   acikKart();

@@ -1,4 +1,4 @@
-// Topluluk: ana ekranın üstünde Son hatıralar ve üyelik düğmeleri ile sohbetin son beş satırı. Sohbet aynı kutuda açılır.
+// Topluluk: ana ekranın üstünde iki ayrı kutu (Son hatıralar ve Sohbet, son üçer yazıyla); sağ üstte profil resmi ve menüsü.
 // Sunucusu hatira/ klasöründedir. Sunucusu olmayan kopyalarda (file://, GitHub Pages) hiçbiri eklenmez.
 (function () {
   'use strict';
@@ -23,20 +23,88 @@
 
   // ---------- Üyelik ----------
   let ben = null, hatiralar = [], sonraki = null;
-  const pencere = el('dialog'), uyeDugme = dugme('Üye ol', '', () => uyelikAc());
+  const pencere = el('dialog'), uyeDugme = el('button');
   pencere.id = 'uyelik';
   pencere.setAttribute('aria-labelledby', 'uyelikBaslik');
   pencere.addEventListener('keydown', (e) => e.stopPropagation());
   pencere.addEventListener('click', (e) => { if (e.target === pencere) pencere.close(); });
   pencere.addEventListener('close', () => { sonraki = null; });
   document.body.append(pencere);
-  const rozet = el('i', 'tYeni');
+  // ---------- Profil resmi: sağ üstte, dil düğmesinin yanında; dik telefonda başlıkta ----------
+  const rozet = el('i', 'pRozet'), menu = el('div', 'panel');
+  uyeDugme.id = 'profilDugme'; uyeDugme.type = 'button'; menu.id = 'profilMenu'; menu.hidden = true;
+  menu.setAttribute('role', 'group'); menu.setAttribute('aria-label', 'Profil');
+  const fotoYolu = (k) => adres + '/foto?k=' + encodeURIComponent(k);
+  // Fotoğraf yoksa adın baş harfi, ad da yoksa kişi simgesi
+  function resim(ad, k, sinif) {
+    const r = el('span', 'pResim ceviriYok ' + (sinif || ''));
+    r.setAttribute('aria-hidden', 'true');
+    const bos = () => { if (ad) { r.textContent = [...ad][0].toLocaleUpperCase('tr'); r.dataset.renk = [...ad].reduce((t, h) => t + h.codePointAt(0), 0) % 5; } else r.replaceChildren(IZ.ikon('kisi')); };
+    if (!k) { bos(); return r; }
+    const i = el('img'); i.alt = ''; i.src = fotoYolu(k); i.addEventListener('error', bos); r.append(i);
+    return r;
+  }
   function uyeYaz(yalnizSayi) {
-    uyeDugme.querySelector('span').textContent = ben ? ben.ad : 'Üye ol';
-    uyeDugme.classList.toggle('ceviriYok', !!ben);
-    rozet.textContent = ben && ben.bekleyen || ''; rozet.hidden = !rozet.textContent; uyeDugme.append(rozet);
-    uyeDugme.title = ben && ben.bekleyen ? 'Panelde kararınızı bekleyen yazılar var' : ben ? 'Üyeliğiniz' : 'Üye olun ya da giriş yapın';
-    if (!yalnizSayi) yazmaYeri();
+    const n = ben && ben.bekleyen, ad = ben ? n ? 'Panelde kararınızı bekleyen yazılar var' : 'Profil ve ayarlar' : 'Üye olun ya da giriş yapın';
+    rozet.textContent = n || ''; rozet.hidden = !n;
+    uyeDugme.title = ad; uyeDugme.setAttribute('aria-label', ad);
+    if (ben) uyeDugme.setAttribute('aria-expanded', String(!menu.hidden)); else { uyeDugme.removeAttribute('aria-expanded'); menuKapat(); }
+    if (yalnizSayi) return;
+    uyeDugme.replaceChildren(resim(ben && ben.ad, ben && ben.foto), rozet);
+    yazmaYeri();
+  }
+  const dik = window.matchMedia('(max-width: 720px) and (orientation: portrait)');
+  const profilYeri = () => { menuKapat(); if (dik.matches) document.getElementById('solBaslik').insertBefore(uyeDugme, document.getElementById('listeDugme')); else document.getElementById('dilDugme').after(uyeDugme); };
+  function menuKapat() { menu.hidden = true; if (ben) uyeDugme.setAttribute('aria-expanded', 'false'); }
+  function menuAc() {
+    const hata = el('p', 'formHata'), bas = el('div', 'pBas'), ad = el('div'), satirlar = [];
+    const islem = (yazi, simge, f, sinif) => dugme(yazi, simge, async (b) => { b.disabled = true; hata.textContent = ''; try { await f(); } catch (h) { hata.textContent = h.message; } b.disabled = false; }, sinif), cikildi = () => { ben = null; hatiralar = []; uyeYaz(); };
+    ad.append(el('b', 'ceviriYok', ben.ad), el('small', '', ben.engel || (ben.fotoBekliyor ? 'Fotoğrafınız onay bekliyor; şimdilik yalnız siz görüyorsunuz.' : ben.yonetici ? 'Yönetici' : 'Üye')));
+    bas.append(resim(ben.ad, ben.foto, 'buyuk'), ad);
+    if (ben.yonetici) {
+      const a = el('a'); a.href = adres + '/yonetim'; a.target = '_blank'; a.rel = 'noopener';
+      a.append(IZ.ikon('ayar'), el('span', '', 'Yönetim panelini aç')); if (ben.bekleyen) a.append(el('i', 'pRozet', ben.bekleyen));
+      satirlar.push(a);
+    }
+    satirlar.push(dugme(ben.foto ? 'Fotoğrafı değiştir' : 'Profil fotoğrafı ekle', 'kamera', () => { menuKapat(); fotoSec(); }));
+    if (ben.foto) satirlar.push(islem('Fotoğrafı kaldır', 'kapat', async () => { await iste('/uye/foto-sil', { tamam: true }); ben.foto = ben.fotoBekliyor = undefined; uyeYaz(); menuAc(); tazele().catch(() => {}); }));
+    satirlar.push(islem('Çıkış yap', 'dis', async () => { await iste('/uye/cik', { tamam: true }); cikildi(); }),
+      islem('Üyeliğimi sil', '', async () => { if (!window.confirm('Üyeliğiniz, sohbet iletileriniz ve bütün hatıralarınız silinsin mi? Geri alınamaz.')) return; await iste('/uye/sil', { tamam: true }); cikildi(); }, 'pSil'));
+    hata.setAttribute('role', 'alert');
+    menu.replaceChildren(bas, ...satirlar, hata);
+    const r = uyeDugme.getBoundingClientRect();
+    menu.style.top = r.bottom + 10 + 'px'; menu.style.right = Math.max(8, Math.min(window.innerWidth - r.right, window.innerWidth - 288)) + 'px';
+    menu.hidden = false; uyeDugme.setAttribute('aria-expanded', 'true');
+  }
+  uyeDugme.addEventListener('click', () => { if (!ben) uyelikAc(); else if (menu.hidden) menuAc(); else menuKapat(); });
+  window.addEventListener('pointerdown', (e) => { if (!menu.hidden && !e.target.closest('#profilMenu, #profilDugme')) menuKapat(); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { menuKapat(); uyeDugme.focus(); } });
+  window.addEventListener('resize', menuKapat);
+  // Fotoğraf tarayıcıda kareye kırpılıp küçültülür; asıl dosya hiçbir yere gitmez
+  function fotoSec() {
+    const g = el('input', 'pDosya'), tus = el('label', 'pSec', 'Fotoğraf seç'), kare = document.createElement('canvas'), [r, k] = tik('Fotoğrafımın, yönetici onayladıktan sonra sohbette adımın yanında herkese açık görünmesine ve aydınlatma metninde yazan sunucuda saklanmasına açık rıza veriyorum.');
+    let hazirMi = false;
+    kare.width = kare.height = 192; kare.className = 'pKare'; kare.hidden = true;
+    g.type = 'file'; g.accept = 'image/*'; g.id = tus.htmlFor = 'profilDosya';
+    const f = form([kare, g, tus, r], 'Fotoğrafı yükle', async () => {
+      if (!hazirMi) throw new Error('Önce bir fotoğraf seçin.');
+      if (!k.checked) throw new Error('Yüklemek için onay kutusunu işaretleyin.');
+      const n = await iste('/uye/foto', { foto: kare.toDataURL('image/jpeg', 0.85).split(',')[1], onay: true });
+      ben.foto = n.foto; ben.fotoBekliyor = n.bekliyor || undefined; uyeYaz(); tazele().catch(() => {});
+      sayfa(n.bekliyor ? 'Fotoğrafınız yöneticide' : 'Fotoğrafınız hazır', el('p', '', n.bekliyor ? 'Onaylanınca sohbette adınızın yanında görünecek. O zamana dek yalnız siz görürsünüz.' : 'Artık sohbette adınızın yanında görünüyor.'), form([], 'Tamam', async () => pencere.close()));
+    });
+    g.addEventListener('change', async () => {
+      const d = g.files[0], hata = f.querySelector('.formHata');
+      if (!d) return;
+      hata.textContent = '';
+      try {
+        const i = await createImageBitmap(d), b = Math.min(i.width, i.height), c = kare.getContext('2d');
+        c.fillStyle = '#fff'; c.fillRect(0, 0, 192, 192); c.imageSmoothingQuality = 'high';
+        c.drawImage(i, (i.width - b) / 2, (i.height - b) / 2, b, b, 0, 0, 192, 192); i.close();
+        hazirMi = true; kare.hidden = false; tus.textContent = 'Başka fotoğraf seç';
+      } catch (h) { hata.textContent = 'Bu dosya açılamadı. JPG ya da PNG seçin.'; }
+    });
+    sayfa('Profil fotoğrafınız', el('p', '', 'Kare biçiminde kırpılır. Yalnız size ait ya da kullanma hakkınız olan bir resim yükleyin.'), f, metinBagi());
   }
   async function benAl() { const n = await iste('/uye/ben'); ben = n.uye; hatiralar = n.hatiralar || []; uyeYaz(); if (hazir) tazele().catch(() => {}); if (ben && ben.uyari) uyar(); }
   // Yöneticinin düğmesinde, panelde bekleyenlerin sayısı durur
@@ -69,7 +137,7 @@
   }
   function metinBagi() { const p = el('p', 'kesfetKaynak'), a = el('a', '', 'Aydınlatma metni'); a.href = 'gizlilik.html'; a.target = '_blank'; a.rel = 'noopener'; p.append(a); return p; }
   function uyelikAc(neden) {
-    if (ben) return hesap();
+    if (ben) return menuAc();
     const [e, posta] = alan('E-posta adresiniz', { type: 'email', autocomplete: 'email', maxLength: 254 }), tuzak = el('input');
     tuzak.name = 'website'; tuzak.tabIndex = -1; tuzak.autocomplete = 'off'; tuzak.hidden = true;
     posta.value = uyelikAc.posta || '';
@@ -109,32 +177,14 @@
     }), metinBagi());
     ad.focus();
   }
-  function hesap() {
-    const is = el('div', 'kesfetIs'), hata = el('p', 'formHata'), ic = [];
-    if (ben.engel) ic.push(el('p', 'kesfetBilgi', ben.engel));
-    ic.push(el('p', '', 'Sohbete yazabilir, haritadaki yerlere hatıra bırakabilirsiniz.'));
-    if (ben.yonetici) { const a = el('a', 'uyelikPanel', 'Yönetim panelini aç'); a.href = adres + '/yonetim'; a.target = '_blank'; a.rel = 'noopener'; if (ben.bekleyen) ic.push(el('p', 'kesfetBilgi', ben.bekleyen + ' yazı kararınızı bekliyor.')); ic.push(a); }
-    is.append(dugme('Çıkış yap', '', async (b) => { b.disabled = true; try { await iste('/uye/cik', { tamam: true }); ben = null; hatiralar = []; uyeYaz(); pencere.close(); } catch (h) { hata.textContent = h.message; b.disabled = false; } }),
-      dugme('Üyeliğimi sil', '', async (b) => {
-        if (!window.confirm('Üyeliğiniz, sohbet iletileriniz ve bütün hatıralarınız silinsin mi? Geri alınamaz.')) return;
-        b.disabled = true;
-        try { await iste('/uye/sil', { tamam: true }); ben = null; hatiralar = []; uyeYaz(); pencere.close(); } catch (h) { hata.textContent = h.message; b.disabled = false; }
-      }));
-    hata.setAttribute('role', 'alert');
-    sayfa(ben.ad, ...ic, hata, is);
-    pencere.querySelector('h2').classList.add('ceviriYok');
-  }
   function gerek(islem, neden) { if (ben) return islem(); uyelikAc(neden); sonraki = islem; }
 
   // ---------- Kutu ----------
-  const kutu = el('section', 'panel'), ust = el('div', 'tMenu'), bas = el('div', 'tBas'), onizleme = el('button', 'tOnizleme ceviriYok'), sohbet = el('div', 'tSohbet'), liste = el('ol', 'tListe ceviriYok'), alt = el('div', 'tAlt');
+  const kutu = el('div'), hKart = el('section', 'panel tKart tHatiraKart'), sKart = el('section', 'panel tKart tSohbetKart'), bas = el('div', 'tBas'), onizleme = el('button', 'tOnizleme ceviriYok'), sohbet = el('div', 'tSohbet'), liste = el('ol', 'tListe ceviriYok'), alt = el('div', 'tAlt');
   kutu.id = 'topluluk';
-  kutu.setAttribute('aria-label', 'Topluluk');
-  const hatiraDugme = dugme('Son hatıralar', 'defter', () => { kucult(); if (IZ.hatira) IZ.hatira.ac(); else K.ac('hatiralar'); }, 'tHatira');
-  ust.append(hatiraDugme);
-  ust.append(uyeDugme);
+  hKart.setAttribute('aria-label', 'Son hatıralar'); sKart.setAttribute('aria-label', 'Sohbet');
   const kisi = el('small', 'tKisi'), okunmamis = el('i', 'tYeni'), katla = dugme('Gizle', '', () => { if (kutu.classList.contains('acik')) kucult(); else katlaYaz(!kutu.classList.contains('kapali'), true); }, 'tKatla');
-  const baslik = dugme('Sohbet', '', () => sohbetAc(), 'tBaslik');
+  const baslik = dugme('Sohbet', 'sohbet', () => sohbetAc(), 'tBaslik');
   okunmamis.hidden = true;
   baslik.append(okunmamis);
   bas.append(baslik, kisi, katla);
@@ -143,22 +193,45 @@
   liste.setAttribute('role', 'log'); liste.setAttribute('aria-label', 'Sohbet'); liste.tabIndex = 0;
   sohbet.append(liste, alt);
   sohbet.hidden = true;
-  kutu.append(ust, bas, onizleme, sohbet);
+  sKart.append(bas, onizleme, sohbet);
+  // Son hatıralar: kendi başlığı, kendi satırları, kendi "Gizle" düğmesi
+  const hBas = el('div', 'tBas'), hListe = el('div', 'tOnizleme ceviriYok'), H_KUCUK = 'izmir-hatira-kucuk';
+  const hKatla = dugme('Gizle', '', () => hKatlaYaz(!hKart.classList.contains('kapali'), true), 'tKatla'), hatirayaGit = () => { kucult(); if (IZ.hatira) IZ.hatira.ac(); else K.ac('hatiralar'); };
+  function hKatlaYaz(kapali, kaydet) { hKart.classList.toggle('kapali', kapali); hKatla.querySelector('span').textContent = kapali ? 'Göster' : 'Gizle'; if (kaydet) yaz('localStorage', H_KUCUK, kapali ? '1' : '0'); }
+  hBas.append(dugme('Son hatıralar', 'defter', hatirayaGit, 'tBaslik'), hKatla);
+  hKart.append(hBas, hListe);
+  // Yazı azken boş kalan satırları sitenin kendi soruları doldurur; "Bizden soru" etiketiyle, ziyaretçi yazısından ayrı görünür. Her gün değişir.
+  const SITE_ADI = EN ? 'We ask:' : 'Bizden soru:', GUN_NO = Math.floor(Date.now() / 86400000), gununki = (l, i) => l[(GUN_NO + i) % l.length];
+  const H_SORU = EN ? ['Who was with you on your first ferry ride?', 'Where did you first see the sea in İzmir?', 'Which street smells of your childhood?', 'Who did you meet under the Clock Tower?', 'What do you remember of the old İzmir Fair?', 'Where did you eat your best gevrek?', 'Which sunset on the Kordon can\'t you forget?', 'What would your grandparents tell about this city?', 'What surprised you on your first day in İzmir?']
+    : ['İlk vapura kiminle bindiniz?', 'İzmir\'de denizi ilk nereden gördünüz?', 'Çocukluğunuz hangi sokakta geçti?', 'Saat Kulesi\'nin altında kiminle buluştunuz?', 'Eski Fuar\'dan aklınızda ne kaldı?', 'En güzel gevreği nerede yediniz?', 'Kordon\'da hangi gün batımını unutamıyorsunuz?', 'Dedeniz, nineniz bu şehri nasıl anlatırdı?', 'İzmir\'e geldiğiniz ilk gün sizi ne şaşırttı?'];
+  const S_SORU = EN ? ['Where are you looking at the bay from today?', 'Boyoz with egg or without?', 'Where is the best breakfast in the city?', 'Kordon or Karşıyaka for sunset?', 'What are you doing in İzmir this weekend?', 'Which place should we add to the map?', 'Kumru: Çeşme style or classic?']
+    : ['Bugün körfeze nereden bakıyorsunuz?', 'Boyoz yumurtalı mı, yumurtasız mı?', 'Şehrin en güzel kahvaltısı nerede?', 'Gün batımı Kordon\'dan mı, Karşıyaka\'dan mı?', 'Bu hafta sonu İzmir\'de ne yapıyorsunuz?', 'Haritaya hangi yeri ekleyelim?', 'Kumru Çeşme usulü mü, klasik mi?'];
+  const SATIR = 3, onSatir = (kim, metin, sinif) => { const p = el('span', 'tSatir ' + (sinif || '')); p.append(el('b', '', kim), ' ' + metin.replace(/\n/g, ' ')); return p; };
+  function hatiraCiz(l) {
+    const satir = (ic, islem) => { const b = el('button', 'tTek'); b.type = 'button'; b.append(ic); b.addEventListener('click', islem); return b; };
+    const son = l.filter((h) => adi[h.yer]).slice(0, SATIR).map((h) => satir(onSatir(adi[h.yer], h.metin), hatirayaGit));
+    for (let i = 0; son.length < SATIR; i++) { const soru = gununki(H_SORU, i); son.push(satir(onSatir(SITE_ADI, soru, 'tSoru'), () => { kucult(); if (IZ.hatira) IZ.hatira.yaz(soru); })); }
+    son.push(satir(el('span', 'tKatil', EN ? 'Leave a memory' : 'Bir hatıra bırak'), () => { kucult(); if (IZ.hatira) IZ.hatira.yaz(); }));
+    hListe.replaceChildren(...son);
+  }
+  const hatiraAl = () => iste('/ozet').then((n) => hatiraCiz(n.son || []), () => {});
+  hatiraCiz([]); hatiraAl(); setInterval(() => { if (!document.hidden) hatiraAl(); }, 300000);
+  kutu.append(hKart, sKart);
   kutu.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (kutu.classList.contains('acik')) { kucult(); baslik.focus({ preventScroll: true }); } } else e.stopPropagation(); }); // yazarken harita kıpırdamasın
   document.body.append(kutu);
 
   let iletiler = [], dahasi = false, eskiAcik = false, acik = true, hazir = false, yeniSayisi = 0;
   function katlaYaz(kapali, kaydet) {
-    kutu.classList.toggle('kapali', kapali);
+    kutu.classList.toggle('kapali', kapali); sKart.classList.toggle('kapali', kapali);
     katla.querySelector('span').textContent = kapali ? 'Göster' : 'Gizle';
     if (kaydet) yaz('localStorage', KUCUK, kapali ? '1' : '0');
     if (!kapali) sayacYaz(0);
   }
   function sayacYaz(n) { yeniSayisi = n; okunmamis.hidden = !n; okunmamis.textContent = n > 99 ? '99+' : n; }
   function onizlemeCiz() {
-    const son = iletiler.slice(-5);
-    onizleme.replaceChildren(...(son.length ? son.map((m) => { const s = el('span', 'tSatir'); s.append(el('b', '', m.ad || YAZI.adsiz), ' ' + m.metin.replace(/\n/g, ' ')); return s; })
-      : [el('span', 'tBos', !hazir ? (EN ? 'Loading the chat…' : 'Sohbet geliyor…') : EN ? 'The chat is brand new. Be the first to say hello.' : 'Sohbet yeni açıldı. İlk selamı siz verin.')]), el('span', 'tKatil', EN ? 'Join the chat' : 'Sohbete katıl'));
+    const son = iletiler.slice(-SATIR), sorular = [];
+    for (let i = 0; son.length + sorular.length < SATIR; i++) sorular.push(onSatir(SITE_ADI, gununki(S_SORU, i), 'tSoru'));
+    onizleme.replaceChildren(...sorular, ...son.map((m) => onSatir(m.ad || YAZI.adsiz, m.metin)), el('span', 'tKatil', EN ? 'Join the chat' : 'Sohbete katıl'));
   }
   const saat = (t) => { const d = new Date(t), bugun = new Date().toDateString() === d.toDateString(); return d.toLocaleString(EN ? 'en-GB' : 'tr-TR', bugun ? { hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
   const YAZI = EN ? { sil: 'Delete', bildir: 'Report', engelle: 'Block for a day', bildirildi: 'Reported, thank you', soru: 'Delete this message?', engelSoru: ' will not be able to write for a day. Continue?', y: 'Moderator', islem: 'Message options', adsiz: 'Anonymous', dahasi: 'Load older messages' }
@@ -167,7 +240,7 @@
     const li = el('li'), u = el('div', 'tKim'), isler = el('div', 'tIs'), secenek = el('button', 'tSecenek', '⋯'), benimki = ben && (m.b || ben.ad === m.ad);
     li.dataset.id = m.id;
     li.classList.toggle('benim', !!benimki);
-    u.append(el('b', '', m.ad || YAZI.adsiz));
+    u.append(resim(m.ad, m.foto, 'kucuk'), el('b', '', m.ad || YAZI.adsiz));
     if (m.y) u.append(el('em', '', YAZI.y));
     u.append(el('small', '', saat(m.zaman)), secenek);
     secenek.type = 'button'; secenek.setAttribute('aria-label', YAZI.islem); secenek.setAttribute('aria-expanded', 'false');
@@ -220,7 +293,7 @@
       if (altta || m.b || (ben && m.ad === ben.ad)) liste.scrollTop = liste.scrollHeight;
     } else { kirp(); if (kutu.classList.contains('kapali')) sayacYaz(yeniSayisi + 1); }
     onizlemeCiz();
-    if (!kutu.classList.contains('acik') && sirali) { const s = onizleme.querySelectorAll('.tSatir'); if (s.length) s[s.length - 1].classList.add('geldi'); }
+    if (!kutu.classList.contains('acik') && sirali) { const s = onizleme.querySelectorAll('.tSatir:not(.tSoru)'); if (s.length) s[s.length - 1].classList.add('geldi'); }
   }
   function sil(idler) {
     iletiler = iletiler.filter((m) => !idler.includes(m.id));
@@ -272,7 +345,8 @@
     if (!acik) return alt.append(el('p', 'kesfetBilgi', 'Sohbet şu an kapalı. Yazılanları okuyabilirsiniz.'));
     if (ben && ben.engel) return alt.append(el('p', 'kesfetBilgi', ben.engel));
     if (!ben) return alt.append(el('p', '', 'Okumak herkese açık. Yazmak için üye olun, bir dakika sürer.'), dugme('Üye ol ve yaz', '', () => gerek(() => sohbetAc(true)), 'ana'));
-    alt.append(yerSec, uyari, yuzler, yazForm, altSatir);
+    const soru = el('p', 'tGunSoru ceviriYok'); soru.append(el('b', '', SITE_ADI + ' '), gununki(S_SORU, 0));
+    alt.append(soru, yerSec, uyari, yuzler, yazForm, altSatir);
     yerCiz();
   }
   yazi.addEventListener('focus', yerCiz);
@@ -349,8 +423,9 @@
   const kartEkle = IZ.gurur.kartEkle;
   IZ.gurur.kartEkle = (v, k) => { kartEkle(v, k); yerli = false; yerCiz(); };
   IZ.uyelik = { gerek, benim: (id) => hatiralar.includes(id), hatiraEkle: (id) => hatiralar.push(id), kim: () => ben };
-  katlaYaz(oku('localStorage', KUCUK) === '1');
-  onizlemeCiz(); yazmaYeri();
+  dik.addEventListener('change', profilYeri); document.body.append(menu); profilYeri();
+  katlaYaz(oku('localStorage', KUCUK) === '1'); hKatlaYaz(oku('localStorage', H_KUCUK) === '1');
+  onizlemeCiz(); uyeYaz();
   benAl().catch(() => {});
   baglan();
   const adresten = () => { if (location.hash === '#sohbet') sohbetAc(); };
