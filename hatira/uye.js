@@ -20,6 +20,7 @@ module.exports = ({ vt, Hata, ozet, sayi, say, rastgele, temiz, suz, bulten, say
     eskiEngel: vt.prepare('SELECT engel, neden FROM engelli WHERE posta = ?'), engelSakla: vt.prepare('INSERT OR REPLACE INTO engelli VALUES (?, ?, ?)'), engelBirak: vt.prepare('DELETE FROM engelli WHERE posta = ? OR (engel > 0 AND engel < ?)'),
     // posta: tam adres (herkes) · parca: adresin parçası (yalnız site sahibi)
     liste: sayfali('*', "FROM uye WHERE (:hepsi = 1 OR instr(adk, :ad) OR posta = :posta OR (:parca <> '' AND instr(posta, :parca))) AND (:engelli = 0 OR engel < 0 OR engel > :t)", 'id DESC', 30),
+    sahip: vt.prepare('SELECT 1 FROM uye WHERE yonetici = 2'), sahipSil: vt.prepare('UPDATE uye SET yonetici = 1 WHERE yonetici = 2'),
     sayi: vt.prepare('SELECT count(*) AS n, coalesce(sum(engel < 0 OR engel > ?), 0) AS e FROM uye')
   };
   const kisa = (s) => ozet(s).toString('hex'), kodlar = new Map(); // kodlar yalnız bellekte
@@ -92,6 +93,8 @@ module.exports = ({ vt, Hata, ozet, sayi, say, rastgele, temiz, suz, bulten, say
     kodIste, gir, kim, yazabilen, sil, engelle, engelli, engelYazi, temizle, bul: (id) => S.id.get(Number(id) || 0),
     cik: (q) => { const o = anahtar(q); if (o) S.oturumKapat.run(kisa(o)); return { 'Set-Cookie': cerez('', 0) }; },
     engelAc: (u) => { S.engel.run(0, '', u.id); S.engelBirak.run(kisa(u.posta), 0); }, yoneticiYap: (u, v) => S.yonetici.run(v ? 1 : 0, u.id),
+    // yonetici: 0 üye, 1 yönetici, 2 site sahibi (tek kişi)
+    sahipVar: () => !!S.sahip.get(), sahipYap: (u) => { S.sahipSil.run(); S.yonetici.run(2, u.id); },
     liste: (ara, yalnizEngelli, sayfa, sahip) => { const a = adAnahtari(ara), k = ara.toLowerCase(); return S.liste(sayfa, { hepsi: ara ? 0 : 1, ad: a || '-', posta: k, parca: sahip ? k : '', engelli: yalnizEngelli ? 1 : 0, t: Date.now() }); },
     sayi: () => S.sayi.get(Date.now())
   };

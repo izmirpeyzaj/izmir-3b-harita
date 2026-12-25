@@ -39,7 +39,7 @@ Kurulum ve derleme gerektirmez; `index.html` dosyasını açmak yeterlidir.
 | `ses/muzik/`, `araclar/muzik.py` | Fon müzikleri ve düzenlemeleri |
 | `js/sesler.js`, `js/sesverisi.js`, `js/hikaye.js`, `ses/rehber/` | Müzik, çevre ve menü sesleri; ses kayıtları; yer ve taksi hikâyeleri; sesli anlatımlar |
 | `js/zaman.js` | Zaman yolculuğu: 1905'in Konak'ı ve Kordon'u ile bugünü yan yana (`#zaman`) |
-| `js/topluluk.js`, `js/hatira.js`, `hatira/` | Üyelik, sohbet, hatıra defteri ve bülten kaydı: sitedeki bölümler ve ayrı çalışan küçük sunucusu (`izmir.cloud/hatira-api`). Yönetim paneli `/hatira-api/yonetim`, küfür ve reklam süzgeci `hatira/suzgec.js`; sınama: `node hatira/sinama.js` |
+| `js/topluluk.js`, `js/hatira.js`, `hatira/` | Üyelik, sohbet, hatıra defteri ve bülten kaydı: sitedeki bölümler ve ayrı çalışan küçük sunucusu (`izmir.cloud/hatira-api`). Yönetim paneli `/hatira-api/yonetim` (yönetici üyenin e-posta koduyla girilir), küfür ve reklam süzgeci `hatira/suzgec.js`; sınama: `node hatira/sinama.js` |
 | `js/ingilizce.js`, `js/ingilizce-yerler.js` | İngilizce sürümün sözlükleri; yalnız İngilizce seçilince yüklenir (`?dil=en`). Yeni Türkçe metnin karşılığı buraya eklenir |
 | `js/cografya.js`, `js/hatlar.js`, `js/cografya-dis.js` | Üretilen veri: arazi ve konumlar; yollar, raylar, duraklar, iskeleler; dış ilçeler |
 | `js/dis.js`, `js/yapilar-ilceler.js` | Merkezin dışındaki arazi ve yerleşimler; dış ilçelerin simge yapıları |

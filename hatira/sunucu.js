@@ -106,14 +106,15 @@ function gonder(b, u, kim) {
   return { tamam: true, id, silme: silme || undefined };
 }
 
-// Yönetim anahtarı "sahip"tir; yönetici yapılan üyeler kendi oturumlarıyla girer, e-posta adreslerini göremez ve yönetici atayamaz.
-function yetki(q, kim) {
+// Herkes panele kendi üyeliğiyle girer. Site sahibi (tek hesap) her şeyi görür; yönetici üyeler e-postaları ve gizlenen adları göremez, yönetici atayamaz.
+// Yönetim anahtarı yalnız sahip atanana dek paneli açar; sonrasında yalnız bülten aktarımında (araclar/bulten-uyeler.py) geçer.
+function yetki(q, kim, p) {
   if (sayi('y' + kim) >= 10) throw new Hata(429, 'Çok fazla yanlış deneme. 15 dakika sonra yeniden deneyin.');
   const v = /^Bearer (.+)$/.exec(q.headers.authorization || '');
-  if (v) { if (timingSafeEqual(ozet(v[1]), ANAHTAR_OZET)) return { sahip: true }; say('y' + kim, 900000); throw new Hata(401, 'Anahtar yanlış.'); }
+  if (v) { if (timingSafeEqual(ozet(v[1]), ANAHTAR_OZET) && (p === '/yonetim/bulten' || !uye.sahipVar())) return { sahip: true, anahtar: true }; say('y' + kim, 900000); throw new Hata(401, 'Anahtar yanlış.'); }
   const u = uye.kim(q);
   if (!u || !u.yonetici || uye.engelli(u)) throw new Hata(401, 'Yönetici girişi gerekiyor.');
-  return { sahip: false, uye: u };
+  return { sahip: u.yonetici === 2, uye: u };
 }
 const maske = (p) => p.replace(/^(.).*(@.*)$/, '$1•••$2');
 
@@ -157,10 +158,12 @@ function yonet(is, b, u, y) {
     }
     case 'GET /sohbet': { const n = sohbet.liste(u.searchParams.get('tur') === 'bildirilen', sayfa, { sahip: y.sahip ? 1 : 0, ara }); return { acik: sohbet.acik(), ...n, liste: n.liste.map((x) => ({ id: x.id, ad: x.gizli ? '' : x.ad, metin: x.metin, yer: x.yer, zaman: x.zaman, durum: x.durum, n: x.n || undefined, ...kimlik({ gizli: x.gizli, uyeAd: x.ad }, y) })) }; }
     case 'POST /mesaj': if (b.is === 'geri') sohbet.geri(b.id); else if (b.is === 'sil') sohbet.kaldir(Number(b.id) || 0); else throw new Hata(400, 'İstek anlaşılmadı.'); return { tamam: true };
-    case 'GET /uyeler': { const n = uye.liste(temiz(u.searchParams.get('ara')).slice(0, 254), u.searchParams.get('engelli') === '1', sayfa, y.sahip); return { ...n, liste: n.liste.map((x) => ({ id: x.id, ad: x.ad, posta: y.sahip ? x.posta : maske(x.posta), zaman: x.zaman, engelli: uye.engelli(x), engel: x.engel, neden: x.neden, yonetici: !!x.yonetici })) }; }
+    case 'GET /uyeler': { const n = uye.liste(temiz(u.searchParams.get('ara')).slice(0, 254), u.searchParams.get('engelli') === '1', sayfa, y.sahip); return { ...n, liste: n.liste.map((x) => ({ id: x.id, ad: x.ad, posta: y.sahip ? x.posta : maske(x.posta), zaman: x.zaman, engelli: uye.engelli(x), engel: x.engel, neden: x.neden, yonetici: x.yonetici })) }; }
     case 'POST /uye': {
       const m = b.mesaj && sohbet.bul(b.mesaj), h = uye.bul(m ? m.uye : b.id);
       if (!h) throw new Hata(404, 'Üye bulunamadı.');
+      if (b.is === 'sahip') { if (!y.anahtar) throw new Hata(403, 'Bu yapılamaz.'); uye.sahipYap(h); return { tamam: true }; }
+      if (h.yonetici === 2) throw new Hata(403, 'Bu, site sahibinin hesabı; değiştirilemez.');
       if (b.is === 'yonetici') { sahipGerek(); uye.yoneticiYap(h, b.deger === true); return { tamam: true }; }
       if (h.yonetici) sahipGerek();
       if (b.is === 'engelle') { uye.engelle(h, String(b.sure), temiz(b.neden)); if (b.temizle === true) sohbet.uyeyiTemizle(h.id); } else if (b.is === 'ac') uye.engelAc(h); else throw new Hata(400, 'İstek anlaşılmadı.');
@@ -219,7 +222,7 @@ const sunucu = http.createServer(async (q, r) => {
       return bitir(200, SAYFA.replaceAll('NONCE', n), { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex', 'Content-Security-Policy': `default-src 'none'; connect-src 'self'; script-src 'nonce-${n}'; style-src 'nonce-${n}'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'` });
     }
     if (p.startsWith('/yonetim/')) {
-      const y = yetki(q, kim);
+      const y = yetki(q, kim, p);
       return bitir(200, yonet(q.method + ' ' + p.slice(8), q.method === 'POST' ? await govde(q, false, p === '/yonetim/yasak' ? 1048576 : 8192) : {}, u, y));
     }
     throw new Hata(404, 'Bulunamadı.');

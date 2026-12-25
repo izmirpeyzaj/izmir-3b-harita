@@ -30,7 +30,7 @@
 <body>
 <main>
   <h1>Yönetim paneli</h1>
-  <form id="giris" hidden><p>Yönetici yapılmış üyeler, önce <a href="/">haritada</a> giriş yapıp bu sayfayı yenilesin. Site sahibi anahtarla girer.</p><label for="anahtar">Yönetim anahtarı</label><input id="anahtar" type="password" autocomplete="current-password" required><button class="ana">Aç</button></form>
+  <form id="giris" hidden><p>Yönetici hesabınızın e-postasını yazın, size altı haneli bir kod gönderelim.</p><label for="posta">E-posta adresiniz</label><input id="posta" type="email" autocomplete="email" required><div id="kodKutu" hidden><label for="kod">E-postanıza gelen kod</label><input id="kod" inputmode="numeric" autocomplete="one-time-code" maxlength="7"></div><div class="is"><button id="girisDugme" class="ana">Kod gönder</button><button id="basa" type="button" hidden>Başka adres ya da yeni kod</button></div></form>
   <nav id="bolumler" class="bol" aria-label="Bölümler" hidden></nav>
   <nav id="alt" aria-label="Süzgeç" hidden></nav>
   <p id="ileti" role="status"></p>
@@ -43,13 +43,13 @@
   <label class="tik"><input id="temizle" type="checkbox">Sohbetteki bütün iletilerini de sil</label>
   <div class="is"><button value="tamam" class="ana">Engelle</button><button value="">Vazgeç</button></div></form></dialog>
 <script nonce="NONCE">
-  const $ = (id) => document.getElementById(id), KOK = location.pathname.replace(/\/yonetim\/?$/, ''), AD = 'hatira-anahtar';
-  let anahtar = sessionStorage.getItem(AD) || '', bolum = 'hatira', alt = {}, ara = {}, sayfa = {}, sahip = false, ozet = {};
+  const $ = (id) => document.getElementById(id), KOK = location.pathname.replace(/\/yonetim\/?$/, '');
+  let bolum = 'hatira', alt = {}, ara = {}, sayfa = {}, sahip = false, ozet = {};
   async function iste(yol, veri) {
-    const y = await fetch(KOK + yol, { method: veri ? 'POST' : 'GET', headers: Object.assign({}, anahtar && { Authorization: 'Bearer ' + anahtar }, veri && { 'Content-Type': 'application/json' }), body: veri && JSON.stringify(veri) });
+    const y = await fetch(KOK + yol, { method: veri ? 'POST' : 'GET', headers: veri ? { 'Content-Type': 'application/json' } : {}, body: veri && JSON.stringify(veri) });
     const n = await y.json().catch(() => ({}));
     if (!y.ok) {
-      if (y.status === 401) { sessionStorage.removeItem(AD); anahtar = ''; $('giris').hidden = false; $('bolumler').hidden = $('alt').hidden = true; $('liste').textContent = ''; }
+      if (y.status === 401) { $('giris').hidden = false; $('bolumler').hidden = $('alt').hidden = true; $('liste').textContent = ''; }
       throw Object.assign(new Error(n.hata || 'Bağlantı kurulamadı.'), { kod: y.status });
     }
     return n;
@@ -108,7 +108,7 @@
     uye: { ad: 'Üyeler', alt: [['', 'Hepsi'], ['1', 'Engelliler']], async ciz(d) {
       aramaKutusu(sahip ? 'Ad ya da e-posta ara' : 'Ad ara');
       const n = await iste('/yonetim/uyeler' + sorgu({ engelli: d }));
-      return [n, 'Üye bulunamadı.', (u) => kart([el('b', u.ad), ' · ' + u.posta + ' · ' + zaman(u.zaman) + ' tarihinden beri', u.yonetici && el('span', 'Yönetici', 'etiket'), u.engelli && el('span', u.engel < 0 ? 'Süresiz engelli' : zaman(u.engel) + ' tarihine kadar engelli', 'etiket')].filter(Boolean), u.engelli && u.neden ? u.neden : null, [
+      return [n, 'Üye bulunamadı.', (u) => kart([el('b', u.ad), ' · ' + u.posta + ' · ' + zaman(u.zaman) + ' tarihinden beri', u.yonetici > 0 && el('span', u.yonetici === 2 ? 'Site sahibi' : 'Yönetici', 'etiket'), u.engelli && el('span', u.engel < 0 ? 'Süresiz engelli' : zaman(u.engel) + ' tarihine kadar engelli', 'etiket')].filter(Boolean), u.engelli && u.neden ? u.neden : null, u.yonetici === 2 ? [] : [
         u.engelli ? dug('Engeli kaldır', () => iste('/yonetim/uye', { id: u.id, is: 'ac' }), 'ana') : (!u.yonetici || sahip) && dug('Engelle…', () => engelle(u.ad, { id: u.id }), 'kirmizi'),
         sahip && dug(u.yonetici ? 'Yöneticiliği al' : 'Yönetici yap', () => (u.yonetici || confirm(u.ad + ' hatıraları onaylayabilecek, ileti silebilecek ve üye engelleyebilecek. Yönetici yapılsın mı?')) && iste('/yonetim/uye', { id: u.id, is: 'yonetici', deger: !u.yonetici }))])];
     } },
@@ -116,7 +116,7 @@
       const f = el('form', null, 'ekle'), e = el('label', 'Yasaklanacak kelimeler'), g = el('textarea'), b = el('button', 'Hepsini ekle', 'ana');
       g.id = e.htmlFor = 'sozler'; g.rows = 5; g.placeholder = 'Her satıra bir kelime\nkelime\nkelime*'; g.value = BOLUM.yasak.taslak || '';
       g.addEventListener('input', () => { BOLUM.yasak.taslak = g.value; });
-      f.append(e, g, el('p', 'Alt alta istediğiniz kadar yazın ya da yapıştırın; virgülle de ayırabilirsiniz. Sona * koyarsanız o sözle başlayan bütün kelimeler engellenir. Büyük harf ve Türkçe harf ayrımı yapılmaz. Yaygın küfürler, bağlantı, telefon ve reklam sözleri zaten engelli.', 'yardim'), b);
+      f.append(e, g, el('p', 'Alt alta istediğiniz kadar yazın ya da yapıştırın; virgülle de ayırabilirsiniz. Sona * koyarsanız o sözle başlayan bütün kelimeler engellenir. Büyük harf ve Türkçe harf ayrımı yapılmaz. Yaygın küfürler, reklam sözleri, e-posta, web adresi ve telefon numaraları zaten engelli.', 'yardim'), b);
       f.addEventListener('submit', async (o) => {
         o.preventDefault(); b.disabled = true; $('ileti').textContent = $('bilgi').textContent = '';
         try {
@@ -147,7 +147,7 @@
   async function ciz() {
     const t = ++tur;
     try {
-      await ozetAl(); if (anahtar) sessionStorage.setItem(AD, anahtar);
+      await ozetAl();
       if (t !== tur) return;
       $('ileti').textContent = ''; $('liste').textContent = '';
       const [n, bos, satir] = await BOLUM[bolum].ciz(secili());
@@ -157,10 +157,23 @@
       if (n.kutu) $('liste').append(n.kutu);
       n.liste.forEach(satir);
       sayfalar(n);
-    } catch (e) { $('ileti').textContent = e.kod === 401 && !$('anahtar').value && !ilkti ? '' : e.message; ilkti = true; }
+    } catch (e) { $('ileti').textContent = e.kod === 401 ? '' : e.message; }
   }
-  let ilkti = false;
-  $('giris').addEventListener('submit', (e) => { e.preventDefault(); anahtar = $('anahtar').value.trim(); $('anahtar').value = ''; ilkti = true; ciz(); });
+  function kodAdimi(v) { $('kodKutu').hidden = $('basa').hidden = !v; $('kod').required = v; $('posta').readOnly = v; $('girisDugme').textContent = v ? 'Giriş yap' : 'Kod gönder'; $('kod').value = ''; $(v ? 'kod' : 'posta').focus(); }
+  $('basa').addEventListener('click', () => { $('ileti').textContent = $('bilgi').textContent = ''; kodAdimi(false); });
+  $('giris').addEventListener('submit', async (e) => {
+    e.preventDefault(); $('ileti').textContent = $('bilgi').textContent = ''; $('girisDugme').disabled = true;
+    const posta = $('posta').value.trim();
+    try {
+      if ($('kodKutu').hidden) { await iste('/uye/kod', { posta }); kodAdimi(true); $('bilgi').textContent = 'Kodu gönderdik. Gelmezse istenmeyen klasörüne bakın.'; }
+      else {
+        const n = await iste('/uye/gir', { posta, kod: $('kod').value }), u = n.yeni ? null : (await iste('/uye/ben')).uye;
+        if (!u || !u.yonetici) { kodAdimi(false); throw new Error('Bu hesap yönetici değil.'); }
+        kodAdimi(false); await ciz();
+      }
+    } catch (h) { $('ileti').textContent = h.message; }
+    $('girisDugme').disabled = false;
+  });
   setInterval(() => { if (!$('bolumler').hidden && !document.hidden && !$('engel').open) ozetAl().catch(() => {}); }, 30000);
   ciz();
 </script>

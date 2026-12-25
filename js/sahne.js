@@ -751,9 +751,12 @@
     turDugme.querySelector('span').textContent = calisiyor ? 'Durdur ' + (turSira + 1) + '/' + turYerleri.length : 'Tur';
     turDugme.classList.toggle('calisiyor', calisiyor);
   }
+  // Bülten sorusu: üçüncü durak görülünce, tur sürerken; üçüncüde kesilirse o an; daha kısa turun sonunda
+  const turSor = (nasil) => { if (IZ.bulten && IZ.bulten.turSonu) IZ.bulten.turSonu(nasil); };
   function turDurdur() {
     if (turZaman === null) return;
     turZaman = null;
+    if (turSira >= 2) setTimeout(() => { if (turZaman === null) turSor('kesildi'); }, 900);
     if (IZ.rehber) IZ.rehber.sus();
     controls.autoRotate = false;
     turYaz(false);
@@ -762,7 +765,8 @@
   // Ses açıksa her durakta anlatım bitince ilerler
   const TUR_SIRA = ['saat-kulesi', 'kemeralti', 'kizlaragasi', 'agora', 'kadifekale', 'asansor', 'pasaport', 'ataturk-aniti', 'buyuk-efes', 'eski-hilton', 'ataturk-muzesi', 'kulturpark', 'alsancak-gari', 'karsiyaka-iskele', 'bergama-akropol', 'alacati', 'efes', 'sirince'];
   function turAdim() {
-    if (++turSira >= turYerleri.length) { turDurdur(); if (IZ.bulten && IZ.bulten.turSonu) IZ.bulten.turSonu(); return; }
+    if (++turSira >= turYerleri.length) { turDurdur(); turSor('bitti'); return; }
+    if (turSira === 3) turSor('suruyor');
     turZaman = 0;
     sec(turYerleri[turSira]);
     turYaz(true);

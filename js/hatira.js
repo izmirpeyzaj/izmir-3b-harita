@@ -105,7 +105,7 @@
     kutu.type = 'checkbox';
     riza.append(kutu, el('span', '', 'Hatıramın bu sitede herkese açık yayımlanmasına ve aydınlatma metninde yazan sunucuda saklanmasına açık rıza veriyorum.'));
     metinBag.href = 'gizlilik.html'; metinBag.target = '_blank'; metinBag.rel = 'noopener';
-    bilgi.append(metinBag, el('span', '', '. Hatıralar okunup onaylandıktan sonra görünür. Soyadı, telefon ve başkalarının özel bilgilerini yazmayın. 18 yaşından küçükseniz bir büyüğünüz göndersin.'));
+    bilgi.append(metinBag, el('span', '', '. Hatıralar okunup onaylandıktan sonra görünür. Soyadı, e-posta, web adresi, telefon ve başkalarının özel bilgilerini yazmayın. 18 yaşından küçükseniz bir büyüğünüz göndersin.'));
     hata.id = 'hatiraHata' + no; hata.setAttribute('role', 'alert');
     gonder.type = 'submit';
     is.append(gonder);

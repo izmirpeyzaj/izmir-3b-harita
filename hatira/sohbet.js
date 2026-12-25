@@ -55,7 +55,7 @@ module.exports = ({ vt, Hata, sayi, say, temiz, suz, ILETI, uye, sayfali }) => {
     const kotu = suz(metin);
     if (kotu) {
       say('c' + u.id, 3600000);
-      if (sayi('c' + u.id) >= 3 && !u.yonetici) { uye.engelle(u, 'saat', 'Otomatik: bir saatte üç kez ' + { kufur: 'küfür', reklam: 'reklam', yasak: 'yasaklı söz' }[kotu]); throw new Hata(403, 'Üst üste uygunsuz ileti yazdığınız için sohbete bir saat ara verildi.'); }
+      if (sayi('c' + u.id) >= 3 && !u.yonetici) { uye.engelle(u, 'saat', 'Otomatik: bir saatte üç kez ' + { kufur: 'küfür', reklam: 'reklam', iletisim: 'iletişim bilgisi', yasak: 'yasaklı söz' }[kotu]); throw new Hata(403, 'Üst üste uygunsuz ileti yazdığınız için sohbete bir saat ara verildi.'); }
       throw new Hata(400, ILETI[kotu]);
     }
     if (son && son.metin === metin && t - son.zaman < 60000) throw new Hata(409, 'Bunu az önce yazdınız.');

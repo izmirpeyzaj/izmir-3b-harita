@@ -21,6 +21,11 @@ async function uyeOl(p, ad, ek) {
 (async () => {
   await new Promise((r) => s.stdout.once('data', r));
   let k, n;
+  { // İletişim bilgisi süzgeci
+    const { denetle } = require('./suzgec'), kotu = ['ali@gmail.com', 'ali @ gmail . com', 'ali (at) gmail (nokta) com', 'ali gmail nokta com', 'GMAİL adresim ali35', 'www.site.com', 'SITE.INFO adresine bak', 'şarkım.com', 'bit.ly/abc', 'https://x.y', 'hxxp://abc', 'örnek . com', '0532 123 45 67', '05321234567', '0 5 3 2 1 2 3 4 5 6 7', '+90 (532) 123-45-67', '532 123 45 67', '5.3.2.1.2.3.4.5.6.7', 'o532 123 45 67', '0232 463 12 34', '463 12 34', '444 0 123', '+49 151 2345678', '0️⃣5️⃣3️⃣2️⃣1️⃣2️⃣3️⃣4️⃣5️⃣6️⃣7️⃣', '０５３２１２３４５６７', 'sıfır beş yüz otuz iki yüz yirmi üç kırk beş'];
+    const iyi = ['1915, 1919 ve 1922 yıllarında', '09.09.1922 ile 29.10.1923 arası', '1950-1960-1970 yazları', '2019 2020 2021 2022', 'Nüfus 4479525 oldu', 'Saat 14:30 vapuru, 5 lira', 'Çok güzeldi. Net hatırlıyorum', 'Geldik. Site çok güzel', 'Dolmuş 35 kuruştu.Biz bindik', '1. Kordon, 1453. sokak no 12', '@Ali merhaba', 'Bir iki üç dört beş altı yedi', 'Dedem 1.500.000 lira verdi', '25.12.2023 13.00', 'nokta gibi görünen vapur', '50, 60, 70, 80, 90 yaşındakiler', 'Geldi.Top oynadık', 'Dün akşam 8.30-9.45 arası'];
+    for (const m of kotu) assert.equal(denetle(m), 'iletisim', m); for (const m of iyi) assert.equal(denetle(m), null, m);
+  }
   // Üyelik
   await olmali(iste('/uye/kod', { posta: 'a@b.co\r\nRCPT TO:<x@y.co>' }), 400);
   let kod = await kodAl('ayse@ornek.com');
@@ -121,6 +126,16 @@ async function uyeOl(p, ad, ek) {
     assert.equal(a.liste.length, 50); assert(a.dahasi); assert.equal(a.liste.at(-1).metin, 'Eski 119'); assert.equal(b.liste.length, 50); assert.equal(b.liste.at(-1).metin, 'Eski 69'); assert.equal(c.dahasi, false); assert.equal(c.liste.at(-1).metin, 'Eski 19');
     const s2 = (await iste('/yonetim/sohbet?tur=son&sayfa=2', null, yon))[1]; assert.equal(s2.sayfa, 2); assert.equal(s2.liste.length, 50);
   }
+  { // Site sahibi atanınca anahtar paneli açmaz, yalnız bülten aktarımında geçer
+    const fid = (await iste('/yonetim/uyeler?ara=fatma', null, yon))[1].liste[0].id, sh = uc[2];
+    await olmali(iste('/yonetim/uye', { id: fid, is: 'sahip' }, uc[1]), 403); await olmali(iste('/yonetim/uye', { id: fid, is: 'sahip' }, yon), 200);
+    for (const p of ['ozet', 'liste', 'uyeler', 'sohbet', 'yasak']) await olmali(iste('/yonetim/' + p, null, { ...yon, ...ip('6.6.6.6') }), 401, p);
+    await olmali(iste('/yonetim/uye', { id: veli, is: 'sahip' }, { ...yon, ...ip('6.6.6.7') }), 401); await olmali(iste('/yonetim/bulten', null, yon), 200);
+    assert.equal((await iste('/yonetim/ozet', null, sh))[1].sahip, true); assert.equal((await iste('/yonetim/ozet', null, uc[1]))[1].sahip, false); assert(JSON.stringify((await iste('/yonetim/uyeler', null, sh))[1]).includes('ali@ornek.com'));
+    assert.equal((await iste('/yonetim/sohbet?ara=fatma', null, sh))[1].liste[0].uyeAd, 'Fatma'); await olmali(iste('/yonetim/bulten', null, uc[1]), 403);
+    await olmali(iste('/yonetim/uye', { id: fid, is: 'engelle', sure: 'gun' }, uc[1]), 403); await olmali(iste('/yonetim/uye', { id: fid, is: 'yonetici', deger: false }, sh), 403); await olmali(iste('/yonetim/uye', { id: veli, is: 'sahip' }, sh), 403);
+    Object.keys(yon).forEach((x) => delete yon[x]); Object.assign(yon, sh); // buradan sonra yönetim sahibin oturumuyla
+  }
   await iste('/yonetim/ayar', { sohbet: false }, yon); await olmali(iste('/sohbet/yaz', { metin: 'Kapalıyken' }, uc[2]), 403); await iste('/yonetim/ayar', { sohbet: true }, yon);
   await iste('/uye/cik', { tamam: 1 }, uc[2]); assert.equal((await iste('/uye/ben', null, uc[2]))[1].uye, null);
   kes.abort(); fs.rmSync(yol.join(kl, 'posta'));
@@ -132,7 +147,7 @@ async function uyeOl(p, ad, ek) {
   assert.equal((await iste('/bulten/kaydol', { posta: ' Deneme@Ornek.com ', onay: true }, ip('3.3.3.3')))[0], 200);
   const m = posta()[0], bag = /k=([\w-]+)/.exec(m.duz)[1];
   assert.equal(m.kime, P); assert(m.html.includes(bag)); assert(/^[\x20-\x7e\r\n]*$/.test(m.ham), 'ham ileti yalnız ASCII olmalı');
-  const bek = async () => (await iste('/yonetim/bulten', null, yon))[1].liste;
+  const bek = async () => (await iste('/yonetim/bulten', null, { Authorization: 'Bearer ' + A }))[1].liste;
   assert.equal((await iste('/yonetim/bulten', null, ip('4.4.4.4')))[0], 401);
   assert.equal((await bek()).length, 0);
   const g = await fetch(K + '/bulten/onay?k=' + bag); assert.equal(g.status, 200); assert(!(await g.text()).includes('NONCE')); assert.equal((await bek()).length, 0, 'bağlantıyı açmak onay sayılmamalı');
@@ -140,7 +155,7 @@ async function uyeOl(p, ad, ek) {
   assert.equal(await onayla(bag, 'https://kotu.example'), 403); assert.equal(await onayla('x'.repeat(32)), 410); assert.equal(await onayla(bag), 200); assert.equal(await onayla(bag), 200);
   assert.deepEqual((await bek()).map((x) => x.posta), [P]);
   await iste('/bulten/kaydol', { posta: P, onay: true }, ip('3.3.3.3')); assert.equal(posta().length, 1, 'onaylı adrese yeniden ileti gitmemeli');
-  assert.equal((await iste('/yonetim/bulten', { aktarilan: [P, 'yok@ornek.com'] }, yon))[1].silinen, 1); assert.equal((await bek()).length, 0);
+  assert.equal((await iste('/yonetim/bulten', { aktarilan: [P, 'yok@ornek.com'] }, { Authorization: 'Bearer ' + A }))[1].silinen, 1); assert.equal((await bek()).length, 0);
   for (let i = 0; i < 4; i++) await iste('/bulten/kaydol', { posta: 'b@ornek.com', onay: true }, ip('5.5.5.' + i));
   assert.equal(posta().filter((x) => x.kime === 'b@ornek.com').length, 3, 'bir adrese günde en çok üç ileti');
   for (let i = 0; i < 5; i++) await iste('/bulten/kaydol', { posta: `c${i}@ornek.com`, onay: true }, ip('6.6.6.6'));

@@ -1003,9 +1003,10 @@
     document.body.append(k);
     olay('bulten-davet', { kaynak: 'duyuru' });
   }
-  // Tur sona kadar gezilince sorulur; "Şimdi değil" denirse 30 gün sorulmaz
-  function turSonu() {
+  // Turda üçüncü duraktan sonra ya da tur bitince sorulur; "Şimdi değil" denirse 30 gün sorulmaz
+  function turSonu(nasil) {
     if (!bultenAcik() || kayitli() || yeniMi(TUR_SUS) || document.querySelector('.bultenDavet')) return;
+    if (S.oyunAktif || document.querySelector('dialog[open], #kesfet:not([hidden]), #oyun:not([hidden]), #defter:not([hidden]), #hakkinda:not([hidden]), #topluluk.acik') || document.body.matches('.yurek, .bilmece, .yas, .gunluk, .taksi, .ucus, .oyun, .zaman')) return;
     document.querySelectorAll('.bultenDuyuru').forEach((e) => e.remove());
     const k = el('section', 'panel bultenDavet'), is = el('div', 'kesfetIs');
     const bitir = () => { yaz('localStorage', TUR_SUS, String(Date.now())); window.removeEventListener('keydown', tus); k.remove(); };
@@ -1014,10 +1015,10 @@
     kapat.type = 'button'; kapat.setAttribute('aria-label', 'Daveti kapat'); kapat.addEventListener('click', bitir);
     window.addEventListener('keydown', tus);
     k.setAttribute('aria-label', 'Haftalık bülten'); k.tabIndex = -1;
-    is.append(dugme('Evet, abone olayım', '', () => { k.replaceChildren(kapat); bultenTanitim(k, 'tur'); const p = k.querySelector('input[type=email]'); if (p) p.focus(); }, 'ana'), dugme('Şimdi değil', '', bitir));
-    k.append(kapat, el('h3', '', 'Tur bitti, İzmir bitmedi'), el('p', '', 'Bültenimize abone olup İzmir etkinliklerinden haberdar olmak ister misiniz? Haftada bir e-posta, ücretsiz.'), is);
+    is.append(dugme('Evet, abone olayım', '', () => { S.turDurdur(); k.replaceChildren(kapat); bultenTanitim(k, 'tur'); const p = k.querySelector('input[type=email]'); if (p) p.focus(); }, 'ana'), dugme('Şimdi değil', '', bitir));
+    k.append(kapat, el('h3', '', nasil === 'bitti' ? 'Tur bitti, İzmir bitmedi' : 'Gezi hoşunuza gitti mi?'), el('p', '', 'Bültenimize abone olup İzmir etkinliklerinden haberdar olmak ister misiniz? Haftada bir e-posta, ücretsiz.'), is);
     document.body.append(k);
-    k.focus({ preventScroll: true });
+    if (nasil !== 'suruyor') k.focus({ preventScroll: true }); // süren turda klavye odağı yerinde kalır
     olay('bulten-davet', { kaynak: 'tur' });
   }
   IZ.bulten = { davet, turSonu, kaydoldu: () => yaz('localStorage', GONDERILDI, String(Date.now())) };
