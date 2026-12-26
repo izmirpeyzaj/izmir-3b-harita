@@ -89,11 +89,23 @@
     }));
     const s = secim('İlçeniz', l, l.includes(ilk) ? ilk : 'Konak', (x) => { yaz('localStorage', ILCEM, x); ciz(x); });
     liste.setAttribute('aria-live', 'polite');
-    kap.append(s.kutu, liste);
     ciz(s.s.value);
     const p = el('p', 'simdiNot');
     p.append(el('span', '', tarih(v.bas) + ' saat 08.00\'de başlayan nöbet. Gitmeden önce telefonla sorun. Acil durumda '), bag('112', 'tel:112'), '.');
-    kap.append(p);
+    // Seçili ilçenin nöbetçileri tek mesajda: ad, bölge, adres ve telefon. Liste uzun olduğu için düğme listenin üstünde durur.
+    const g = gonder(() => {
+      const ilce = s.s.value, c = IZ.cevir || ((x) => x);
+      return [ilce === 'Diğer' ? c('Nöbetçi eczaneler') : ilce + ' ' + c('nöbetçi eczaneleri'), EN ? 'On duty from 08:00 on ' + tarih(v.bas) + '.' : tarih(v.bas) + ' saat 08.00\'de başlayan nöbet.']
+        .concat(v.liste.filter((x) => ilcesi(x) === ilce).map((x) => '• ' + x.ad + (x.bolge ? ', ' + x.bolge : '') + (x.adres ? ': ' + x.adres : '') + (x.tel ? ' Tel: ' + x.tel.replace(/^0?(\d{3})(\d{3})(\d\d)(\d\d)$/, '0$1 $2 $3 $4') : '')), [c('Gitmeden önce telefonla sorun.')]).join('\n');
+    }, 'eczane-whatsapp');
+    g.classList.add('ust');
+    kap.append(s.kutu, g, liste, p);
+  }
+  // "WhatsApp'tan gönder": listeyi düz yazı olarak, sonunda haritasız "Bugün İzmir'de" sayfasının (bugun/, araclar/yer_sayfalari.js) bağlantısıyla yollar
+  function gonder(metin, olayAdi) {
+    const k = el('div', 'kesfetIs simdiGonder');
+    k.append(K.dugme('WhatsApp\'tan gönder', 'sohbet', () => { K.waGonder(metin() + '\n' + K.SITE + (EN ? '?dil=en#bugun' : 'bugun/')); K.olay(olayAdi); }));
+    return k;
   }
   function pazarCiz(kap) {
     const P = IZ.PAZARLAR, l = sirala(P.map((x) => x[1])), liste = el('ul', 'simdiListe'), gunler = el('div', 'simdiGun'), ilk = oku('localStorage', ILCEM);
@@ -107,7 +119,10 @@
     GUNLER.forEach((g, i) => { const b = K.dugme(g, '', () => { gun = i + 1; ciz(); }); if (i + 1 === gunu()) b.append(el('small', '', 'bugün')); gunler.append(b); });
     gunler.setAttribute('role', 'group'); gunler.setAttribute('aria-label', 'Gün');
     liste.setAttribute('aria-live', 'polite');
-    kap.append(secim('İlçeniz', l, ilce, (x) => { ilce = x; yaz('localStorage', ILCEM, x); ciz(); }).kutu, gunler, liste, el('p', 'simdiNot', 'Kurulduğu gün belediyenin kaydında yazan pazarlar. Bayramda ve kötü havada değişebilir.'));
+    kap.append(secim('İlçeniz', l, ilce, (x) => { ilce = x; yaz('localStorage', ILCEM, x); ciz(); }).kutu, gunler, liste, gonder(() => {
+      const c = IZ.cevir || ((x) => x), bu = P.filter((x) => x[1] === ilce && x[3].includes(gun));
+      return [ilce + ', ' + c(GUNLER[gun - 1]) + ' ' + c('günü kurulan pazarlar')].concat(bu.length ? bu.map((x) => '• ' + x[0]) : [c('Bu ilçede o gün için kayıtlı pazar yok.')]).join('\n');
+    }, 'pazar-whatsapp'), el('p', 'simdiNot', 'Kurulduğu gün belediyenin kaydında yazan pazarlar. Bayramda ve kötü havada değişebilir.'));
     ciz();
   }
   function barajCiz(kap, v) {

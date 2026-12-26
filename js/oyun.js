@@ -59,6 +59,7 @@
     temizle();
     kutu.hidden = false;
     kutu.innerHTML = '<div class="oyunUst"><b>Oyunlar</b><span></span><button id="oyunCik" aria-label="Kapat">×</button></div>' +
+      '<button class="oyunSecenek" id="oyunBilmece" hidden><b>Günün bilmecesi</b><small></small></button>' +
       '<button class="oyunSecenek" id="oyunTaksi"><b>İzmir Taksi</b><small>Müşteriyi al, yetiştir. Drift, nitro, gevrek ve biraz da efsane; süre bitene kadar.</small></button>' +
       '<button class="oyunSecenek" id="oyunNeresi"><b>Neresi?</b><small>İpucunu okuyun, haritada doğru yapıya dokunun. 10 soru ya da herkese aynı günün beşi.</small></button>' +
       '<button class="oyunSecenek" id="oyunMarti"><b>Martı uçuşu</b><small>Körfezin üstünde uçun, yapıların tepesindeki 20 gevreği toplayın.</small></button>' +
@@ -66,6 +67,13 @@
       '<button class="oyunSecenek" id="oyunVatman"><b>Tramvay ve İZBAN</b><small>Konak, Karşıyaka tramvayını ya da İZBAN\'ı gerçek durak sırasıyla sürün; platformda durun, kırmızıda bekleyin.</small></button>' +
       '<button class="oyunSecenek" id="oyunBisiklet"><b>Kordon\'da bisiklet</b><small>Gün batımında Konak\'tan Alsancak\'a sakin bir sürüş. Süre yok; gevrek toplayın, zil çalın.</small></button>';
     $('oyunCik').addEventListener('click', bitir);
+    // Günün bilmecesi (js/gunluk.js) listenin başında, serisiyle durur
+    if (IZ.gunluk && IZ.gunluk.bilmeceDurum) {
+      const d = IZ.gunluk.bilmeceDurum(), b = $('oyunBilmece');
+      b.hidden = false;
+      b.querySelector('small').textContent = d.bitti ? (d.seri > 1 ? 'Bugünkü tamam, seriniz ' + d.seri + ' gün. Yarın yenisi var.' : 'Bugünkü tamam. Yarın yenisi var.') : 'Her gün herkese aynı yer, ' + d.hak + ' tahmin hakkı.' + (d.seri > 0 ? ' Seriniz ' + d.seri + ' gün.' : '');
+      b.addEventListener('click', () => { bitir(); IZ.gunluk.bilmece(); });
+    }
     $('oyunTaksi').addEventListener('click', () => IZ.oyun.taksi());
     $('oyunNeresi').addEventListener('click', neresiSec);
     $('oyunMarti').addEventListener('click', marti);

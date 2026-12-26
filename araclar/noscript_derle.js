@@ -12,7 +12,8 @@ IZ.ILCELER.forEach((ilce) => {
   const l = IZ.YERLER.filter((v) => v.ilce === ilce);
   if (!l.length) return;
   satir.push('    <h2>' + kac(ilce) + '</h2>', '    <ul>');
-  l.forEach((v) => satir.push('      <li>' + (/^https?:\/\//.test(v.web || '') ? '<a href="' + kac(v.web) + '">' + kac(v.ad) + '</a>' : kac(v.ad)) + (v.kucuk ? '' : ': ' + kac(ilkCumle(v.aciklama))) + '</li>'));
+  // Her ad kendi hafif sayfasına gider (yer/<id>/, araclar/yer_sayfalari.js yayın sırasında üretir)
+  l.forEach((v) => satir.push('      <li><a href="yer/' + v.id + '/">' + kac(v.ad) + '</a>' + (v.kucuk ? '' : ': ' + kac(ilkCumle(v.aciklama))) + '</li>'));
   satir.push('    </ul>');
 });
 const html = fs.readFileSync(dosya, 'utf8'), sinir = /(<!-- YERLER -->)[\s\S]*?(<!-- \/YERLER -->)/;

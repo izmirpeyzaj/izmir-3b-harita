@@ -11,6 +11,8 @@ const ANAHTAR = process.env.HATIRA_ANAHTAR || '';
 if (ANAHTAR.length < 24) { console.error('HATIRA_ANAHTAR tanımlı değil ya da kısa.'); process.exit(1); }
 const KAYNAK = (process.env.HATIRA_KAYNAK || 'https://izmir.cloud').split(',');
 const GUN = 86400000, EN_COK_BEKLEYEN = 2000;
+// Hatıraya eklenebilen iki seçim. YILLAR: hatıranın geçtiği yıllar ('1950' = 1950'ler ve öncesi). KIMDEN: kendi hatırası mı, anne babasından, dedesinden ninesinden ya da bir tanıdığından mı dinledi
+const YILLAR = ['1950', '1960', '1970', '1980', '1990', '2000', '2010', '2020'], KIMDEN = ['kendi', 'ebeveyn', 'buyuk', 'tanidik'];
 
 const vt = new DatabaseSync(process.env.HATIRA_VERI || '/veri/hatira.db');
 vt.exec(`PRAGMA journal_mode = WAL;
@@ -28,6 +30,9 @@ if (!vt.prepare('PRAGMA table_info(hatira)').all().some((k) => k.name === 'gizli
 if (!vt.prepare('PRAGMA table_info(hatira)').all().some((k) => k.name === 'takildi')) vt.exec("ALTER TABLE hatira ADD COLUMN takildi TEXT NOT NULL DEFAULT ''");
 // ornek = 1: sitenin kendi yazdığı örnek anı (ornekler.js). Her biri bir kez eklenir; panelden silinen yeniden gelmez
 if (!vt.prepare('PRAGMA table_info(hatira)').all().some((k) => k.name === 'ornek')) vt.exec('ALTER TABLE hatira ADD COLUMN ornek INTEGER NOT NULL DEFAULT 0');
+// yil ve kimden: yazanın isterse seçtiği yıllar ve hatırayı kimden dinlediği (YILLAR, KIMDEN). Seçilmediyse boştur
+if (!vt.prepare('PRAGMA table_info(hatira)').all().some((k) => k.name === 'yil')) vt.exec("ALTER TABLE hatira ADD COLUMN yil TEXT NOT NULL DEFAULT ''");
+if (!vt.prepare('PRAGMA table_info(hatira)').all().some((k) => k.name === 'kimden')) vt.exec("ALTER TABLE hatira ADD COLUMN kimden TEXT NOT NULL DEFAULT ''");
 vt.exec('CREATE TABLE IF NOT EXISTS ornek (kod TEXT PRIMARY KEY)');
 for (const [kod, yer, metin] of require('./ornekler')) if (vt.prepare('INSERT OR IGNORE INTO ornek VALUES (?)').run(kod).changes) vt.prepare("INSERT INTO hatira (id, yer, ad, metin, durum, zaman, silme, ornek) VALUES (?, ?, '', ?, 'onayli', ?, '', 1)").run('ornek-' + kod, yer, metin, Date.now());
 const { KURALLAR, denetle, duzle, aranir, ILETI, parcala, yildizla, maskeOner } = require('./suzgec'), { yolla, hazir } = require('./posta');
@@ -45,19 +50,19 @@ const sayi = (k) => { const v = sayac.get(k); return v && v.bit > Date.now() ? v
 const say = (k, sure) => { const v = sayac.get(k); if (v && v.bit > Date.now()) v.n++; else sayac.set(k, { n: 1, bit: Date.now() + sure }); };
 const dokun = require('./dokun')({ vt, Hata, sayi, say });
 const S = {
-  ekle: vt.prepare('INSERT INTO hatira (id, yer, ad, metin, zaman, silme, uye, gizli, takildi) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'),
+  ekle: vt.prepare('INSERT INTO hatira (id, yer, ad, metin, zaman, silme, uye, gizli, takildi, yil, kimden) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'),
   ayni: vt.prepare('SELECT 1 FROM hatira WHERE metin = ? LIMIT 1'),
   bekleyen: vt.prepare("SELECT count(*) AS n FROM hatira WHERE durum = 'bekliyor' AND takildi = ''"), hepBekleyen: vt.prepare("SELECT count(*) AS n FROM hatira WHERE durum = 'bekliyor'"),
-  takilan: sayfali('*', `FROM (SELECT 'sohbet' AS tur, CAST(m.id AS TEXT) AS id, m.metin, m.yer, m.zaman, m.gizli, m.takildi, m.uye, u.ad AS uyeAd, u.engel, u.yonetici FROM mesaj m JOIN uye u ON u.id = m.uye WHERE m.durum = 'bekliyor'
-    UNION ALL SELECT 'hatira', h.id, h.metin, h.yer, h.zaman, h.gizli, h.takildi, h.uye, coalesce(u.ad, ''), coalesce(u.engel, 0), coalesce(u.yonetici, 0) FROM hatira h LEFT JOIN uye u ON u.id = h.uye WHERE h.durum = 'bekliyor' AND h.takildi <> ''
-    UNION ALL SELECT 'foto', CAST(f.uye AS TEXT), f.anahtar, '', f.zaman, 0, 'foto', f.uye, u.ad, u.engel, u.yonetici FROM foto f JOIN uye u ON u.id = f.uye WHERE f.durum = 'bekliyor')
+  takilan: sayfali('*', `FROM (SELECT 'sohbet' AS tur, CAST(m.id AS TEXT) AS id, m.metin, m.yer, m.zaman, m.gizli, m.takildi, m.uye, u.ad AS uyeAd, u.engel, u.yonetici, '' AS yil, '' AS kimden FROM mesaj m JOIN uye u ON u.id = m.uye WHERE m.durum = 'bekliyor'
+    UNION ALL SELECT 'hatira', h.id, h.metin, h.yer, h.zaman, h.gizli, h.takildi, h.uye, coalesce(u.ad, ''), coalesce(u.engel, 0), coalesce(u.yonetici, 0), h.yil, h.kimden FROM hatira h LEFT JOIN uye u ON u.id = h.uye WHERE h.durum = 'bekliyor' AND h.takildi <> ''
+    UNION ALL SELECT 'foto', CAST(f.uye AS TEXT), f.anahtar, '', f.zaman, 0, 'foto', f.uye, u.ad, u.engel, u.yonetici, '', '' FROM foto f JOIN uye u ON u.id = f.uye WHERE f.durum = 'bekliyor')
     WHERE (:ara = '' OR instr(aranir(metin), :ara) OR instr(aranir(yer), replace(:ara, ' ', '-')) OR ((:sahip = 1 OR gizli = 0) AND instr(aranir(uyeAd), :ara)))`, 'zaman DESC, id', 20),
   takilanHatira: vt.prepare("SELECT * FROM hatira WHERE id = ? AND durum = 'bekliyor'"), hatiraYayinla: vt.prepare("UPDATE hatira SET metin = ?, durum = 'onayli', karar = ?, takildi = '' WHERE id = ?"), hatiraBul: vt.prepare('SELECT uye FROM hatira WHERE id = ?'),
-  son: vt.prepare("SELECT id, yer, ad, metin, zaman, ornek, (SELECT count(*) FROM dokunan d WHERE d.hatira = hatira.id) AS dokunan FROM hatira WHERE durum = 'onayli' ORDER BY ornek, zaman DESC, rowid LIMIT 40"), // örnekler hep gerçeklerin altında
-  yer: vt.prepare("SELECT id, yer, ad, metin, zaman, ornek, (SELECT count(*) FROM dokunan d WHERE d.hatira = hatira.id) AS dokunan FROM hatira WHERE durum = 'onayli' AND yer = ? ORDER BY ornek, zaman DESC LIMIT 100"),
+  son: vt.prepare("SELECT id, yer, ad, metin, zaman, ornek, yil, kimden, (SELECT count(*) FROM dokunan d WHERE d.hatira = hatira.id) AS dokunan FROM hatira WHERE durum = 'onayli' ORDER BY ornek, zaman DESC, rowid LIMIT 40"), // örnekler hep gerçeklerin altında
+  yer: vt.prepare("SELECT id, yer, ad, metin, zaman, ornek, yil, kimden, (SELECT count(*) FROM dokunan d WHERE d.hatira = hatira.id) AS dokunan FROM hatira WHERE durum = 'onayli' AND yer = ? ORDER BY ornek, zaman DESC LIMIT 100"),
   sayilar: vt.prepare("SELECT yer, count(*) AS n FROM hatira WHERE durum = 'onayli' AND ornek = 0 GROUP BY yer"), ornekSil: vt.prepare('DELETE FROM hatira WHERE ornek = 1'),
   // sahip = 1: gizlenen adda arama yalnız site sahibine açık
-  liste: sayfali('h.id, h.yer, h.ad, h.metin, h.zaman, h.uye, h.gizli, h.ornek, u.ad AS uyeAd', "FROM hatira h LEFT JOIN uye u ON u.id = h.uye WHERE h.durum = :durum AND (h.durum <> 'bekliyor' OR h.takildi = '') AND (:ara = '' OR instr(aranir(h.metin), :ara) OR instr(aranir(h.ad), :ara) OR instr(aranir(h.yer), replace(:ara, ' ', '-')) OR (:sahip = 1 AND h.gizli = 1 AND instr(aranir(coalesce(u.ad, '')), :ara)))", 'h.zaman DESC, h.id', 20),
+  liste: sayfali('h.id, h.yer, h.ad, h.metin, h.zaman, h.uye, h.gizli, h.ornek, h.yil, h.kimden, u.ad AS uyeAd', "FROM hatira h LEFT JOIN uye u ON u.id = h.uye WHERE h.durum = :durum AND (h.durum <> 'bekliyor' OR h.takildi = '') AND (:ara = '' OR instr(aranir(h.metin), :ara) OR instr(aranir(h.ad), :ara) OR instr(aranir(h.yer), replace(:ara, ' ', '-')) OR (:sahip = 1 AND h.gizli = 1 AND instr(aranir(coalesce(u.ad, '')), :ara)))", 'h.zaman DESC, h.id', 20),
   karar: vt.prepare("UPDATE hatira SET durum = ?, karar = ?, takildi = '' WHERE id = ?"),
   sil: vt.prepare('DELETE FROM hatira WHERE id = ?'),
   kendiSil: vt.prepare('DELETE FROM hatira WHERE id = ? AND silme = ?'),
@@ -114,7 +119,7 @@ const govde = (q, form, enCok = 8192) => new Promise((tamam, ret) => {
   q.on('end', () => { if (form) return tamam(Object.fromEntries(new URLSearchParams(Buffer.concat(p).toString('utf8')))); try { const n = JSON.parse(Buffer.concat(p).toString('utf8')); if (!n || typeof n !== 'object') throw 0; tamam(n); } catch (e) { ret(new Hata(400, 'İstek okunamadı.')); } });
   q.on('error', ret);
 });
-const disari = (h) => ({ id: h.id, yer: h.yer, ad: h.ad, metin: h.metin, ...(h.ornek ? { ornek: 1 } : { ay: new Date(h.zaman).toISOString().slice(0, 7), ...(h.dokunan && { dokunan: h.dokunan }) }) });
+const disari = (h) => ({ id: h.id, yer: h.yer, ad: h.ad, metin: h.metin, ...(h.ornek ? { ornek: 1 } : { ay: new Date(h.zaman).toISOString().slice(0, 7), ...(h.dokunan && { dokunan: h.dokunan }), ...(h.yil && { yil: h.yil }), ...(h.kimden && { kimden: h.kimden }) }) });
 
 // Üye olmayan da adsız gönderebilir; silme anahtarı yalnız onun tarayıcısında durur
 function gonder(b, u, kim) {
@@ -132,7 +137,8 @@ function gonder(b, u, kim) {
   say(hak, GUN);
   const id = randomBytes(9).toString('base64url'), silme = u ? '' : randomBytes(18).toString('base64url');
   const gizli = u && b.adsiz === true;
-  S.ekle.run(id, yer, u && !gizli ? u.ad : '', metin, Date.now(), silme && ozet(silme).toString('hex'), u ? u.id : null, gizli ? 1 : 0, kotu || '');
+  const yil = YILLAR.includes(b.yil) ? b.yil : '', kimden = KIMDEN.includes(b.kimden) ? b.kimden : ''; // tanınmayan değer yok sayılır; eski sayfalar bu iki alanı hiç göndermez
+  S.ekle.run(id, yer, u && !gizli ? u.ad : '', metin, Date.now(), silme && ozet(silme).toString('hex'), u ? u.id : null, gizli ? 1 : 0, kotu || '', yil, kimden);
   haberVer();
   return { tamam: true, id, silme: silme || undefined, ...(kotu && { bekliyor: true, neden: ILETI[kotu] }) };
 }
@@ -213,11 +219,11 @@ function yonet(is, b, u, y) {
   const sahipGerek = () => { if (!y.sahip) throw new Hata(403, 'Bunu yalnız site sahibi yapabilir.'); };
   switch (is) {
     case 'GET /ozet': { const n = uye.sayi(); return { sahip: y.sahip, bekleyen: S.bekleyen.get().n, takilan: takilanSayi(), bildirilen: sohbet.bildirilenSayi(), uye: n.n, engelli: n.e, sohbet: sohbet.acik() }; }
-    case 'GET /liste': { const d = u.searchParams.get('durum'); const n = S.liste(sayfa, { durum: ['onayli', 'red'].includes(d) ? d : 'bekliyor', sahip: y.sahip ? 1 : 0, ara }); return { bekleyen: S.bekleyen.get().n, ...n, liste: n.liste.map((x) => ({ id: x.id, yer: x.yer, ad: x.ad, metin: x.metin, zaman: x.zaman, uye: x.uye ? 1 : undefined, ornek: x.ornek ? 1 : undefined, ...kimlik(x, y) })) }; }
+    case 'GET /liste': { const d = u.searchParams.get('durum'); const n = S.liste(sayfa, { durum: ['onayli', 'red'].includes(d) ? d : 'bekliyor', sahip: y.sahip ? 1 : 0, ara }); return { bekleyen: S.bekleyen.get().n, ...n, liste: n.liste.map((x) => ({ id: x.id, yer: x.yer, ad: x.ad, metin: x.metin, zaman: x.zaman, uye: x.uye ? 1 : undefined, ornek: x.ornek ? 1 : undefined, yil: x.yil || undefined, kimden: x.kimden || undefined, ...kimlik(x, y) })) }; }
     case 'POST /ornek': sahipGerek(); return { silinen: Number(S.ornekSil.run().changes) };
     case 'GET /takilan': {
       const n = S.takilan(sayfa, { sahip: y.sahip ? 1 : 0, ara });
-      return { ...n, liste: n.liste.map((x) => ({ tur: x.tur, id: x.id, ad: x.gizli ? '' : x.uyeAd, metin: x.tur === 'foto' ? '' : x.metin, foto: x.tur === 'foto' ? x.metin : undefined, yer: x.yer, zaman: x.zaman, takildi: x.takildi, uye: x.uye ? 1 : undefined, yonetici: x.yonetici && (!x.gizli || y.sahip) ? x.yonetici : undefined, engelli: x.uye && uye.engelli(x) ? 1 : undefined, oneri: x.tur === 'foto' ? [] : maskeOner(x.metin, (m) => denetle(m, yasaklar)), ...kimlik(x, y) })) };
+      return { ...n, liste: n.liste.map((x) => ({ tur: x.tur, id: x.id, ad: x.gizli ? '' : x.uyeAd, metin: x.tur === 'foto' ? '' : x.metin, foto: x.tur === 'foto' ? x.metin : undefined, yer: x.yer, zaman: x.zaman, takildi: x.takildi, uye: x.uye ? 1 : undefined, yonetici: x.yonetici && (!x.gizli || y.sahip) ? x.yonetici : undefined, engelli: x.uye && uye.engelli(x) ? 1 : undefined, oneri: x.tur === 'foto' ? [] : maskeOner(x.metin, (m) => denetle(m, yasaklar)), yil: x.yil || undefined, kimden: x.kimden || undefined, ...kimlik(x, y) })) };
     }
     case 'POST /takilan': return takilanKarar(b, y);
     case 'POST /karar': {

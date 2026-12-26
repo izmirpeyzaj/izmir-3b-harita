@@ -141,7 +141,10 @@
     const [e, posta] = alan('E-posta adresiniz', { type: 'email', autocomplete: 'email', maxLength: 254 }), tuzak = el('input');
     tuzak.name = 'website'; tuzak.tabIndex = -1; tuzak.autocomplete = 'off'; tuzak.hidden = true;
     posta.value = uyelikAc.posta || '';
-    sayfa('Üye olun ya da giriş yapın', el('p', '', neden || 'Şifre yok. E-postanıza altı haneli bir kod göndeririz, onu yazınca içeridesiniz.'), form([e, posta, tuzak], 'Kod gönder', async () => {
+    // E-postanın ne için istendiği, adres yazılmadan önce görünür
+    const bilgi = el('ul', 'uyeBilgi');
+    ['E-postanıza yalnız giriş kodu gelir; bülteni ayrıca isterseniz o da gelir.', 'Adresiniz sitede görünmez.', 'Üyeliğinizi dilediğiniz an profil menüsünden silebilirsiniz.'].forEach((x) => bilgi.append(el('li', '', x)));
+    sayfa('Üye olun ya da giriş yapın', el('p', '', neden || 'Şifre yok. E-postanıza altı haneli bir kod göndeririz, onu yazınca içeridesiniz.'), bilgi, form([e, posta, tuzak], 'Kod gönder', async () => {
       uyelikAc.posta = posta.value.trim();
       await iste('/uye/kod', { posta: uyelikAc.posta, tuzak: tuzak.value });
       kodSor();
@@ -204,8 +207,17 @@
   hKart.append(hBas, hListe);
   // Defter boşken sitenin etiketli örnek anıları görünür; her gün başkaları. Gerçek hatıralar hep önce gelir.
   const SATIR = 3, GUN_NO = Math.floor((Date.now() + 10800000) / 86400000), DUYURULAN = 'izmir-hatira-yayinda';
-  const H_SORU = [['İlk vapura kiminle bindiniz?', 'Who was with you on your first ferry ride?', 'karsiyaka-iskele'], ['Saat Kulesi\'nin altında kiminle buluştunuz?', 'Who did you meet under the Clock Tower?', 'saat-kulesi'], ['Eski Fuar\'dan aklınızda ne kaldı?', 'What do you remember of the old İzmir Fair?', 'kulturpark'],
-    ['Kordon\'da hangi gün batımını unutamıyorsunuz?', 'Which sunset on the Kordon can\'t you forget?', 'birinci-kordon'], ['Kemeraltı\'na ilk kiminle gittiniz?', 'Who first took you to Kemeraltı?', 'kemeralti'], ['Basmane\'den ilk nereye gittiniz?', 'Where did your first train from Basmane take you?', 'basmane-gari']][GUN_NO % 6];
+  const H_SORULAR = [['İlk vapura kiminle bindiniz?', 'Who was with you on your first ferry ride?', 'karsiyaka-iskele'], ['Saat Kulesi\'nin altında kiminle buluştunuz?', 'Who did you meet under the Clock Tower?', 'saat-kulesi'], ['Eski Fuar\'dan aklınızda ne kaldı?', 'What do you remember of the old İzmir Fair?', 'kulturpark'],
+    ['Kordon\'da hangi gün batımını unutamıyorsunuz?', 'Which sunset on the Kordon can\'t you forget?', 'birinci-kordon'], ['Kemeraltı\'na ilk kiminle gittiniz?', 'Who first took you to Kemeraltı?', 'kemeralti'], ['Basmane\'den ilk nereye gittiniz?', 'Where did your first train from Basmane take you?', 'basmane-gari'],
+    // Semtlere, işe ve sofraya dair sorular; merkez dışındaki ilçeler de sorulur. Yeri boş olan soruda yeri yazan seçer.
+    ['Karşıyaka Çarşısı\'nda en çok nereye uğrardınız?', 'Where did you always stop in Karşıyaka\'s market street?', 'karsiyaka-carsisi'], ['İlk maça kiminle gittiniz?', 'Who took you to your first match?', 'alsancak-mustafa-denizli-stadyumu'],
+    ['Mahallenizin bakkalını nasıl hatırlıyorsunuz?', 'How do you remember your neighbourhood grocer?', ''], ['Ailenizden kim hangi fabrikada çalıştı?', 'Who in your family worked at which factory?', ''],
+    ['Teleferiğe ilk bindiğiniz günü hatırlıyor musunuz?', 'Do you remember your first cable car ride?', 'teleferik'], ['Ekmeği hangi fırından alırdınız?', 'Which bakery did your bread come from?', ''],
+    ['Bornova Büyük Park\'ta kimlerle otururdunuz?', 'Who did you sit with in Bornova\'s Büyük Park?', 'buyuk-park'], ['İzmir\'e ilk geldiğiniz gün nasıldı?', 'What was your first day in İzmir like?', ''],
+    ['Tire Pazarı\'ndan eve ne götürürdünüz?', 'What did you bring home from the Tire market?', 'tire-pazari'], ['Foça\'da denize ilk nerede girdiniz?', 'Where did you first swim in Foça?', 'foca'],
+    ['Bostanlı sahilinde akşamlar nasıl geçerdi?', 'What were evenings like on the Bostanlı shore?', 'bostanli'], ['Çeşme\'ye ilk kez nasıl gittiniz?', 'How did you first get to Çeşme?', 'cesme-kalesi'],
+    ['Ege Üniversitesi\'nde ilk gününüz nasıldı?', 'What was your first day at Ege University like?', 'ege-universitesi']];
+  const H_SORU = H_SORULAR[GUN_NO % H_SORULAR.length];
   const onSatir = (kim, metin, sinif) => { const p = el('span', 'tSatir ' + (sinif || '')); p.append(el('b', '', kim), ' ' + metin.replace(/\n/g, ' ')); return p; };
   const hOzet = el('small', 'tOzet ceviriYok', H_SORU[EN ? 1 : 0]), sOzet = el('small', 'tOzet ceviriYok');
   hBas.querySelector('.tBaslik').append(hOzet);
@@ -243,7 +255,12 @@
       sik.append(...yok.siklar.map((x, i) => { const s = el('span', oyum.s === i ? 'benim' : ''), pay = top ? yok.n[i] / top : 0; s.style.setProperty('--pay', Math.round(pay * 100) + '%'); s.append(el('span', '', (oyum.s === i ? '✓ ' : '') + dilde(x)), el('b', '', top >= 20 ? (EN ? '' : '%') + Math.round(pay * 100) + (EN ? '%' : '') : String(yok.n[i]))); return s; }));
     }
     const alti = el('small', '', not || (!verdi ? (EN ? 'No sign-up, one tap' : 'Üyelik gerekmez, bir dokunuş yeter') : top <= 1 ? (EN ? 'Yours is the first vote.' : 'İlk oy sizden.') : top + (EN ? ' votes' : ' oy')));
-    if (verdi && !not) { const a = el('button', '', EN ? 'Tell us why in the chat' : 'Nedenini sohbette anlatın'); a.type = 'button'; a.addEventListener('click', () => { K.olay('soru-sohbet'); sohbetAc(true); }); alti.append(' · ', a); }
+    if (verdi && !not) { const a = el('button', '', EN ? 'Tell us why in the chat' : 'Nedenini sohbette anlatın'); a.type = 'button'; a.addEventListener('click', () => { K.olay('soru-sohbet'); sohbetAc(true); }); alti.append(' · ', a);
+      // Oy veren, aynı soruyu hazır mesajla bir arkadaşına sorar; bağlantı (#soru) bu kutuyu açar
+      const s = el('button', '', EN ? 'Ask a friend' : 'Arkadaşınıza sorun'); s.type = 'button';
+      s.addEventListener('click', () => { K.olay('soru-sor'); K.waGonder(dilde(yok.soru) + (EN ? ' I said "' + dilde(yok.siklar[oyum.s]) + '". You? ' : ' Ben "' + dilde(yok.siklar[oyum.s]) + '" dedim, sen? ') + K.SITE + (EN ? '?dil=en' : '') + '#soru'); });
+      const sor = el('span', 'tSoruSor'); sor.append(s); alti.append(sor);
+    }
     soruKutu.replaceChildren(baslikS, soru, sik, alti);
     if (odak) sik.focus({ preventScroll: true });
   }
@@ -252,8 +269,19 @@
     try { const n = await iste('/yoklama', { donem: yok.donem, sik: i }); yok.n = n.n; oyum = { d: yok.donem, s: i }; yaz('localStorage', OY, JSON.stringify(oyum)); soruCiz(true); K.olay('soru-oy'); if (IZ.ses && IZ.ses.tikla) IZ.ses.tikla('rozet'); }
     catch (h) { if (/değişti/.test(h.message)) await soruAl(); soruCiz(false, EN ? 'That did not go through. Please try again later.' : h.message); }
   }
-  const soruAl = () => iste('/yoklama').then((n) => { yok = n; soruCiz(); }, () => {});
-  function ozetYaz() { const m = iletiler[iletiler.length - 1]; sOzet.textContent = yok && yok.acik && !(oyum && oyum.d === yok.donem) ? dilde(yok.soru) : m ? (m.ad || YAZI.adsiz) + ': ' + m.metin.replace(/\n/g, ' ') : EN ? 'Say hello' : 'Bir selam verin'; }
+  // #soru: bağlantıyla gelen için kapalı kart açılır, soru hazır olunca şıklara odaklanılır
+  let soruAcilsin = false;
+  function soruyuAc() {
+    if (!yok) { soruAcilsin = true; return; }
+    soruAcilsin = false;
+    if (!yok.acik) return;
+    if (sKart.classList.contains('kapali')) katlaYaz(false, true);
+    const b = soruKutu.querySelector('.tSiklar button, .tSiklar.sonuc');
+    if (b) b.focus({ preventScroll: true });
+  }
+  const soruAl = () => iste('/yoklama').then((n) => { yok = n; soruCiz(); if (soruAcilsin) soruyuAc(); }, () => {});
+  // Kapalı şeritte yalnız son iki günün iletisi durur; eski ileti sessiz odayı boş gösterir
+  function ozetYaz() { const m = iletiler[iletiler.length - 1], taze = m && Date.now() - m.zaman < 2 * 86400000; sOzet.textContent = yok && yok.acik && !(oyum && oyum.d === yok.donem) ? dilde(yok.soru) : taze ? (m.ad || YAZI.adsiz) + ': ' + m.metin.replace(/\n/g, ' ') : EN ? 'Say hello' : 'Bir selam verin'; }
   bas.after(soruKutu);
   kutu.append(hKart, sKart);
   if (window.ResizeObserver) new ResizeObserver(() => document.body.style.setProperty('--topluY', kutu.offsetHeight + 'px')).observe(kutu);
@@ -384,7 +412,7 @@
     alt.replaceChildren();
     if (!acik) return alt.append(el('p', 'kesfetBilgi', 'Sohbet şu an kapalı. Yazılanları okuyabilirsiniz.'));
     if (ben && ben.engel) return alt.append(el('p', 'kesfetBilgi', ben.engel));
-    if (!ben) return alt.append(el('p', '', 'Okumak herkese açık. Yazmak için üye olun, bir dakika sürer.'), dugme('Üye ol ve yaz', '', () => gerek(() => sohbetAc(true)), 'ana'));
+    if (!ben) return alt.append(el('p', '', 'Okumak herkese açık. Yazmak için üye olun, bir dakika sürer.'), dugme('Üye ol ve yaz', '', () => gerek(() => sohbetAc(true)), 'ana'), el('small', 'tYasNot', 'Üyelik ve sohbet 18 yaşından büyükler içindir.'));
     alt.append(yerSec, uyari, yuzler, yazForm, altSatir);
     yerCiz();
   }
@@ -463,13 +491,16 @@
   IZ.gurur.kartEkle = (v, k) => { kartEkle(v, k); yerli = false; yerCiz(); };
   IZ.uyelik = { gerek, benim: (id) => hatiralar.includes(id), hatiraEkle: (id) => hatiralar.push(id), kim: () => ben };
   dik.addEventListener('change', profilYeri); document.body.append(menu); profilYeri();
-  // Telefonda ilk gelişte iki kutu da tek satırdır, şehir görünsün; seçim yapılınca o hatırlanır
-  const darMi = dar.matches, kapaliMi = (ad) => { const d = oku('localStorage', ad); return d === '1' || (darMi && d !== '0'); };
+  // İlk gelişte iki kutu da her ekranda tek satırdır, şehir görünsün; açan açar, seçimi hatırlanır
+  const kapaliMi = (ad) => oku('localStorage', ad) !== '0';
   katlaYaz(kapaliMi(KUCUK)); hKatlaYaz(kapaliMi(H_KUCUK));
   onizlemeCiz(); uyeYaz(); soruAl(); setInterval(() => { if (!document.hidden) soruAl(); }, 600000);
   benAl().catch(() => {});
   baglan();
-  const adresten = () => { if (location.hash === '#sohbet') sohbetAc(); };
+  const adresten = () => {
+    if (location.hash === '#sohbet') sohbetAc();
+    if (location.hash === '#soru') { history.replaceState(null, '', location.pathname + location.search); soruyuAc(); }
+  };
   window.addEventListener('hashchange', adresten);
   adresten();
 })();

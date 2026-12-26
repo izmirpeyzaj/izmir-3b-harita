@@ -13,5 +13,13 @@ module.exports = [
   s('Yaz akşamını ne kurtarır?', 'What saves a summer evening?', 'İmbat', 'Sea breeze', 'Dondurma', 'Ice cream'),
   s('Çiğdem nerede çitlenir?', 'Where to crack sunflower seeds?', 'Kordon\'da', 'On the Kordon', 'Balkonda', 'On the balcony'),
   s('Kumru nasıl olur?', 'How do you like your kumru?', 'Bol malzemeli', 'Loaded', 'Sade', 'Plain'),
-  s('Kemeraltı\'na nasıl girilir?', 'How do you explore Kemeraltı?', 'Listeyle', 'With a list', 'Kaybolmaya', 'To get lost')
+  s('Kemeraltı\'na nasıl girilir?', 'How do you explore Kemeraltı?', 'Listeyle', 'With a list', 'Kaybolmaya', 'To get lost'),
+  // Soru, dönem numarasının liste uzunluğuna bölümünden kalanla seçilir (yoklama.js). Liste bir kez baştan sona dönmüşse sona soru eklemek
+  // o gün açık olan soruyu değiştirir; o durumda açık sorunun oyları yönetim panelinden sıfırlanmalı.
+  s('Kahvaltıda hangisi olmazsa olmaz?', 'Which one must be on the breakfast table?', 'Gevrek', 'Gevrek', 'Boyoz', 'Boyoz'),
+  s('Pazara ne zaman gidilir?', 'When do you go to the street market?', 'Sabah erken', 'Early morning', 'Akşamüstü', 'Late afternoon'),
+  s('Mahallede en çok ne özlenir?', 'What do you miss most in the neighbourhood?', 'Bakkal', 'The grocer', 'Fırın', 'The bakery'),
+  s('Sokakta en çok ne oynanırdı?', 'What did kids play most in the street?', 'Top', 'Football', 'Saklambaç', 'Hide and seek'),
+  s('Yazın nereye kaçılır?', 'Where do you escape to in summer?', 'Çeşme', 'Çeşme', 'Foça', 'Foça'),
+  s('Çay nerede içilir?', 'Where do you take your tea?', 'Kordon\'da', 'On the Kordon', 'Mahallede', 'Near home')
 ];

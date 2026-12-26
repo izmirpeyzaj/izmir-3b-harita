@@ -802,7 +802,7 @@
     ac('rotaSonu');
     const b = ust(r.ad, 'Tamamlandı');
     const s = panel.appendChild(el('div', 'gRotaSonu rozet kazanildi'));
-    s.append(DF.rozetSvg(r.cizim, 'yildiz'), el('b', '', ilk ? 'Yeni rozetiniz defterde' : 'Rotayı yeniden tamamladınız'));
+    s.append(DF.rozetSvg(r.cizim, 'yildiz'), el('b', '', ilk ? 'Yeni rozetiniz Gezdiklerim\'de' : 'Rotayı yeniden tamamladınız'));
     panel.appendChild(el('p', 'gNot', r.son));
     panel.appendChild(el('p', 'defterNot', r.duraklar.length + ' durak, kuş uçuşu ' + mesafe(r.yol) + '.'));
     const alt = panel.appendChild(el('div', 'oyunAlt')), sirada = ROTALAR.find((x) => !(RK[x.id] && RK[x.id].b));
@@ -866,6 +866,15 @@
       b.focus({ preventScroll: true });
       return;
     }
+    // Kendi listenizin başında: plan tek dokunuşla gönderilir; açan kişi üye olmadan aynı yerleri aynı sırayla görür
+    if (!gelen) {
+      const g = panel.appendChild(el('div', 'gPlanGonder'));
+      g.append(dugme('Planı gönder', (e) => {
+        const c = IZ.cevir || ((s) => s);
+        IZ.kesfet.olay('plan-gonder', { yer: l.length });
+        IZ.kesfet.baglantiPaylas(e.currentTarget, c('İzmir planım'), c('İzmir planım') + ': ' + l.map((id) => yer[id].ad).join(', ') + '.', SITE + rotaAdresi(listeRotasi(l)));
+      }, 'gAna', 'paylas'), el('small', '', 'Bağlantıyı açan, üye olmadan aynı yerleri aynı sırayla görür.'));
+    }
     const ol = panel.appendChild(el('ol', 'gListe'));
     l.forEach((id, i) => {
       const li = ol.appendChild(el('li')), y = li.appendChild(dugme('', () => { git(id); if (gelen) history.replaceState(null, '', rotaAdresi(listeRotasi(l))); }, 'gListeYer'));
@@ -880,7 +889,7 @@
     const r = listeRotasi(l), yol = panel.appendChild(el('div', 'gYol')), alt = panel.appendChild(el('div', 'oyunAlt'));
     yol.append(kalanYol(r, 0));
     if (!gelen && l.length > 2) yol.append(dugme('Yakına göre sırala', () => { listeYaz(yakinaGore(l)); listeAc(); canli.textContent = 'Liste yakınlığa göre sıralandı'; }, 'gBag', 'tur'));
-    yol.append(...paylasYazdir(r));
+    yol.append(...(gelen ? paylasYazdir(r) : paylasYazdir(r).slice(1))); // kendi listenizde paylaşma başta, "Planı gönder"de
     if (gelen) alt.appendChild(dugme('Listeme ekle', () => { listeYaz(LISTEM.concat(l)); listeAc(); }));
     alt.appendChild(dugme('Gezmeye başla', () => rotaBasla(r), 'gAna'));
     if (gelen) history.replaceState(null, '', rotaAdresi(r));
@@ -905,10 +914,36 @@
       listeYaz(LISTEM.includes(v.id) ? LISTEM.filter((x) => x !== v.id) : LISTEM.concat(v.id));
     }, 'kartIs listeDugme', 'arti');
     b.dataset.yer = v.id;
-    const is = [b, paylasDugmesi('Paylaş', v.ad, v.ad + ', ' + v.ilce, () => '#' + v.id, 'kartIs'), dugme('Listemi aç', () => listeAc(), 'kartIs listeAc', 'liste')];
+    const paylas = dugme('Paylaş', (e) => { const [metin, adres] = yerMesaji(v); IZ.kesfet.olay('paylas-yer', { yer: v.id }); IZ.kesfet.baglantiPaylas(e.currentTarget, IZ.cevir ? IZ.cevir(v.ad) : v.ad, metin, adres); }, 'kartIs', 'paylas');
+    const wa = dugme('WhatsApp\'tan gönder', () => { const [metin, adres] = yerMesaji(v); IZ.kesfet.olay('paylas-whatsapp', { yer: v.id }); IZ.kesfet.waGonder(metin + ' ' + adres); }, 'kartIs waDugme', 'sohbet');
+    const is = [b, paylas, wa], cog = IZ.COG || {}, g = (cog.gercek || {})[v.id], d = ((cog.ulasim || {})[v.id] || [])[0];
+    // Yol tarifi ve en yakın durak kartın başında durur; telefonda uzun yazının altında kalıyordu
+    if (g) {
+      const a = el('a', 'kartIs yolTarifi', 'Yol tarifi');
+      a.href = 'https://www.google.com/maps/dir/?api=1&destination=' + g[0] + ',' + g[1]; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.append(IZ.ikon('dis'));
+      a.addEventListener('click', () => IZ.kesfet.olay('yol-tarifi', { yer: v.id }));
+      is.push(a);
+    } else wa.classList.add('tek');
+    if (d) {
+      const p = el('p', 'kartDurak');
+      p.append(el('b', '', 'En yakın durak:'), ' ', el('span', 'ceviriYok', d[1]), ' (', el('span', '', DURAK_TURU[d[0]] || ''), '), ', el('span', 'ceviriYok', '~' + (d[2] < 1000 ? Math.round(d[2] / 50) * 50 + ' m' : (d[2] / 1000).toFixed(1).replace('.', ',') + ' km')));
+      is.push(p);
+    }
+    is.push(dugme('Listemi aç', () => listeAc(), 'kartIs listeAc', 'liste'));
     kutu.append(...is);
     listeDugmesiYaz(b);
   }
+  // Kartın paylaşımı yer adı ve bir cümlesiyle, yerin kendi hafif sayfasına gider (yer/<id>/, araclar/yer_sayfalari.js üretir; önizlemesi o yerin görseliyle çıkar).
+  // O sayfalar Türkçedir; İngilizce görünümde eskisi gibi haritanın bağlantısı gönderilir.
+  const DURAK_TURU = { metro: 'Metro', tren: 'İZBAN', tramvay: 'Tramvay', vapur: 'Vapur' };
+  const ilkCumle = (s) => (/^.*?[^\d\s]{3,}[.!?](?=\s|$)/.exec(s) || [s])[0];
+  function yerOzeti(v) {
+    const metin = (IZ.HIKAYE || {})[v.id] || v.aciklama, ilk = ilkCumle(metin), kalan = metin.slice(ilk.length).trim(), ikinci = kalan ? ilkCumle(kalan) : '';
+    const s = ilk.length < 70 && ikinci && ilk.length + ikinci.length < 190 ? ilk + ' ' + ikinci : ilk;
+    return s.length <= 200 ? s : s.slice(0, s.lastIndexOf(' ', 199)).replace(/[,;:]$/, '') + '…';
+  }
+  const yerMesaji = (v) => (IZ.cevir ? [IZ.cevir(v.ad + ', ' + v.ilce), SITE + '?dil=en#' + v.id] : [v.ad + ', ' + v.ilce + '. ' + yerOzeti(v), SITE + 'yer/' + v.id + '/']);
   // Yer bağlantısıyla açılan kart bu dosyadan önce çizilir: düğmeler ona da eklenir
   if (S.secili()) kartEkleListe(S.secili(), document.getElementById('kartBaglantilar'));
   // Paylaşılan bağlantılar: #rota-bir-gun, #liste=saat-kulesi,agora
@@ -954,7 +989,7 @@
     if (r) rotaBasla(r);
     return !!r && rota === r;
   }
-  IZ.gunluk = { gunBatimi, bilmece: bilmeceAc, rotalar, rotaAc, rotalarAc, listeAc: () => listeAc(), sasirt, kapat };
+  IZ.gunluk = { gunBatimi, bilmece: bilmeceAc, bilmeceDurum: () => ({ bitti: D.bitti, seri: seriSimdi(), hak: HAK }), rotalar, rotaAc, rotalarAc, listeAc: () => listeAc(), sasirt, kapat };
 
   // ---------- Gün batımı: burada hesaplanır, dış servis yok ----------
   // NOAA güneş denklemleri; İzmir 38,42 K 27,14 D, ufuk -0,833 derece. Gün ve saat her zaman Türkiye saatidir (UTC+3).
@@ -992,9 +1027,20 @@
     }, '', 'kesfet'));
   }
 
+  // Telefonda, site ana ekrana eklenmemişse: nasıl ekleneceğini iki adımda anlatan, kendiliğinden açılmayan satır
+  function anaEkranCiz(kap) {
+    if (!window.matchMedia('(pointer: coarse)').matches || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) return;
+    const d = kap.appendChild(el('details', 'katlanir gAnaEkran')), elma = /iPhone|iPad|iPod/.test(navigator.userAgent), ol = el('ol');
+    d.append(el('summary', '', 'Eczane ve vapur saatlerini ana ekranınıza ekleyin'));
+    (elma ? ['Tarayıcının altındaki Paylaş düğmesine dokunun.', '"Ana Ekrana Ekle"yi seçin.'] : ['Tarayıcının sağ üstündeki üç noktaya dokunun.', '"Ana ekrana ekle"yi seçin.']).forEach((x) => ol.append(el('li', '', x)));
+    d.append(ol);
+    d.addEventListener('toggle', () => { if (d.open) IZ.kesfet.olay('ana-ekran'); }, { once: true });
+  }
+
   // ---------- Girişler: Keşfet panelinin "Bugün" sekmesi (js/etkinlik.js) ----------
   function bugunCiz(kap) {
     if (IZ.simdi) IZ.simdi.ciz(kap);
+    anaEkranCiz(kap);
     gunBatimiCiz(kap);
     gunuAc();
     const [hedef, soru] = bilmece(D.gun), n = D.tahmin.length;
@@ -1007,7 +1053,7 @@
     [['tur', 'Keşif rotaları', ROTALAR.length + ' temalı gezi' + (biten ? ', ' + biten + ' tanesi tamam' : ': lezzet, efsane, gün batımı ve ötesi'), rotalarAc],
       ['liste', 'Listem', LISTEM.length ? LISTEM.length + ' yer: sıralayın, yazdırın, gönderin' : 'Görmek istediğiniz yerleri kendi planınızda toplayın', () => listeAc()],
       ['genis', 'Şaşırt beni', kalan ? 'Henüz görmediğiniz ' + kalan + ' yerden birine uçun' : 'Rastgele bir yere uçun', sasirt],
-      ['defter', 'Rozetler', k + '/' + t + ' kazanıldı', () => { IZ.kesfet.kapa(); DF.ac('rozetler'); }]
+      ['onay', 'Rozetler', k + '/' + t + ' kazanıldı', () => { IZ.kesfet.kapa(); DF.ac('rozetler'); }]
     ].forEach(([simge, ad, yazi, is2]) => {
       const b = ul.appendChild(el('li')).appendChild(dugme('', is2, '', simge)), y = b.appendChild(el('span'));
       y.append(el('b', '', ad), el('small', '', yazi));
@@ -1015,6 +1061,25 @@
     });
   }
   if (IZ.kesfet) IZ.kesfet.bolumEkle({ id: 'bugun', ad: 'Bugün', ciz: bugunCiz });
+
+  // ---------- İlk ekranda tek satır: "Bugün" ----------
+  // Her gün değişir: gün batımı saati ve günün bilmecesi. Dokununca Keşfet'in Bugün sekmesi açılır; kendiliğinden pencere açmaz.
+  // Geniş ekranda sol panelde araç düğmelerinin altında, dik telefonda üst başlığın altında ince bir şerit olarak durur.
+  if (IZ.kesfet) {
+    const satir = el('button', ''), yazi = el('span'), genis = window.matchMedia('(min-width: 721px) and (min-height: 481px)');
+    satir.id = 'bugunSatir';
+    satir.append(el('b', '', 'Bugün'), yazi, IZ.ikon('ileri'));
+    const yaz = () => {
+      gunuAc();
+      yazi.replaceChildren(el('span', '', 'Gün batımı ' + gunBatimi(Date.now()).saat), ' · ', el('span', '', D.bitti ? 'Bilmece tamam' : 'Günün bilmecesi'));
+    };
+    const yerlestir = () => { if (genis.matches) document.getElementById('araclar').after(satir); else document.body.append(satir); };
+    satir.addEventListener('click', () => { IZ.kesfet.olay('bugun-satir'); IZ.kesfet.ac('bugun'); });
+    yaz(); yerlestir();
+    genis.addEventListener('change', yerlestir);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) yaz(); }); // ertesi gün açık kalan sekmede de doğru olsun
+    new MutationObserver(yaz).observe(govde, { attributes: true, attributeFilter: ['class'] }); // bilmece kapanınca durum yenilenir
+  }
   // Paylaşılan bağlantı: izmir.cloud/#bilmece
   if (location.hash === '#bilmece') {
     if (govde.classList.contains('hazir')) bilmeceAc();

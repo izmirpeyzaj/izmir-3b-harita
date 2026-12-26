@@ -92,6 +92,19 @@ async function uyeOl(p, ad, ek) {
     assert.equal(s.vapur.gun, bugun); assert.deepEqual(s.vapur.iskele.Konak, [['23:59', ['Bostanlı']]]); assert.deepEqual(s.baraj, { gun: bugun, liste: [['Tahtalı Barajı', 38.73]] });
   }
 
+  { // Yıllar ve kimden dinlendiği: seçilirse hatırayla birlikte çıkar, panelde de görünür; tanınmayan değer yok sayılır
+    const a = await olmali(iste('/gonder', h('Dedem bu asansöre ilk kez çocukken binmiş', { yil: '1970', kimden: 'buyuk' }), ip('5.5.6.1')), 200), b = await olmali(iste('/gonder', h('Yılı uydurulmuş bir hatıra burada duruyor', { yil: '1066', kimden: ['kendi'] }), ip('5.5.6.2')), 200);
+    const c = await olmali(iste('/gonder', h('Telefonum 0532 123 45 67 arayın, eski günleri anlatırım', { yil: '1980', kimden: 'kendi' }), ip('5.5.6.3')), 200); assert(c.bekliyor, 'telefon numarası takılmalı');
+    const bek = (await iste('/yonetim/liste', null, yon))[1].liste, tak = (await iste('/yonetim/takilan', null, yon))[1].liste.find((x) => x.id === c.id);
+    assert.equal(bek.find((x) => x.id === a.id).yil, '1970'); assert.equal(bek.find((x) => x.id === a.id).kimden, 'buyuk'); assert.equal(bek.find((x) => x.id === b.id).yil, undefined); assert.equal(bek.find((x) => x.id === b.id).kimden, undefined);
+    assert.equal(tak.yil, '1980'); assert.equal(tak.kimden, 'kendi');
+    for (const x of [a, b]) await olmali(iste('/yonetim/karar', { id: x.id, karar: 'onayli' }, yon), 200);
+    const l = (await iste('/yer?id=asansor'))[1].liste, s = (await iste('/ozet'))[1].son, lb = l.find((x) => x.id === b.id);
+    assert.equal(l.find((x) => x.id === a.id).yil, '1970'); assert.equal(s.find((x) => x.id === a.id).kimden, 'buyuk'); assert(!('yil' in lb) && !('kimden' in lb), 'tanınmayan değer yazılmamalı');
+    for (const x of [a, b, c]) await olmali(iste('/yonetim/karar', { id: x.id, karar: 'sil' }, yon), 200);
+    assert.equal((await iste('/ozet'))[1].son.length, 0);
+  }
+
   // Hatıra defteri
   for (let i = 0; i < 3; i++) assert.deepEqual((await iste('/hava'))[1], { kod: 61, bulut: 100, derece: 11.6 }); assert.equal(havaIstek, 1, 'hava bir kez sorulup saklanmalı');
   const adsiz = await olmali(iste('/gonder', h('Üye olmadan gönderilen hatıra')), 200, 'adsız gönderim');

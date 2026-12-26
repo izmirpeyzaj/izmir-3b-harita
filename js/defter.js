@@ -1,4 +1,5 @@
-// Keşif defteri: bilgi kartı açılan her yer deftere işlenir; yer, ilçe, gece, oyun, bilmece ve rota rozetleri kazanılır.
+// Gezdiklerim (eski adıyla keşif defteri): bilgi kartı açılan her yer buraya işlenir; yer, ilçe, gece, oyun, bilmece ve rota rozetleri kazanılır.
+// Ekrandaki adı "Gezdiklerim"dir; "Defter" denince hatıra defteri anlaşıldığı için değişti. Hatıra defteri js/hatira.js'tedir.
 // Kayıt tarayıcıda saklanır; saklama kapalıysa defter yalnızca bu oturum için tutulur.
 (function () {
   const IZ = window.IZ, S = IZ.sahne;
@@ -93,7 +94,7 @@
   }
   function rozetBak(sessiz) {
     const yeni = yeniRozetler();
-    if (yeni.length && !sessiz) bildir('Yeni rozet: ' + yeni.map((r) => r.ad).join(', '), 'defter');
+    if (yeni.length && !sessiz) bildir('Yeni rozet: ' + yeni.map((r) => r.ad).join(', '), 'onay');
     if (yeni.length && !panel.hidden) ciz();
     return yeni;
   }
@@ -109,8 +110,8 @@
   }
   function dugmeYaz() {
     dugme.style.setProperty('--dolan', (sayi() ? Math.max(4, sayi() / TOPLAM * 100) : 0) + '%'); // tek yer bile çizgide görünür
-    dugme.title = 'Keşif defteri: ' + sayi() + '/' + TOPLAM + ' yer';
-    dugme.setAttribute('aria-label', 'Keşif defteri: ' + sayi() + '/' + TOPLAM + ' yer');
+    dugme.title = 'Gezdiklerim: ' + sayi() + '/' + TOPLAM + ' yer';
+    dugme.setAttribute('aria-label', 'Gezdiklerim: ' + sayi() + '/' + TOPLAM + ' yer');
   }
 
   function el(etiket, sinif, yazi) {
@@ -139,7 +140,7 @@
     if (parca.length) panel.appendChild(el('p', 'defterNot', 'Oyun rekorları · ' + parca.join(' · ')));
   }
   function yerleriCiz(n) {
-    panel.appendChild(el('p', 'defterNot', n === TOPLAM ? 'Bütün yerleri gezdiniz.' : 'Haritada bir yapının bilgi kartını açtığınızda o yer deftere işlenir.'));
+    panel.appendChild(el('p', 'defterNot', n === TOPLAM ? 'Bütün yerleri gezdiniz.' : 'Haritada bir yapının bilgi kartını açtığınızda o yer buraya işlenir.'));
     IZ.ILCELER.forEach((ilce) => {
       const d = ilceDurumu(ilce);
       if (!d.hepsi.length) return;
@@ -161,9 +162,9 @@
     });
     if (n > 0) {
       const alt = el('div', 'oyunAlt');
-      const sifirla = el('button', '', 'Defteri sıfırla');
+      const sifirla = el('button', '', 'Gezdiklerimi sıfırla');
       sifirla.addEventListener('click', () => {
-        if (!window.confirm('Defterdeki ' + n + ' yer ve keşif rozetleri silinsin mi? Bu geri alınamaz.')) return;
+        if (!window.confirm('Gezdiğiniz ' + n + ' yer ve keşif rozetleri silinsin mi? Bu geri alınamaz.')) return;
         kayit = {};
         vitrin.gece = {};
         ROZETLER.filter((r) => r.grup === 'Keşif').forEach((r) => { delete vitrin.kazanilan[r.id]; });
@@ -180,7 +181,7 @@
     const n = sayi(), kaydirma = panel.scrollTop;
     panel.innerHTML = '';
     const ust = el('div', 'oyunUst');
-    ust.appendChild(el('b', '', 'Keşif defteri'));
+    ust.appendChild(el('b', '', 'Gezdiklerim'));
     ust.appendChild(el('span', '', n + '/' + TOPLAM + ' yer'));
     const kapat = el('button', '', '×');
     kapat.setAttribute('aria-label', 'Kapat');
@@ -229,7 +230,7 @@
     if (d.gezilen === d.hepsi.length) yazi += ' · ' + v.ilce + ' ilçesi tamamlandı';
     const rozet = yeniRozetler();
     if (rozet.length) yazi += ' · Rozet: ' + rozet.map((r) => r.ad).join(', ');
-    bildir(yazi, 'defter');
+    bildir(yazi, 'onay');
     dugmeYaz();
     S.listeyiCiz();
     if (!panel.hidden) ciz();

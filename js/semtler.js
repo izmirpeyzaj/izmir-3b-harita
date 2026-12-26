@@ -9,6 +9,9 @@
     ['Şirinyer', 'Buca', 'hipodrom'], ['Kızılçullu', 'Buca', 'su-kemerleri'], ['Bozyaka', 'Karabağlar', 'bozyaka-kapali-pazar'], ['Yeşilyurt', 'Karabağlar', 'bozyaka-kapali-pazar'],
     ['Evka 3', 'Bornova', 'ege-universitesi'], ['Evka 4', 'Bornova', 'ege-universitesi'], ['Dokuz Çeşmeler', 'Buca', 'buca-baptist-kilisesi'], ['Adatepe', 'Buca', 'inceoglu-pastanesi'], ['Manavkuyu', 'Bayraklı', 'folkart'], ['Salhane', 'Bayraklı', 'folkart'], ['Turan', 'Bayraklı', 'bayrakli-sahili']
   ];
+  // Haritada ilçe adlarından küçük yazılan semt adları. Her ad, haritada o semtte duran yerlerin (semt alanı bu adla başlayanların)
+  // ortasına yazılır (js/sahne.js); o semtte yer yoksa yazılmaz. Sıra önceliktir: sığmayan sondakiler gizlenir.
+  IZ.SEMT_ADLARI = ['Göztepe', 'Bostanlı', 'Kemeraltı', 'Basmane', 'Karataş', 'Güzelyalı', 'Mavişehir', 'Şirinyer', 'Pasaport', 'Halkapınar', 'İnciraltı', 'Çankaya', 'Şemikler', 'Manavkuyu', 'Küçükpark', 'Evka 3', 'Çamdibi', 'Bozyaka', 'Yeşilyurt', 'Sasalı'];
   // Kataloğun adında geçmeyen, halk arasında bilinen adlar
   IZ.OTEKI_ADLAR = {
     kulturpark: 'fuar eski fuar lunapark enternasyonal', 'buyuk-efes': 'efes oteli swissotel', kemeralti: 'çarşı anafartalar', 'alsancak-gari': 'punta', 'saat-kulesi': 'konak meydanı', 'dogal-yasam': 'hayvanat bahçesi zoo',

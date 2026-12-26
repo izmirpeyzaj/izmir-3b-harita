@@ -94,6 +94,8 @@
     }
     duyur(b, (await kopyala(metin + ' ' + adres)) ? 'Kopyalandı' : 'Kopyalanamadı');
   }
+  // Düz yazıyı WhatsApp'a taşır: uygulama (bilgisayarda WhatsApp Web) açılır, kişi ya da grup orada seçilir
+  function waGonder(metin) { window.open('https://wa.me/?text=' + encodeURIComponent(metin), '_blank', 'noopener'); }
   function indir(blob, ad) {
     const a = el('a'), u = URL.createObjectURL(blob);
     a.href = u;
@@ -356,7 +358,7 @@
       ? { id: 'son-gun-' + (e.id || e.bit), ad: 'Son gün: ' + e.ad, bas: e.bit, bit: e.bit, tumGun: true }
       : Object.assign({ id: e.id || String(e.bas), ad: e.ad, bas: e.bas }, e.bit - e.bas > 20 * 3600000 ? { bit: e.bas + 2 * 3600000, anlat: gunAyYil(e.bit) + ' tarihine dek sürer. ' + e.anlat } : { bit: e.bit })))));
     is.append(dugme('Paylaş', 'paylas', (b) => {
-      baglantiPaylas(b, e.ad, e.ad + ', ' + (surer ? gunAy(e.bit) + ' tarihine dek' : gunAy(e.bas) + ' ' + saatYaz(e.bas)) + (e.nerede ? ', ' + e.nerede : '') + '.', SITE + '#bu-hafta');
+      baglantiPaylas(b, e.ad, e.ad + ', ' + (surer ? gunAy(e.bit) + ' tarihine dek' : gunAy(e.bas) + ' ' + saatYaz(e.bas)) + (e.nerede ? ', ' + e.nerede : '') + '.', SITE + (IZ.cevir ? '#bu-hafta' : 'bu-hafta/')); // Türkçede haritasız hafif sayfa (araclar/yer_sayfalari.js)
       olay('etkinlik-paylas');
     }));
     is.append(disBaglanti('Ayrıntı', etkinlikAdresi(e)));
@@ -413,8 +415,22 @@
     if (k.eski) kap.append(el('p', 'kesfetBilgi', 'Servise şu an ulaşılamadı. Bu liste ' + gunAy(k.zaman) + ' ' + saatYaz(k.zaman) + ' tarihinde alınmıştı.'));
     const aralikYazi = gunAy(bugun) + ' – ' + gunAy(hafta - 1);
     if (yalnizCocuk) kap.append(el('p', 'kesfetGiris', 'Adında ya da açıklamasında çocuklara dönük olduğu yazan etkinlikler. Yaş sınırına Ayrıntı\'dan bakın.'));
-    else if (gunluk.length) kap.append(el('p', 'kesfetGiris', aralikYazi + ' arasında başlayan ' + gunluk.length + ' etkinlik var. "Bugün ne yapsak?" diyene gönderin.'));
-    else {
+    else if (gunluk.length) {
+      kap.append(el('p', 'kesfetGiris', aralikYazi + ' arasında başlayan ' + gunluk.length + ' etkinlik var. "Bugün ne yapsak?" diyene gönderin.'));
+      // Haftanın listesi düz yazı olarak tek mesajda gider: gün, saat, ad ve yer
+      kap.appendChild(el('div', 'kesfetIs')).append(dugme('WhatsApp\'tan gönder', 'sohbet', () => {
+        const c = IZ.cevir || ((s) => s), satir = [c('İzmir\'de bu hafta') + ' (' + aralikYazi + ')'], COK = 10;
+        let g0 = null;
+        gunluk.slice(0, COK).forEach((e) => {
+          const g = gunBasi(e.bas), fark = Math.round((g - bugun) / GUN);
+          if (g !== g0) { g0 = g; satir.push('', (fark === 0 ? c('Bugün') + ', ' : fark === 1 ? c('Yarın') + ', ' : '') + gunAy(g) + ' ' + haftaGunu(g)); }
+          satir.push('• ' + saatYaz(e.bas) + ' ' + e.ad + (e.nerede ? ', ' + e.nerede : ''));
+        });
+        if (gunluk.length > COK) satir.push('', c('ve ' + (gunluk.length - COK) + ' etkinlik daha'));
+        waGonder(satir.join('\n') + '\n\n' + SITE + (IZ.cevir ? '?dil=en#bu-hafta' : 'bu-hafta/'));
+        olay('hafta-whatsapp');
+      }, 'ana'));
+    } else {
       const p = el('p', 'kesfetBilgi', 'Belediyenin açık verisinde ' + aralikYazi + ' arasında başlayan etkinlik görünmüyor. Kent sessiz demek değil; ');
       p.append(disBaglanti('kültür sanat sitesine', KULTUR_SANAT), ' de bakın.');
       kap.append(p);
@@ -852,9 +868,12 @@
     }
     return c;
   }
-  let kartNotu = '';
+  let kartNotu = '', kartNotuOneri = '', kartYeri = '';
   const kartSec = { boy: null, cerceve: 'klasik', selam: 'selam' };
   function kartpostal(kap) {
+    // Yer kartından gelindiyse not yerin adıyla başlar; ziyaretçinin kendi yazdığı nota dokunulmaz, başka yoldan açılınca öneri kalkar
+    if (kartNotu === kartNotuOneri) kartNotu = kartNotuOneri = kartYeri;
+    kartYeri = '';
     if (!kartSec.boy) kartSec.boy = window.innerHeight > window.innerWidth ? 'dikey' : 'yatay';
     let bakis = bakisAl(), kare = null, secilenManzara = 'ben';
     kap.append(el('p', 'kesfetGiris', 'Haritada ne görüyorsanız kartpostalda o çıkar; ya da hazır manzaralardan birini seçin.'));
@@ -925,6 +944,16 @@
   if (kartDugme) {
     kartDugme.hidden = false;
     kartDugme.addEventListener('click', () => ac('kartpostal'));
+  }
+  // Yer kartındaki "Kartpostal yap": kart açıkken kamera o yere bakar, kartpostal aynı bakıştan çekilir (telefonda kart açıkken yandaki düğme görünmez)
+  function kartaKartpostal(v, kutu) {
+    if (!kutu || kutu.querySelector('.kartpostalYap')) return;
+    kutu.append(dugme('Kartpostal yap', 'kamera', () => { kartYeri = v.ad.replace(/\s*\([^)]*\)/g, ''); olay('kartpostal-yer', { yer: v.id }); ac('kartpostal'); }, 'kartpostalYap'));
+  }
+  if (IZ.gurur && IZ.gurur.kartEkle) {
+    const oncekiKartEkle = IZ.gurur.kartEkle;
+    IZ.gurur.kartEkle = (v, kutu) => { oncekiKartEkle(v, kutu); kartaKartpostal(v, kutu); };
+    if (S.secili && S.secili()) kartaKartpostal(S.secili(), $('kartBaglantilar')); // bu dosya yüklenmeden açılmış kart
   }
 
   // ---------- Bülten ----------
@@ -1076,18 +1105,13 @@
     if (nasil !== 'suruyor') k.focus({ preventScroll: true }); // süren turda klavye odağı yerinde kalır
     olay('bulten-davet', { kaynak: 'tur' });
   }
-  // Sağ üstteki duyuru simgesi: açılana dek "1" yazar ve arada yanıp söner; açılınca bir hafta susar. Kaydolana görünmez.
-  const ZIL = 'izmir-bulten-zil';
+  // Sağ üstteki bülten simgesi: sade bir düğme. Rozet ve yanıp sönme yok; gelen bildirim sanılıyordu. Kaydolana görünmez.
   function zilTazele() {
-    const z = $('bultenZil'), yeni = Date.now() - (+oku('localStorage', ZIL) || 0) > 7 * GUN;
-    if (!z) return;
-    z.hidden = !bultenAcik() || kayitli();
-    z.classList.toggle('yeni', yeni);
-    z.setAttribute('aria-label', yeni ? 'Haftalık bülten, 1 yeni duyuru' : 'Haftalık bülten');
+    const z = $('bultenZil');
+    if (z) z.hidden = !bultenAcik() || kayitli();
   }
   IZ.bulten = { davet, turSonu, kaydoldu: () => { yaz('localStorage', GONDERILDI, String(Date.now())); zilTazele(); } };
   if ($('bultenZil')) $('bultenZil').addEventListener('click', () => {
-    yaz('localStorage', ZIL, String(Date.now())); zilTazele();
     document.querySelectorAll('.bultenDuyuru').forEach((e) => e.remove());
     ac('bulten');
   });
@@ -1105,7 +1129,7 @@
   }
   bolumEkle({ id: 'takvim', ad: 'Takvim', ciz: takvim });
   bolumEkle({ id: 'kartpostal', ad: 'Kartpostal', ciz: kartpostal });
-  IZ.kesfet = { ac, kapa, bolumEkle, el, dugme, duyur, olay, oku, yaz, haritadaGoster, yerKaresi, bakisAl, kartKaresi, kartpostalCiz, KART_BOYLARI: BOYLAR, martiCiz, gemiCiz, siluetCiz, kuleCiz, yaziKutusu, kopyala, baglantiPaylas, indir, resimPaylas, dosyaPaylasilir, tuvalBlob, BASLIK_YAZI, GOVDE_YAZI, SITE };
+  IZ.kesfet = { ac, kapa, bolumEkle, el, dugme, duyur, olay, oku, yaz, waGonder, haritadaGoster, yerKaresi, bakisAl, kartKaresi, kartpostalCiz, KART_BOYLARI: BOYLAR, martiCiz, gemiCiz, siluetCiz, kuleCiz, yaziKutusu, kopyala, baglantiPaylas, indir, resimPaylas, dosyaPaylasilir, tuvalBlob, BASLIK_YAZI, GOVDE_YAZI, SITE };
   // izmir.cloud/#takvim gibi bağlantılar bölümü doğrudan açar
   function adrestenAc() {
     const id = location.hash.slice(1);

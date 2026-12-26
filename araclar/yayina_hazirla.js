@@ -1,4 +1,4 @@
-// Siteyi denetler; klasör verilirse yayımlanacak dosyaları oraya kopyalar.
+// Siteyi denetler; klasör verilirse yayımlanacak dosyaları oraya kopyalar. Yer sayfalarını (yer/<id>/) ve site haritasını da burada üretir.
 //   node araclar/yayina_hazirla.js            yalnız denetler
 //   node araclar/yayina_hazirla.js <klasör>   denetler ve kopyalar (Dockerfile bunu kullanır)
 // Tarayıcılar eski dosyaları kullanmasın diye index.html içindeki sürüme içeriğin özeti eklenir.
@@ -29,6 +29,18 @@ for (const a of dosyalar) {
     if (s.status) hata.push(a + ' yazım hatası:\n' + s.stderr.slice(0, 600));
   }
 }
+// Yer sayfaları (yer/<id>/index.html) ve site haritası depoda durmaz, yer verisinden burada üretilir (araclar/yer_sayfalari.js)
+try {
+  const uretilen = require('./yer_sayfalari.js').uret(KOK);
+  for (const a of Object.keys(uretilen).sort()) {
+    const v = veri[a] = Buffer.from(uretilen[a]);
+    if (!dosyalar.includes(a)) dosyalar.push(a);
+    ozet.update(a + '\0').update(v);
+    if (!v.length) hata.push(a + ' boş');
+    for (const [, d] of v.toString().matchAll(/(?:src|href)="\/((?:gorsel|ses|js)\/[^"]+)"/g)) if (!veri[d]) hata.push(a + ' ' + d + ' dosyasını istiyor ama yok');
+  }
+  if (Object.keys(uretilen).length < 3) hata.push('Yer sayfaları üretilmedi');
+} catch (e) { hata.push('Yer sayfaları üretilemedi: ' + e.message); }
 let sayfa = String(veri['index.html'] || '');
 for (const [, a] of sayfa.matchAll(/['"]((?:js|css|vendor|gorsel)\/[\w./-]+\.\w+)/g)) if (!veri[a]) hata.push('index.html ' + a + ' dosyasını istiyor ama yok');
 if (!/var SURUM = \d+;/.test(sayfa)) hata.push('index.html içinde "var SURUM = sayı;" satırı yok');

@@ -12,7 +12,7 @@
   const cubuk = document.getElementById('gezinme'), dugme = el('button', '');
   dugme.type = 'button'; dugme.id = 'seyretDugme'; dugme.title = 'Seyret: paneller çekilir, kamera şehri dolaşır';
   dugme.setAttribute('aria-label', dugme.title);
-  dugme.append(IZ.ikon('goz'));
+  dugme.append(IZ.ikon('goz'), el('span', '', 'Seyret'));
   cubuk.append(dugme);
 
   let suren = null;

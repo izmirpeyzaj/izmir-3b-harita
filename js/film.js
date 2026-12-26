@@ -20,7 +20,9 @@
     v.setAttribute('aria-hidden', 'true'); v.tabIndex = -1;
     durum.setAttribute('role', 'status');
     alt.className = 'filmAlt';
-    const ses = dugme('', () => { v.muted = !v.muted; sesYaz(); }), atla = dugme('Atla', () => kapat(true));
+    // İlk gelişte filmde verilen ses kararı haritaya da taşınır (js/sesler.js aynı anahtarı okur)
+    const sesSakla = () => { if (o.tekrar) return; try { localStorage.setItem('izmir-ses-acik', v.muted ? '0' : '1'); } catch (e) { /* saklama kapalı */ } if (IZ.ses) IZ.ses.ayarla('acik', v.muted ? 0 : 1); };
+    const ses = dugme('', () => { v.muted = !v.muted; sesYaz(); sesSakla(); }), atla = dugme('Atla', () => kapat(true));
     const sesYaz = () => { ses.textContent = v.muted ? 'Sesi aç' : 'Sesi kapat'; };
     sesYaz();
     alt.append(durum, ses, atla);
@@ -28,7 +30,7 @@
     v.addEventListener('playing', () => {
       f && (f.oynadi = true);
       kok.classList.add('oynuyor');
-      if (!o.tekrar) try { sessionStorage.setItem('izmir-film', '1'); } catch (e) { /* saklama kapalı */ }
+      if (!o.tekrar) try { sessionStorage.setItem('izmir-film', '1'); localStorage.setItem('izmir-film', '1'); } catch (e) { /* saklama kapalı */ }
     });
     v.addEventListener('error', () => kapat(false));
     v.addEventListener('ended', () => {

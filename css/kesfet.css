@@ -286,8 +286,9 @@ body:is(.oyun, .ucus, .taksi, .gunluk, .yurek, .bilmece, .yas) #topluluk, body:h
 #topluluk .tSiklar.sonuc > .benim { font-weight: 600; border-color: var(--dolu); }
 #topluluk .tSiklar b { font-variant-numeric: tabular-nums; }
 #topluluk .tSoruKutu small { display: block; margin-top: 7px; font-size: 13px; color: var(--soluk); }
-#topluluk.acik .tSoruKutu small button { display: none; }
+#topluluk.acik .tSoruKutu small :is(button, .tSoruSor) { display: none; }
 #topluluk .tSoruKutu small button { min-height: 44px; font: inherit; font-weight: 600; color: var(--yazi); text-decoration: underline; text-underline-offset: 3px; }
+#topluluk .tSoruKutu small .tSoruSor { display: block; margin-top: -10px; }
 #topluluk .tSohbetKart .tSoruKutu:not([hidden]) + .tOnizleme { border-top: 1px solid var(--kenar); padding-top: 9px; }
 #topluluk .tSiklar:focus { outline: none; }
 /* Yer kartı ya da tur açıkken iki kutu başlığa iner: yer ve etiketi görünsün */
@@ -537,3 +538,107 @@ body.seyret > :not(#seyret, #sahne) { display: none !important; }
   #modlar > [data-mod="simdi"] { --onizle: linear-gradient(135deg, #8fb8d8 0 34%, #e79a5c 34% 67%, #1c2c4a 67%); }
   #modlar > [data-mod="gunduz"] { --onizle: url(../gorsel/isik-gunduz.webp); } #modlar > [data-mod="gunbatimi"] { --onizle: url(../gorsel/isik-gunbatimi.webp); } #modlar > [data-mod="gece"] { --onizle: url(../gorsel/isik-gece.webp); }
 }
+
+/* Araç düğmeleri, "Hatıralar" düğmesi görünürken (js/hatira.js açar): geniş ekranda ve yatay telefonda üçerli iki sıra, dik telefonda simgesi üstte tek sıra */
+@media (min-width: 721px), (max-height: 480px) {
+  #araclar:has(#hatiralarDugme:not([hidden])) { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); }
+  #araclar:has(#hatiralarDugme:not([hidden])) button { min-height: 52px; }
+  #araclar:has(#hatiralarDugme:not([hidden])) button:nth-child(3n + 1) { border-left: 0; }
+  #araclar:has(#hatiralarDugme:not([hidden])) button:nth-child(n + 4) { border-top: 1px solid var(--kenar); }
+}
+@media (max-width: 720px) and (min-height: 481px) {
+  #araclar:has(#hatiralarDugme:not([hidden])) button { flex-direction: column; gap: 2px; min-height: 52px; padding: 5px 2px; font-size: 11.5px; text-align: center; white-space: nowrap; }
+  /* Büyük yazıda satır 1,2 kat büyür: kısa adlı düğmeler daralır, uzun adlar sığar (dokunma alanı yine 44 pikselin üstünde) */
+  .buyukYazi #araclar:has(#hatiralarDugme:not([hidden])) button { min-width: 38px; padding: 5px 0; }
+}
+
+/* Kartın başı: WhatsApp, yol tarifi ve (dar ekranda) en yakın durak. Yol tarifi başta varken alttaki bağlantı gizlenir. */
+#kartEylem { grid-template-columns: repeat(6, 1fr); }
+#kartEylem > * { grid-column: span 3; }
+#kartEylem a.kartIs { text-decoration: none; }
+#kartEylem .waDugme { grid-column: span 4; white-space: nowrap; }
+#kartEylem .yolTarifi { grid-column: span 2; padding: 0 4px; white-space: nowrap; }
+#kartEylem .waDugme.tek { grid-column: 1 / -1; }
+#kartEylem .kartDurak { display: none; grid-column: 1 / -1; margin: 2px 0 0; font-size: 13px; line-height: 1.4; color: var(--soluk); }
+#kartEylem .kartDurak b { font-weight: 600; color: var(--yazi); }
+@media (max-width: 720px), (max-height: 480px) { #kartEylem .kartDurak { display: block; } }
+#kartEylem:has(.yolTarifi) ~ #kartBaglantilar a.yol { display: none; }
+/* "Bir hatıra bırak" ile "Büyüğünüze sorun" yan yana */
+#kartBaglantilar .hatiraDugme:has(+ .hatiraSorDugme) { grid-column: auto; }
+#kartBaglantilar .hatiraSorDugme { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 6px; font: 600 14.5px/1.2 var(--govde); border: 1px solid var(--kenar); border-radius: 4px; }
+#kartBaglantilar .hatiraSorDugme:hover { background: var(--panel2); }
+#kartBaglantilar .kartpostalYap { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 6px; font: 600 14.5px/1.2 var(--govde); border: 1px solid var(--kenar); border-radius: 4px; }
+#kartBaglantilar .kartpostalYap:hover { background: var(--panel2); }
+#kartBaglantilar .kartpostalYap .ikon { flex: none; width: 17px; height: 17px; }
+#kartBaglantilar :is(.hatiraDugme, .hatiraSorDugme) .ikon { flex: none; width: 17px; height: 17px; }
+
+/* Yazısız simgelerin adı (Ayarlar, Ses, Bülten, Kartpostal, Seyret) ve görünür "Aa" (büyük yazı) düğmesi: geniş ekranda üst çubukta, telefonda kartın başında */
+#modlar > :is(#kaliteDugme, #sesDugme, #bultenZil) > span { display: none; }
+#modlar > #yaziDugme { padding: 0; margin-left: 5px; font: 600 15px/1 var(--govde); letter-spacing: 0.01em; }
+.yaziDugme[aria-pressed="true"], #kartYazi[aria-pressed="true"], #modlar > .yaziDugme[aria-pressed="true"]:hover { color: var(--doluYazi); background: var(--dolu); }
+#kartYazi { display: none; position: absolute; top: 6px; right: 56px; z-index: 2; place-items: center; width: 44px; height: 44px; border-radius: 4px; font: 600 16px/1 var(--govde); background: var(--panel); }
+@media (min-width: 1200px) and (min-height: 481px) {
+  #modlar > :is(#kaliteDugme, #sesDugme, #bultenZil) { padding: 0 12px 0 10px; }
+  #modlar > :is(#kaliteDugme, #sesDugme, #bultenZil) > span { display: inline; }
+}
+@media (max-width: 720px), (max-height: 480px) {
+  #modlar > #yaziDugme { display: none; }
+  #kartYazi { display: grid; }
+  #kartKat { padding-right: 100px; }
+}
+@media (max-width: 720px) and (min-height: 481px) {
+  #modlar > :is(#kaliteDugme, #sesDugme) { flex-direction: column; gap: 1px; }
+  #modlar > :is(#kaliteDugme, #sesDugme) > span { display: block; font: 600 10px/1.1 var(--govde); }
+  #solBaslik > #bultenZil { flex-direction: column; gap: 0; font: 600 10px/1.1 var(--govde); }
+}
+#gezinme { align-items: stretch; }
+#gezinme button { width: auto; min-width: 40px; }
+#gezinme > :is(#kartpostalDugme, #seyretDugme) { height: auto; min-height: 40px; padding: 6px 3px 5px; gap: 2px; font: 600 10px/1.1 var(--govde); }
+@media (max-width: 720px), (max-height: 480px), (pointer: coarse) {
+  #gezinme button { min-width: 44px; }
+  #gezinme > :is(#kartpostalDugme, #seyretDugme) { min-height: 44px; padding: 6px 0 5px; font-size: 9.5px; letter-spacing: -0.01em; }
+}
+
+/* "İzmir'de şu an" listelerinin altındaki "WhatsApp'tan gönder" */
+.simdiGonder { margin-top: 10px; } .simdiGonder.ust { margin: 10px 0 2px; }
+.simdiGonder button { min-height: 40px; font-size: 14px; }
+
+/* Kartın sonunda kaynak ve "Yanlış mı var?" satırı; ayar menüsünde "Bu harita hakkında" */
+#kartKaynak { margin: 16px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--soluk); }
+#kartKaynak:empty { display: none; }
+#kartKaynak a { color: var(--yazi); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+#kartKaynak a:hover { color: var(--kiremit); }
+#kaliteMenu #hakkindaMenu { margin-top: 6px; padding-left: 10px; border-top: 1px solid var(--kenar); }
+#kaliteMenu #hakkindaMenu::before { display: none; }
+.hatiraKimden { margin: 8px 0 0; }
+
+/* İlk ekrandaki "Bugün" satırı (js/gunluk.js): geniş ekranda sol panelin içinde, dik telefonda başlığın altında ince şerit */
+#bugunSatir { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 38px; padding: 0 8px 0 16px; font-size: 13px; text-align: left; border-top: 1px solid var(--kenar); }
+#bugunSatir:hover { background: var(--panel2); }
+#bugunSatir > b { flex: none; font: 700 14.5px/1.2 var(--baslik); color: var(--kiremit); }
+#bugunSatir > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#bugunSatir > .ikon { flex: none; width: 15px; height: 15px; color: var(--soluk); }
+#sol.kapali #araclar:has(+ #bugunSatir) { border-bottom: 0; }
+.buyukYazi body > #bugunSatir { zoom: 1.2; padding-top: 5px; padding-bottom: 5px; }
+.buyukYazi body > #bugunSatir > span { white-space: normal; line-height: 1.3; }
+.buyukYazi body > #bugunSatir > span > span { display: inline-block; white-space: nowrap; }
+body > #bugunSatir { position: absolute; top: 126px; left: 8px; right: 68px; z-index: 2; width: auto; min-height: 34px; padding: 0 8px 0 12px; color: var(--yazi); background: var(--panel); border: 0; border-radius: 6px; box-shadow: 0 0 0 1px var(--kenar), var(--golge); transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
+body.acilis #bugunSatir { opacity: 0; pointer-events: none; }
+body:is(.oyun, .ucus, .taksi, .bisiklet, .gunluk, .yurek, .zaman, .bilmece, .yas) > #bugunSatir, #kart:not([hidden]) ~ #bugunSatir, #kesfet:not([hidden]) ~ #bugunSatir, #defter:not([hidden]) ~ #bugunSatir { display: none; }
+@media (max-height: 480px) { body > #bugunSatir { display: none; } }
+
+/* Listem'in başındaki "Planı gönder", üyelik sayfasındaki e-posta açıklaması, Bugün'deki "ana ekrana ekle" */
+#gunluk .gPlanGonder { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; }
+#gunluk .gPlanGonder .gAna { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 14px; border-radius: 4px; font-weight: 600; }
+#gunluk .gPlanGonder small { flex: 1 1 160px; font-size: 12.5px; line-height: 1.4; color: var(--soluk); }
+.uyeBilgi { margin: 0 0 14px; padding: 10px 12px 10px 28px; font-size: 13.5px; line-height: 1.5; background: var(--panel2); border-radius: 4px; }
+#topluluk .tYasNot { display: block; margin-top: 6px; font-size: 12px; color: var(--soluk); }
+.gAnaEkran { margin-top: 14px; } .gAnaEkran ol { margin: 6px 0 4px; padding-left: 22px; line-height: 1.6; }
+
+/* Oyunlar listesinin başındaki günün bilmecesi: takvim yaprağında soru işareti */
+#oyunBilmece { --resim: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='5' width='16' height='15' rx='2'/%3E%3Cpath d='M8 3v4M16 3v4M4 10h16'/%3E%3Cpath d='M10.3 13.5a1.7 1.7 0 1 1 2.5 1.5c-.5.3-.8.6-.8 1.1M12 18v.01'/%3E%3C/svg%3E"); }
+
+/* Hatıra formunda isteğe bağlı iki seçim (yıllar, kim anlatıyor); dar ekranda alt alta iner */
+.hatiraEk { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.hatiraEk select.alan { min-width: 0; }
+@media (max-width: 400px) { .hatiraEk { grid-template-columns: 1fr; } }

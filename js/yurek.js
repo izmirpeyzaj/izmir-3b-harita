@@ -345,8 +345,11 @@
   // ---------- İlk gelişte davet ----------
   let davet = null;
   function davetKapat() { if (davet) { davet.remove(); davet = null; } }
-  function davetEt() {
-    if (IZ.kesfet.oku('localStorage', DAVET) || location.hash.length > 1 || S.oyunAktif || y) return;
+  function davetEt(kez) {
+    kez = kez || 0;
+    if (IZ.kesfet.oku('localStorage', DAVET) || (!kez && location.hash.length > 1) || S.oyunAktif || y) return;
+    // İlk gelişte ekranda tek çağrı kalsın: davet, ilk yer kartı açılıp kapandıktan sonra çıkar
+    if (S.ilkKartBekliyor() || document.querySelector('#kart:not([hidden]), #kesfet:not([hidden]), dialog[open], #topluluk.acik')) { if (kez < 90) setTimeout(() => davetEt(kez + 1), 4000); return; }
     IZ.kesfet.yaz('localStorage', DAVET, '1');
     davet = el('aside', 'panel yDavet');
     davet.setAttribute('aria-label', 'Yolculuk daveti');
@@ -363,6 +366,6 @@
   (function bekle() {
     if (!document.body.classList.contains('hazir')) { setTimeout(bekle, 150); return; }
     adrestenAc();
-    setTimeout(davetEt, 5200); // açılış süzülüşü bitsin
+    setTimeout(() => davetEt(0), 5200); // açılış süzülüşü bitsin
   })();
 })();

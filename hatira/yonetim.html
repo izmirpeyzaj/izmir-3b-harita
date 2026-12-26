@@ -101,6 +101,9 @@
   // Adını gizleyen üyenin adını yalnız site sahibi görür
   const kimAdi = (x, bos) => x.gizli ? x.uyeAd || 'İsimsiz' : x.ad || bos;
   const sakli = (x) => x.gizli ? el('span', x.uyeAd ? 'Adını gizledi' : 'Adı gizli', 'etiket sakli') : null;
+  // Hatırayı yazanın seçtiği yıllar ve kimden dinlediği; seçmediyse çıkmaz
+  const YIL = { 1950: "1950'ler ve öncesi", 1960: "1960'lar", 1970: "1970'ler", 1980: "1980'ler", 1990: "1990'lar", 2000: "2000'ler", 2010: "2010'lar", 2020: "2020'ler" }, KIMDEN = { kendi: 'Kendi hatırası', ebeveyn: 'Annesinden, babasından dinlemiş', buyuk: 'Dedesinden, ninesinden dinlemiş', tanidik: 'Bir tanıdığından dinlemiş' };
+  const yilKim = (x) => { const s = [YIL[x.yil], KIMDEN[x.kimden]].filter(Boolean).join(' · '); return s ? el('span', s, 'etiket') : null; };
   const sorgu = (ek) => '?' + new URLSearchParams({ ...ek, ara: ara[bolum] || '', sayfa: sayfa[bolum] || 1 });
   function aramaKutusu(ipucu) {
     const f = el('form', null, 'satir'), g = el('input');
@@ -142,7 +145,7 @@
       const n = await iste('/yonetim/takilan' + sorgu({})), karar = (x, is, ek) => iste('/yonetim/takilan', { tur: x.tur, id: x.id, foto: x.foto, is, ...ek });
       return [n, 'Kararınızı bekleyen bir şey yok.', (x) => {
         const kim = x.uye ? kimAdi(x) || 'İsimsiz üye' : 'İsimsiz, üye değil', hedef = x.tur === 'foto' ? { id: x.id } : x.tur === 'sohbet' ? { mesaj: x.id } : { hatira: x.id }, cezali = x.uye && x.yonetici !== 2 && (!x.yonetici || sahip);
-        kart([{ sohbet: 'Sohbet', hatira: 'Hatıra', foto: 'Üye' }[x.tur], ' · ', el('b', kim), ' · ' + zaman(x.zaman), x.yer && ' · ', x.yer && yerBag(x.yer), el('span', TAKILDI[x.takildi] || x.takildi, 'etiket takilan'), sakli(x), x.engelli && el('span', 'Şu an yazamıyor', 'etiket')].filter(Boolean), x.foto ? fotoEl(x.foto, kim) : isaretli(x), [
+        kart([{ sohbet: 'Sohbet', hatira: 'Hatıra', foto: 'Üye' }[x.tur], ' · ', el('b', kim), ' · ' + zaman(x.zaman), x.yer && ' · ', x.yer && yerBag(x.yer), el('span', TAKILDI[x.takildi] || x.takildi, 'etiket takilan'), yilKim(x), sakli(x), x.engelli && el('span', 'Şu an yazamıyor', 'etiket')].filter(Boolean), x.foto ? fotoEl(x.foto, kim) : isaretli(x), [
           x.foto ? dug('Onayla', () => karar(x, 'yayinla'), 'ana') : dug('Yıldızla ve yayınla…', () => maskele(x), 'ana'), !x.foto && dug('Olduğu gibi yayınla', () => confirm('Yazı hiç değiştirilmeden herkese görünecek. Yayınlansın mı?') && karar(x, 'yayinla')), dug('Reddet', () => karar(x, 'reddet')),
           x.uye && dug('Reddet ve uyar', () => karar(x, 'reddet', { uyar: true })), cezali && dug('Reddet ve engelle…', async () => { if (await engelle(kim, hedef) === false) return false; await karar(x, 'reddet').catch((h) => { if (h.kod !== 404) throw h; }); }, 'kirmizi'),
           cezali && x.engelli && dug('Engeli kaldır', () => iste('/yonetim/uye', { ...hedef, is: 'ac' }))]);
@@ -152,7 +155,7 @@
       aramaKutusu('Hatıra, ad ya da yer ara');
       const n = await iste('/yonetim/liste' + sorgu({ durum: d })), karar = (h, k) => () => iste('/yonetim/karar', { id: h.id, karar: k });
       if (d === 'onayli' && sahip && n.liste.some((h) => h.ornek)) { const u = el('div', null, 'satir'); u.append(el('p', 'Örnek anıları site yazdı; defterde "Örnek anı" etiketiyle, gerçek hatıraların altında görünürler. Silinen geri gelmez.', 'yardim'), dug('Bütün örnekleri sil', () => confirm('Sitenin yazdığı bütün örnek anılar silinsin mi? Ziyaretçi hatıralarına dokunulmaz.') && iste('/yonetim/ornek', { tamam: true }), 'kirmizi')); $('liste').append(u); }
-      return [n, 'Burada hatıra yok.', (h) => h.ornek ? kart([yerBag(h.yer), ' · ', el('span', 'Örnek anı, siteden', 'etiket')], h.metin, [dug('Sil', () => confirm('Kalıcı olarak silinsin mi? Geri alınamaz.') && karar(h, 'sil')(), 'kirmizi')]) : kart([yerBag(h.yer), ' · ', el('b', h.uye && !h.ad && !h.gizli ? 'İsimsiz üye' : kimAdi(h, 'İsimsiz, üye değil')), ' · ' + zaman(h.zaman), sakli(h)].filter(Boolean), h.metin, [
+      return [n, 'Burada hatıra yok.', (h) => h.ornek ? kart([yerBag(h.yer), ' · ', el('span', 'Örnek anı, siteden', 'etiket')], h.metin, [dug('Sil', () => confirm('Kalıcı olarak silinsin mi? Geri alınamaz.') && karar(h, 'sil')(), 'kirmizi')]) : kart([yerBag(h.yer), ' · ', el('b', h.uye && !h.ad && !h.gizli ? 'İsimsiz üye' : kimAdi(h, 'İsimsiz, üye değil')), ' · ' + zaman(h.zaman), yilKim(h), sakli(h)].filter(Boolean), h.metin, [
         d !== 'onayli' ? dug('Yayınla', karar(h, 'onayli'), 'ana') : dug('Yayından kaldır', karar(h, 'bekliyor')), d === 'bekliyor' && dug('Yıldızla ve yayınla…', () => maskele({ ...h, tur: 'hatira', oneri: [] })), d === 'bekliyor' && dug('Reddet', karar(h, 'red')),
         d !== 'bekliyor' && dug('Sil', () => confirm('Kalıcı olarak silinsin mi? Geri alınamaz.') && karar(h, 'sil')(), 'kirmizi')])];
     } },
