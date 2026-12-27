@@ -4,7 +4,7 @@
 <body><div id="b">…</div><canvas id="c"></canvas>
 <script>
 // Tek modelleri ızgarada gösterir: onizleme.html?id=saat-kulesi,asansor&aci=35&yuk=28&gece=1&yakin=1
-// id: yer kimlikleri (virgüllü) ya da 'tur:cami' gibi tür. aci: yatay bakış açısı (derece), yuk: yükseklik açısı, yakin: yakınlaştırma çarpanı.
+// id: yer kimlikleri (virgüllü), 'tur:cami' gibi tür ya da listede olmayan bir taslak modelin kimliği. aci: yatay bakış açısı (derece), yuk: yükseklik açısı, yakin: yakınlaştırma çarpanı.
 (function () {
   var P = new URLSearchParams(location.search), hatalar = [];
   window.addEventListener('error', function (e) { hatalar.push(e.message + ' ' + (e.filename || '').split('/').pop() + ':' + e.lineno); yaz(''); });
@@ -25,7 +25,7 @@
     ids.forEach(function (id, i) {
       var g, v;
       if (id.indexOf('tur:') === 0) { v = IZ.YERLER.find(function (y) { return y.tur === id.slice(4); }) || { id: id, ad: id, tur: id.slice(4) }; g = IZ.mekanModeli(v); }
-      else { v = IZ.YERLER.find(function (y) { return y.id === id; }); g = IZ.yapilar[id] ? IZ.yapilar[id]() : IZ.mekanModeli(v); }
+      else { v = IZ.YERLER.find(function (y) { return y.id === id; }) || { id: id, ad: id, tur: 'galeri' }; g = IZ.yapilar[id] ? IZ.yapilar[id]() : IZ.mekanModeli(v); }
       IZ.birlestir(g);
       if (g.userData.guncelle) g.userData.guncelle(1);
       var s = new T.Scene(); s.background = new T.Color(gece ? '#0c1830' : '#cfe3ee');

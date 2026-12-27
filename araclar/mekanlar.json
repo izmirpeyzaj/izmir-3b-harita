@@ -746,7 +746,7 @@
  },
  {
   "id": "gursel-aksel-stadyumu",
-  "ad": "Gürsel Aksel Stadyumu",
+  "ad": "Göztepe Gürsel Aksel Stadyumu",
   "tur": "stadyum",
   "ilce": "Konak",
   "semt": "Güzelyalı",
@@ -754,11 +754,11 @@
   "lat": 38.3968,
   "lon": 27.0764,
   "web": null,
-  "aciklama": "Göztepe'nin iç saha maçlarını oynadığı futbol stadı. Eski Gürsel Aksel Stadı'nın yerine inşa edildi ve 26 Ocak 2020'de Göztepe–Beşiktaş maçıyla açıldı. Kaynaklara göre yaklaşık 20 bin seyirci kapasitelidir; Göztepe'nin tarihî sahası olan eski Gürsel Aksel Stadı'nın bulunduğu alanda yer alır. Güzelyalı sahiline ve Ahmed Adnan Saygun Sanat Merkezi'ne yürüme mesafesindedir; maç günlerinde çevredeki yollar yoğunlaştığından toplu taşıma veya yürüyüş tercih edilebilir.",
+  "aciklama": "Göztepe'nin iç saha maçlarını oynadığı stadyum. Aynı yerdeki eski Göztepe Stadı 1949'da açılmış, 1978'de hayatını kaybeden kaptan Gürsel Aksel'in adını almıştı. O stat 2015'te yıkıldı. Yenisi 26 Ocak 2020'de Göztepe-Beşiktaş maçıyla açıldı; 23 binden fazla seyirci alıyor. 2022'de millî takımın Litvanya maçı, 2023'te Türkiye Kupası finali burada oynandı. Güzelyalı sahiline ve Ahmed Adnan Saygun Sanat Merkezi'ne yürüme mesafesinde; maç günlerinde çevredeki yollar yoğunlaştığından toplu taşıma veya yürüyüş tercih edilebilir.",
   "ilgi": [
    "eglence"
   ],
-  "kaynak": "https://stadiumdb.com/stadiums/tur/gursel_aksel_stadyumu"
+  "kaynak": "https://tr.wikipedia.org/wiki/G%C3%BCrsel_Aksel_Stadyumu"
  },
  {
   "id": "alsancak-mustafa-denizli-stadyumu",
@@ -1197,20 +1197,21 @@
  },
  {
   "id": "nasreddin-hoca-cocuk-kultur-bilim-merkezi",
-  "ad": "Nasreddin Hoca Çocuk Kültür Bilim Merkezi",
+  "ad": "Nasreddin Hoca Heykeli",
   "tur": "muze",
   "ilce": "Karabağlar",
   "semt": "Yurtoğlu",
-  "yil": "2021",
+  "yil": "2014",
   "lat": 38.3561,
   "lon": 27.0953,
   "web": "https://nasreddinhocackbm.karabaglar.bel.tr/",
-  "aciklama": "Karabağlar Belediyesi'nin Yurtoğlu Mahallesi'nde işlettiği merkez 2021 sonunda hizmete girdi. Ağırlıklı olarak 6-14 yaş arası çocuklara yönelik bilim atölyeleri, deney istasyonları, yaratıcı sanat kursları ve sergiler düzenlenir; adını Nasreddin Hoca'dan alır. Klasik bir müzeden çok, dokunarak ve deneyerek öğrenmeye dayalı bir mekândır. Atölyeler ve grup ziyaretleri randevuyla planlandığından gitmeden önce merkezin etkinlik takvimine bakmak gerekir.",
+  "aciklama": "Uzundere Rekreasyon Alanı'ndaki 37,5 metrelik beton heykel, Nasreddin Hoca'yı \"Ya tutarsa!\" fıkrasındaki gibi göle maya çalarken gösterir. Tasarım heykeltıraş Ragıp Çiçen'in. Yapımına Mart 2013'te başlandı, Aralık 2014'te bitti. İçi dört katlı ve 2021'den beri Karabağlar Belediyesi'nin Nasreddin Hoca Çocuk Kültür Bilim Merkezi olarak kullanılıyor; en çok 6-14 yaşındaki çocuklar için bilim atölyeleri, deney istasyonları, sanat kursları ve sergiler düzenleniyor. Atölyeler ve grup ziyaretleri randevuyla planlandığından gitmeden önce merkezin etkinlik takvimine bakmak gerekir. Heykel ilk yıllarında renkliydi, sonradan tek renk gri oldu; haritada renkli haliyle duruyor.",
   "ilgi": [
    "muze",
    "cocuk"
   ],
-  "kaynak": "https://nasreddinhocackbm.karabaglar.bel.tr/"
+  "kaynak": "https://tr.wikipedia.org/wiki/Nasreddin_Hoca_Heykeli",
+  "kategori": "anit"
  },
  {
   "id": "kestanepazari-camii",

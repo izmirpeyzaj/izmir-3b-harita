@@ -162,7 +162,7 @@
   'izmir-go-park': [14.28, 0, 104.88, 19.72, 2.251, 110.32, 3.411],
   'bozyaka-kapali-pazar': [-10.44, 0, 66.88, -5.16, 2.127, 72.32, 3.287],
   'uzundere-rekreasyon-alani': [-42, 0, 86.982, -36.4, 1.846, 92.656, 3.006],
-  'nasreddin-hoca-cocuk-kultur-bilim-merkezi': [-40.96, 0, 93.54, -35.84, 2.04, 98.66, 3.2],
+  'nasreddin-hoca-cocuk-kultur-bilim-merkezi': [-45.348, 0, 94.195, -38.728, 3.931, 100.815, 5.091],
   'donerci-kenan-opsar': [-26.9, 0, 71.92, -21.92, 2.36, 76.88, 3.52],
   'mustafa-necati-kultur-merkezi': [-35.84, 0, 52.06, -30.447, 2.496, 57.34, 3.656],
   'istinyepark-izmir': [-88.1, 0, 31.94, -82.5, 2.598, 37.968, 3.758],

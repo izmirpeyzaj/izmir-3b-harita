@@ -1626,16 +1626,6 @@
     'izmir-kadin-muzesi'(g, r) {
       eskiEv(g, r, 2, '#b7a3b0', '#7f6a80', '#e0dbd0');
       pankart(g, 0.75, 0.3, 0.34, 0.62, '#77679a'); for (const x of [-1.7, 1.2]) saksi(g, x, 0.65, '#a8587c');
-    },
-    'nasreddin-hoca-cocuk-kultur-bilim-merkezi'(g, r) {
-      // Kubbeli okuma salonu ve avluda eşeğine ters binmiş hoca
-      kutle(g, -0.9, 0.1, -1.6, 3.6, 1.3, 2.4, '#cfb98a', SIVALI); blok(g, -0.9, 1.4, -1.6, 3.75, 0.1, 2.55, BEYAZ); pencereler(g, -0.9, -1.6, 3.6, 2.4, 0.42, 0.6, { kemerli: true, ara: 0.75, atla: 0.4 }); kapi(g, -0.9, 0.1, -0.4, 0.6, 0.86, '#5f7464', true);
-      direk(g, 1.9, 0.1, -1.4, 1.15, 1.2, '#b7c0ba', 18, SIVALI); kubbe(g, 1.9, 1.3, -1.4, 1.2, 0.95, '#7d948f', { doku: 'kursun' }, 20); direk(g, 1.9, 2.2, -1.4, 0.03, 0.35, '#a89456', 6);
-      for (let i = 0; i < 6; i++) { const a = -0.3 + i * 0.55; pencere(g, 1.9 + Math.sin(a) * 1.14, 0.42, -1.4 + Math.cos(a) * 1.14, 0.3, 0.55, a, { kemerli: true, sade: true }); }
-      const e = new THREE.Group(), gri = '#8b8680'; blok(e, 0, 0.3, 0, 0.8, 0.32, 0.3, gri); for (const x of [-0.3, 0.3]) for (const z of [-0.1, 0.1]) blok(e, x, 0, z, 0.08, 0.32, 0.08, '#7a756f'); blok(e, 0.42, 0.5, 0, 0.16, 0.35, 0.18, gri).rotation.z = -0.5; blok(e, 0.62, 0.76, 0, 0.34, 0.16, 0.16, gri); for (const z of [-0.06, 0.06]) blok(e, 0.52, 0.9, z, 0.05, 0.2, 0.04, '#7a756f');
-      e.add(koy(IZ.torna([[0.22, 0], [0.24, 0.1], [0.15, 0.42], [0.07, 0.5], [0.001, 0.52]], 12, '#5f7464', DUZ), -0.05, 0.6, 0)); e.add(koy(IZ.kure(0.12, '#b98f70', DUZ), -0.05, 1.2, 0)); const k = koy(IZ.kure(0.21, BEYAZ, DUZ), -0.05, 1.38, 0); k.scale.y = 0.65; e.add(k); top(e, -0.05, 1.54, 0, 0.08, '#7c3f3a');
-      g.add(koy(e, 0.5, 0.4, 1.7, 0.4)); blok(g, 0.5, 0.1, 1.7, 1.5, 0.3, 0.8, TASR, TAS, 0.4);
-      P.agac(g, -2.5, 1.6, 0.8); P.agac(g, 2.7, 1.8, 0.6); P.bank(g, -1.1, 0.1, 2.2, 0); tabela(g, -0.9, 1.08, -0.38, 1.4, '#7c504a');
     }
   };
   // Dar cephe, cumbalı eski İzmir evi ve iki komşusu
@@ -1904,7 +1894,91 @@
     for (let i = 0; i < 60; i++) { const k = Math.floor(r() * sir), s = r() < 0.5 ? -1 : 1, y = 0.36 + (k + 1) * dh; if (r() < 0.6) top(g, (r() - 0.5) * w, y, s * (d / 2 + (k + 0.6) * dz), 0.05, sec(r, KISI)); else top(g, s * (w / 2 + (k + 0.6) * dz), y, (r() - 0.5) * d, 0.05, sec(r, KISI)); }
   }
 
+  // Uzundere'deki 37,5 metrelik Nasreddin Hoca heykeli, ilk yıllarındaki boyalı haliyle (heykel bugün tek renk gri):
+  // camlı yuvarlak kaidenin üstünde oturmuş, önündeki kazana kaşık sallıyor. İçi Çocuk Kültür Bilim Merkezi.
+  function nasreddinHoca(g, r) {
+    const cubbe = '#b9565a', yaka = '#96444a', salvar = '#4f7fae', sarik = '#e8dfc6', sargi = '#bfa276', tepe = '#3f7a4a', sakal = '#edeae2', ten = '#d7a583', kas = '#9d978c', goz = '#33302d',
+      kazan = '#b0623e', kusak = '#8d4c31', sari = '#dcb646', asa = '#75503a', kaide = '#e2d6b6', paye = '#d9b98c', tumsek = '#dcb955', demir = '#7d8386';
+    zemin(g, 6.4, 6.4, '#cabfac', 'parke');
+    const h = new THREE.Group(), Y = 0.77, kz = 1.3, V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+    const kure = (ust, x, y, z, c, sx, sy, sz, renk, o) => { const m = koy(IZ.kure(c, renk, o || BETON), x, y, z); m.scale.set(sx, sy, sz); ust.add(m); return m; };
+    // Yatay halka; eğim ve yön verilirse o yöne yatık sargı
+    const halka = (ust, R, t, x, y, z, renk, egim, yon, o) => { const m = koy(ag(new THREE.TorusGeometry(R, t, 4, 20), renk, o || BETON), x, y, z); m.rotation.order = 'YXZ'; m.rotation.set(Math.PI / 2 + (egim || 0), yon || 0, 0); ust.add(m); return m; };
+    // Kaide yapısı: ön yarısı camlı ve payeli, damı korkuluklu teras; çevresinde sarı tümsekler
+    h.add(IZ.silindir(1.72, 1.72, Y - 0.05, 28, kaide, BETON), koy(IZ.silindir(1.78, 1.78, 0.05, 28, paye, BETON), 0, Y - 0.05, 0));
+    for (let i = 0; i < 15; i++) {
+      const a = (i - 7) * 0.25, b = a + 0.125;
+      isikli(h, Math.sin(a) * 1.705, 0.14, Math.cos(a) * 1.705, 0.32, 0.48, 0.06, CAM, a);
+      if (i < 14) blok(h, Math.sin(b) * 1.72, 0.06, Math.cos(b) * 1.72, 0.07, 0.62, 0.05, paye, BETON, b);
+    }
+    blok(h, 0, 0.62, 1.9, 0.8, 0.04, 0.36, paye, BETON);
+    halka(h, 1.73, 0.012, 0, Y + 0.14, 0, demir, 0, 0, METAL);
+    for (let i = 0; i < 20; i++) { const a = i * Math.PI / 10; blok(h, Math.sin(a) * 1.73, Y, Math.cos(a) * 1.73, 0.02, 0.14, 0.02, demir, METAL); }
+    for (const [x, z, c, yk, s] of [[-1.62, 0.78, 0.6, 0.7, 1], [1.64, 0.52, 0.55, 0.62, -1], [-1.22, -1.25, 0.72, 0.98, 0], [1.18, -1.3, 0.7, 0.92, 0]]) {
+      kubbe(h, x, 0, z, c, yk, tumsek, BETON, 14);
+      for (let i = 0; s && i < 3; i++) { const a = s * (-0.55 - i * 0.6); kemerLevha(h, x + Math.sin(a) * c * 0.97, 0.06, z + Math.cos(a) * c * 0.97, 0.13, 0.24, 0.06, CAM[0], CAM[1], a); }
+    }
+    // Cübbe omuzlardan kaideye çan gibi açılır; boynunda yaka, göğsünde pencere
+    const gv = koy(new THREE.Group(), 0, Y, -0.2); gv.scale.z = 0.8; h.add(gv);
+    gv.add(IZ.torna([[1.2, 0], [1.22, 0.22], [1.12, 0.55], [0.98, 0.92], [0.9, 1.3], [0.84, 1.62], [0.72, 1.86], [0.52, 2.04], [0.32, 2.15], [0.25, 2.18]], 20, cubbe, BETON));
+    halka(gv, 0.5, 0.055, 0, 2.05, 0, yaka, 0.15);
+    isikli(h, 0, 2.14, 0.5, 0.5, 0.36, 0.06, CAM); for (const s of [-1, 1]) blok(h, s * 0.085, 2.14, 0.515, 0.02, 0.36, 0.05, cubbe, BETON); blok(h, 0, 2.31, 0.515, 0.5, 0.02, 0.05, cubbe, BETON);
+    // Bacaklar: dizler iki yana açık, mavi şalvar; kalkık burunlu sarı çarıklar
+    for (const s of [-1, 1]) {
+      const diz = [s * 0.97, Y + 0.62, 0.68], bilek = [s * 0.84, Y + 0.2, 1.02];
+      h.add(P.uzuv([s * 0.5, Y + 0.4, 0], diz, 0.44, 0.37, salvar, BETON), P.uzuv(diz, bilek, 0.36, 0.23, salvar, BETON));
+      kure(h, diz[0], diz[1], diz[2], 0.37, 1, 1, 1, salvar); kure(h, bilek[0], bilek[1], bilek[2], 0.24, 1, 0.9, 1, salvar);
+      kure(h, s * 0.8, Y + 0.09, 1.16, 0.15, 0.9, 0.6, 1.5, sari).rotation.y = -s * 0.4;
+      const burun = koy(IZ.koni(0.06, 0.15, 6, sari, BETON), s * 0.715, Y + 0.1, 1.35); burun.rotation.x = 0.4; h.add(burun);
+    }
+    // Kollar: geniş yenli; ellerde parmaklar. s: başparmağın yanı
+    function kol(omuz, dirsek, el, s) {
+      const yon = V(el).sub(V(dirsek)).normalize(), bilek = V(el).addScaledVector(yon, -0.24).toArray(), yen = V(el).addScaledVector(yon, -0.18).toArray();
+      kure(h, omuz[0] * 0.95, omuz[1] + 0.02, omuz[2] - 0.04, 0.34, 1.05, 0.9, 1, cubbe); kure(h, dirsek[0], dirsek[1], dirsek[2], 0.24, 1, 1, 1, cubbe);
+      h.add(P.uzuv(omuz, dirsek, 0.27, 0.235, cubbe, BETON), P.uzuv(dirsek, bilek, 0.225, 0.26, cubbe, BETON), P.uzuv(bilek, yen, 0.27, 0.27, yaka, BETON));
+      const e = koy(new THREE.Group(), el[0], el[1], el[2]);
+      kure(e, 0, 0, 0, 0.18, 1.1, 0.5, 1.15, ten);
+      for (let i = 0; i < 4; i++) blok(e, -0.135 + i * 0.09, -0.04, 0.2, 0.075, 0.07, 0.24, ten, BETON);
+      blok(e, s * 0.2, -0.04, 0.06, 0.075, 0.07, 0.2, ten, BETON, s * 0.5);
+      e.rotation.order = 'YXZ'; e.rotation.set(0.3, Math.atan2(yon.x, yon.z), 0); h.add(e);
+    }
+    kol([-0.66, 2.68, -0.16], [-1.08, 2.12, 0.3], [-0.62, 2.32, 0.86], 1);   // sağ el kaşığın sapında
+    kol([0.66, 2.68, -0.16], [1.08, 2.1, 0.3], [0.8, 2.18, 0.96], -1);       // sol el kazanın ağzında
+    // Baş: gözler, kaşlar, burun, iki yana sarkan bıyık, göğse inen sakal
+    const bas = koy(new THREE.Group(), 0, 3.21, -0.08); bas.scale.setScalar(0.86); h.add(bas);
+    kure(bas, 0, 0, 0, 0.41, 1, 1.06, 1, ten); kure(bas, 0, 0.01, 0.4, 0.085, 1, 1.2, 1.1, ten);
+    kure(bas, 0, -0.06, -0.07, 0.425, 1, 0.95, 1, sakal);   // ensede ve şakaklarda ak saç
+    for (const s of [-1, 1]) {
+      blok(bas, s * 0.16, 0.15, 0.355, 0.18, 0.04, 0.06, kas, BETON, s * 0.4).rotation.z = s * -0.14;
+      kure(bas, s * 0.15, 0.065, 0.36, 0.06, 1.3, 0.8, 0.5, '#f3efe6'); kure(bas, s * 0.15, 0.062, 0.385, 0.032, 1, 1, 0.6, goz);
+      kure(bas, s * 0.14, -0.13, 0.385, 0.13, 1.35, 0.5, 0.7, sakal).rotation.z = s * -0.5;
+    }
+    const sk = koy(IZ.torna([[0.001, -0.66], [0.17, -0.55], [0.31, -0.33], [0.35, -0.14], [0.3, 0]], 14, sakal, BETON), 0, -0.09, 0.26); sk.scale.z = 0.72; sk.rotation.x = -0.42; bas.add(sk);
+    // Kavuk: hafif arkaya yatık, çapraz sargılı krem gövde; üstünde sivri yeşil tepe
+    const kavuk = koy(new THREE.Group(), 0, 0.48, 0), kv = new THREE.Group(); kavuk.rotation.x = -0.1; kv.scale.y = 0.58; kavuk.add(kv); bas.add(kavuk);
+    kv.add(IZ.kure(0.62, sarik, BETON)); for (let i = 0; i < 5; i++) halka(kv, 0.615, 0.03, 0, 0, 0, sargi, 0.35 + (i % 2) * 0.3, i * 1.257).scale.z = 2.4;
+    kavuk.add(koy(IZ.torna([[0.16, 0], [0.27, 0.1], [0.29, 0.22], [0.23, 0.36], [0.12, 0.47], [0.04, 0.54], [0.001, 0.58]], 12, tepe, BETON), 0, 0.3, 0));
+    // Kazan: geniş ağızlı, kuşaklı ve kulplu; içi teras, gövdesinde yuvarlak pencereler
+    h.add(koy(IZ.torna([[0.001, 0], [0.42, 0], [0.6, 0.3], [0.72, 0.75], [0.78, 1.1], [0.9, 1.22], [0.92, 1.32], [0.82, 1.32], [0.74, 1.0], [0.001, 1.0]], 22, kazan, BETON), 0, Y, kz));
+    halka(h, 0.91, 0.05, 0, Y + 1.29, kz, kusak); halka(h, 0.735, 0.028, 0, Y + 0.75, kz, kusak); halka(h, 0.61, 0.028, 0, Y + 0.3, kz, kusak);
+    for (const s of [-1, 1]) h.add(koy(ag(new THREE.TorusGeometry(0.14, 0.04, 4, 10), kusak, BETON), s * 0.79, Y + 0.98, kz));
+    for (let i = 0; i < 6; i++) { const a = (i - 2.5) * 0.45; h.add(koy(IZ.kure(0.055, CAM[0], CAM[1]), Math.sin(a) * 0.66, Y + 0.52, kz + Math.cos(a) * 0.66)); }
+    // Kaşık kazanın ağzında, asa sağ yanında
+    h.add(P.uzuv([-0.84, 2.37, 0.69], [0.5, 2.17, 1.74], 0.04, 0.035, sari, BETON)); kure(h, 0.62, 2.16, 1.83, 0.2, 0.85, 0.35, 1.25, sari).rotation.y = 0.906;
+    h.add(P.uzuv([-1.5, Y, 0.45], [-1.37, 2.72, 0.34], 0.05, 0.042, asa, AHSAP_O)); kure(h, -1.37, 2.76, 0.34, 0.085, 1, 0.8, 1, asa, AHSAP_O);
+    h.scale.setScalar(1.1); g.add(koy(h, 0, 0.1, -0.45));
+    // Meydan: girişin iki yanında çalılar, çimler, bekçi kulübesi
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 2; i++) { const a = s * (0.42 + i * 0.3); cali(g, Math.sin(a) * 2.45, 0.1, -0.45 + Math.cos(a) * 2.45, 0.16, YAPRAK[(i + s + 1) % 4]); }
+      serit(g, s * 2.45, -2.3, 1.3, 1.6, '#7f8d5c', 'cim');
+    }
+    P.agac(g, -2.5, -2.4, 0.75); P.agac(g, 2.5, -2.3, 0.7, YAPRAK[1]); P.agac(g, 2.75, 2.55, 0.6);
+    kutle(g, -2.55, 0.1, 2.3, 0.5, 0.48, 0.5, '#d9d4c8'); blok(g, -2.55, 0.58, 2.3, 0.62, 0.05, 0.62, '#8e9497'); isikli(g, -2.55, 0.3, 2.56, 0.26, 0.18, 0.02, CAM);
+    P.bank(g, 1.3, 0.1, 2.75, Math.PI); kalabalik(g, r, 4, -0.4, 2.7, 3.2, 0.5);
+  }
+
   const OZEL = {
+    'nasreddin-hoca-cocuk-kultur-bilim-merkezi': nasreddinHoca,
     'gursel-aksel-stadyumu'(g, r) {
       // Düşey lamelli gri kutu, ahşap tonlu kuşak ve beyaz çatı halkası, kırmızı koltuklar, camlı köşe
       zemin(g, 7.2, 7.2, '#b0aca2', 'beton');

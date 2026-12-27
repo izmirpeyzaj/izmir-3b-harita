@@ -192,7 +192,7 @@
     for (let j = 0; j < zBoy; j += 2) {
       for (let i = 0; i < zEn; i += 2) {
         const x = zX + i + 1, y = zY + j + 1, kod = araziKodu(x, y);
-        const k = kod !== 11 && kod && (Math.hypot(x, y) < 82 || yolaYakin(x, y) || MERKEZ_YER.some((v) => Math.hypot(x - v.konum[0], y - v.konum[1]) < 20)) ? 1 : 0;
+        const k = kod !== 11 && kod && (Math.hypot(x, y) < 82 || yolaYakin(x, y) || MERKEZ_YER.some((v) => Math.hypot(x - B.dolguKonum(v)[0], y - B.dolguKonum(v)[1]) < 20)) ? 1 : 0;
         const t = kod === 2 || kod === 7 || (kod === 11 && y > 20) || (kod === 5 && x > 60) ? 1 : 0;
         for (const q of [0, 1]) for (const w of [0, 1]) {
           const s = Math.min(zBoy - 1, j + q) * zEn + Math.min(zEn - 1, i + w);
@@ -684,7 +684,7 @@
     return c.filter((q) => q.length > 3);
   }
   const KORDON = { Konak: 1, 'Karşıyaka': 1 }, YAYA = { Konak: 1, 'Karşıyaka': 1, 'Balçova': 1, 'Narlıdere': 1, 'Bayraklı': 1 };
-  const yerdenUzak = (x, y, pay) => !IZ.YERLER.some((v) => Math.hypot(x - v.konum[0], y - v.konum[1]) < (v.alan || 7) * 0.72 + pay);
+  const yerdenUzak = (x, y, pay) => !IZ.YERLER.some((v) => Math.hypot(x - B.dolguKonum(v)[0], y - B.dolguKonum(v)[1]) < (v.alan || 7) * 0.72 + pay);
   const kayalar = [], babalar = [], banklar = [], rihtimDepo = depo();
   parcalar.forEach((p) => {
     if (!p.ad) return;

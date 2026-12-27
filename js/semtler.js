@@ -15,6 +15,8 @@
   // Kataloğun adında geçmeyen, halk arasında bilinen adlar
   IZ.OTEKI_ADLAR = {
     kulturpark: 'fuar eski fuar lunapark enternasyonal', 'buyuk-efes': 'efes oteli swissotel', kemeralti: 'çarşı anafartalar', 'alsancak-gari': 'punta', 'saat-kulesi': 'konak meydanı', 'dogal-yasam': 'hayvanat bahçesi zoo',
-    'birinci-kordon': 'kordonboyu', 'karsiyaka-carsisi': 'kemalpaşa caddesi', 'izmir-kultur-sanat-fabrikasi': 'tekel tütün fabrikası', 'kibris-sehitleri-caddesi': 'alsancak sokakları', 'havalimani': 'airport adb'
+    'birinci-kordon': 'kordonboyu', 'karsiyaka-carsisi': 'kemalpaşa caddesi', 'izmir-kultur-sanat-fabrikasi': 'tekel tütün fabrikası', 'kibris-sehitleri-caddesi': 'alsancak sokakları', 'havalimani': 'airport adb',
+    'nasreddin-hoca-cocuk-kultur-bilim-merkezi': 'nasrettin hoca heykeli uzundere çocuk kültür bilim merkezi', 'gursel-aksel-stadyumu': 'göztepe stadı gürsel aksel stadı',
+    'izmir-ataturk-stadyumu': 'atatürk stadı', 'ataturk-maski': 'atatürk büstü'
   };
 })();

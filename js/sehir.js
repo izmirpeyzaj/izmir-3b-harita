@@ -210,10 +210,12 @@
       if (!renkOn[r]) { const n = parseInt(r.slice(1), 16); renkOn[r] = [n >> 16, (n >> 8) & 255, n & 255]; }
       return renkOn[r];
     }
-    function basla(x, y, kot, ry, t) {
+    // yok: yüzler hiçbir bölgeye yazılmaz. Çizilmeyecek yapı yine kurulur ki rastgele dizi kaymasın
+    function basla(x, y, kot, ry, t, yok) {
       const k = Math.floor(x / bolgeBoyu) + ',' + Math.floor(y / bolgeBoyu);
       if (!bolgeler.has(k)) bolgeler.set(k, { konum: [], normal: [], cep: [], kod: [], renk: [], dizin: [[], [], []] });
-      b = bolgeler.get(k); ox = x; oy = kot; oz = -y; c = Math.cos(ry); s = Math.sin(ry); tohum = t;
+      b = yok ? { konum: [], normal: [], cep: [], kod: [], renk: [], dizin: [[], [], []] } : bolgeler.get(k);
+      ox = x; oy = kot; oz = -y; c = Math.cos(ry); s = Math.sin(ry); tohum = t;
     }
     // Dörtgen (p3 yoksa üçgen). Köşeler dışarıdan bakınca saat yönünün tersine. kod: [yüzey, düzen, maske, kat]
     function dort(p0, p1, p2, p3, renk, kod, W, u0, v0) {
@@ -277,13 +279,13 @@
 
   // Adım adım kurulur: B.soluk() ana iş parçacığını bir an bırakır (js/sahne.js). Rastgele dizinin sırası adımlardan etkilenmez.
   IZ.kur.sehir = async function (B) {
-  const { scene, D, COG, KX0, KY0, KX1, KY1, araziKodu, karada, yasaklar, agaclar, lambalar, yerKonum, PARK, MEYDAN, rnd, caddeyeUzaklik, yolaYakin } = B;
+  const { scene, D, COG, KX0, KY0, KX1, KY1, araziKodu, karada, yasaklar, agaclar, lambalar, yerKonum, dolguKonum, PARK, MEYDAN, rnd, caddeyeUzaklik, yolaYakin } = B;
   const isikDeg = { value: 0 }, zaman = { value: 0 };
 
   // ---------- Yerleşim yasakları ----------
   // Dış ilçelerin yapıları kent dokusunu etkilemez: merkezdeki binalar yerinde kalsın
   const MERKEZ_YER = IZ.YERLER.filter((v) => COG.ilceler.includes(v.ilce));
-  MERKEZ_YER.forEach((y) => yasaklar.push({ x: y.konum[0], y: y.konum[1], r: y.alan || 7 }));
+  MERKEZ_YER.forEach((y) => yasaklar.push({ x: dolguKonum(y)[0], y: dolguKonum(y)[1], r: y.alan || 7 }));
   yasaklar.push({ x: PARK[0], y: PARK[1], r: 9.6 });
   // Asansör yamacı güneye uzanır
   yasaklar.push({ x: yerKonum('asansor')[0], y: yerKonum('asansor')[1] - 8, r: 9 });
@@ -357,7 +359,7 @@
   // Yerleşim yalnızca merkezde, cadde boylarında ve yerlerin çevresinde; gerisi ağaçlık
   function kentsel(x, y) {
     const k = (Math.round(x) + 2000) * 8192 + Math.round(y) + 2000;
-    if (!kentler.has(k)) kentler.set(k, araziKodu(x, y) !== 11 && (Math.hypot(x, y) < 82 || yolaYakin(x, y) || MERKEZ_YER.some((v) => Math.hypot(x - v.konum[0], y - v.konum[1]) < 22)));
+    if (!kentler.has(k)) kentler.set(k, araziKodu(x, y) !== 11 && (Math.hypot(x, y) < 82 || yolaYakin(x, y) || MERKEZ_YER.some((v) => Math.hypot(x - dolguKonum(v)[0], y - dolguKonum(v)[1]) < 22)));
     return kentler.get(k);
   }
   const yasak = (x, y, pay) => {
@@ -482,6 +484,17 @@
   for (let i = binalar.length - 1; i >= 0; i--) if (meydanda(binalar[i])) binalar.splice(i, 1);
   for (let i = agaclar.length - 1; i >= agacBasi; i--) if (meydanda(agaclar[i])) agaclar.splice(i, 1);
   yasaklar.push({ x: ANIT[0], y: ANIT[1], r: ANIT_ACIK });
+
+  // ---------- Tepenin eteğine alınan yerler: yeni çevresi açık ----------
+  // Bu yerler eteğe kaydırılır (js/sahne.js, ETEKTE) ama kent ilk konumlarına göre kurulur. Yeni yerlerine düşen yapılar ve ağaçlar
+  // listeden çıkarılmaz, yalnız çizilmez: rastgele dizi kaymaz, kentin geri kalanı olduğu gibi kalır.
+  const ETEK_ACIK = 5.6;
+  MERKEZ_YER.filter((v) => v.dolgu).forEach((v) => {
+    const uzak = (o) => Math.hypot(o.x - v.konum[0], o.y - v.konum[1]);
+    binalar.forEach((b) => { if (uzak(b) < ETEK_ACIK) b.yok = true; });
+    agaclar.forEach((a) => { if (uzak(a) < (v.alan || 7) + 0.4) a.s = 0; });
+    yasaklar.push({ x: v.konum[0], y: v.konum[1], r: ETEK_ACIK });
+  });
 
   // ---------- Renkler: solgun sıva, ağarmış kiremit ----------
   const SIVA = ['#ddd3c0', '#d8c9ae', '#dcc6b0', '#cfc6b8', '#d9d6cd', '#c9cdca', '#d6bfa6', '#e0d6bd', '#c7b8a2', '#d2cfc6', '#cdb59c', '#e2ddd1'];
@@ -774,12 +787,13 @@
   for (const b of binalar) {
     if (B.dolduMu()) await B.soluk();
     b.sag = komsuVar(b, 1); b.sol = komsuVar(b, -1);
-    ag.basla(b.x, b.y, 0, b.ry, tam(1, 3000) * 10);
+    ag.basla(b.x, b.y, 0, b.ry, tam(1, 3000) * 10, b.yok);
     // Parsel kaldırımı: yapının eteği toprağa değil döşemeye oturur
     if (b.tur !== 'villa') { const a = b.w / 2 + 0.08, f = b.d / 2 + 0.3, g = -b.d / 2 - 0.12; q([-a, 0.034, f], [a, 0.034, f], [a, 0.034, g], [-a, 0.034, g], '#b5aea0', [Y.parke]); }
     KUR[b.tur](b, sec(PALET[b.tur]));
-    if (b.tur === 'villa') agaclar.push({ x: b.x + Math.cos(b.ry) * (b.w / 2 + 0.3), y: b.y + Math.sin(b.ry) * (b.w / 2 + 0.3), s: ar(0.45, 0.65), tur: sec(['selvi', 'yaprakli', 'zeytin']) });
+    if (b.tur === 'villa') agaclar.push({ x: b.x + Math.cos(b.ry) * (b.w / 2 + 0.3), y: b.y + Math.sin(b.ry) * (b.w / 2 + 0.3), s: ar(0.45, 0.65) * (b.yok ? 0 : 1), tur: sec(['selvi', 'yaprakli', 'zeytin']) });
   }
+  for (let i = binalar.length - 1; i >= 0; i--) if (binalar[i].yok) binalar.splice(i, 1); // çizilmeyen yapı çarpışma listesinde de kalmaz
   araSokak.forEach(([x, y, ry, en, boy]) => {
     if (!karada(x, y, 2) || yasak(x, y, -0.5)) return;
     ag.basla(x, y, 0, ry, 10);

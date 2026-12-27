@@ -73,6 +73,9 @@
     'deniz-muzesi': ['-z', 0], 'sahilevleri': ['-z', 0], 'ataturk-aniti': ['-z', 0], 'ataturk-muzesi': ['-z', 0], 'latife-kosku': ['-z', 0], 'zubeyde-hanim': ['-z', 0],
     'foca': ['+z', 1.5], 'cesme-kalesi': ['+z', 0], 'siren-kayaliklari': ['+z', 2.5], 'sigacik-kalesi': ['+z', 1], 'urla-klazomenai': ['+z', 1], 'candarli-kalesi': ['+z', 0]
   };
+  // Tepenin eteğine yaslanan yerler: model en yakın tepeye doğru bu kadar kaydırılır, sırtını tepeye verir (ön yüzü yerel +z).
+  // Dolgu yapılar ve kent zemini kaydırmadan önceki konuma göre kurulur (v.dolgu, bkz. dolguKonum); yeni çevresini js/sehir.js açar.
+  const ETEKTE = { 'nasreddin-hoca-cocuk-kultur-bilim-merkezi': 3.9 };
   IZ.YERLER.forEach((v) => {
     const k = COG.konum[v.id];
     if (!k) return;
@@ -83,6 +86,14 @@
       const wx = n[0], wz = -n[1]; // harita (x doğu, y kuzey) -> dünya (x, z = -y)
       v.donus = e[0] === '+z' ? Math.atan2(wx, wz) : e[0] === '-z' ? Math.atan2(-wx, -wz) : Math.atan2(wz, -wx);
       v.konum = [k[0] + n[0] * e[1], k[1] + n[1] * e[1]];
+    }
+    const kay = ETEKTE[v.id];
+    if (kay && COG.tepeler.length) {
+      const ayak = (t) => Math.hypot(t[0] - k[0], t[1] - k[1]) - t[2], t = COG.tepeler.reduce((a, b) => (ayak(b) < ayak(a) ? b : a));
+      const L = Math.hypot(t[0] - k[0], t[1] - k[1]) || 1, ux = (t[0] - k[0]) / L, uy = (t[1] - k[1]) / L;
+      v.dolgu = [k[0], k[1]];
+      v.konum = [k[0] + ux * kay, k[1] + uy * kay];
+      v.donus = Math.atan2(-ux, uy); // ön yüz tepeden öteye bakar
     }
   });
   const [KX0, KY0, KX1, KY1] = COG.kutu; // merkez harita: ayrıntılı kent, oyunlar
@@ -140,8 +151,10 @@
   const yasaklar = []; // dolgu binaların giremeyeceği daireler
   const agaclar = [], lambalar = [];
   const konumlar = new Map(IZ.YERLER.map((v) => [v.id, v.konum])), yerKonum = (id) => konumlar.get(id);
+  // Kent dokusunun kurulduğu konum: eteğe kaydırılan yerlerde kaydırmadan önceki yer. Böylece dolgu yapıların rastgele düzeni değişmez
+  const dolguKonum = (v) => v.dolgu || v.konum;
   const B = {
-    scene, camera, controls, renderer, D, COG, KX0, KY0, KX1, KY1, araziKodu, icinde, karada, yasaklar, agaclar, lambalar, yerKonum,
+    scene, camera, controls, renderer, D, COG, KX0, KY0, KX1, KY1, araziKodu, icinde, karada, yasaklar, agaclar, lambalar, yerKonum, dolguKonum,
     izgara, PARK: yerKonum('kulturpark'), MEYDAN: yerKonum('saat-kulesi'), rnd: rastgeleUret(11), soluk, dolduMu
   };
   const gokyuzu = IZ.kur.gokyuzu(B);
