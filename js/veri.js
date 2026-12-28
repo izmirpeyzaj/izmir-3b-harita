@@ -643,7 +643,8 @@ IZ.ILCELER = ['Konak', 'Çiğli', 'Karşıyaka', 'Bayraklı', 'Bornova', 'Buca',
     { ara: ['kaplıca', 'termal', 'spa', 'thermal', 'hot spring'], yerler: ['balcova-termal', 'kaya-izmir-termal', 'ilica-plaji'] },
     { ara: ['sinema', 'cinema', 'movie'], yerler: ['karaca-sinemasi', 'bati-sinemasi-bornova'] },
     { ara: ['buz pateni', 'paten', 'ice skating', 'ice rink'], yerler: ['bornova-buz-sporlari-salonu'] },
-    { ara: ['artemis', 'celsus'], yerler: ['efes'] },
+    { ara: ['celsus'], yerler: ['efes'] },
+    { ara: ['artemis'], yerler: ['efes', 'efes-muzesi'] },
     { ara: ['pazar', 'çarşı', 'market', 'bazaar'], yerler: ['kemeralti', 'havra-sokagi', 'karsiyaka-carsisi', 'tire-pazari', 'bostanli-pazar-yeri', 'ozkanlar-viyaduk-pazari', 'buca-carsi-kapali-pazar', 'bozyaka-kapali-pazar', 'yukarikoy-uretici-pazari', 'alacati-ot-festivali'] }
   ];
 })();

@@ -17,6 +17,8 @@
     kulturpark: 'fuar eski fuar lunapark enternasyonal', 'buyuk-efes': 'efes oteli swissotel', kemeralti: 'çarşı anafartalar', 'alsancak-gari': 'punta', 'saat-kulesi': 'konak meydanı', 'dogal-yasam': 'hayvanat bahçesi zoo',
     'birinci-kordon': 'kordonboyu', 'karsiyaka-carsisi': 'kemalpaşa caddesi', 'izmir-kultur-sanat-fabrikasi': 'tekel tütün fabrikası', 'kibris-sehitleri-caddesi': 'alsancak sokakları', 'havalimani': 'airport adb',
     'nasreddin-hoca-cocuk-kultur-bilim-merkezi': 'nasrettin hoca heykeli uzundere çocuk kültür bilim merkezi', 'gursel-aksel-stadyumu': 'göztepe stadı gürsel aksel stadı',
-    'izmir-ataturk-stadyumu': 'atatürk stadı', 'ataturk-maski': 'atatürk büstü'
+    'izmir-ataturk-stadyumu': 'atatürk stadı', 'ataturk-maski': 'atatürk büstü',
+    'ayasuluk-kalesi': 'selçuk kalesi', 'st-jean-bazilikasi': 'aziz yuhanna kilisesi saint jean sen jan st john', 'isa-bey-camii': 'isabey camii',
+    'artemis-tapinagi': 'artemision yedi harika seven wonders', 'efes-muzesi': 'efes arkeoloji müzesi selçuk müzesi'
   };
 })();

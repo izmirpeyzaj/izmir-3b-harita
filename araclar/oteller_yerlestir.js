@@ -22,7 +22,18 @@ const OLCU = {
   // js/yeniyerler.js. 'kiyi': önü denizde, arkası karada; 'ada': bütünüyle denizde, yolu karaya bakar
   'ilk-kursun-aniti': [2.4, 2.2, 'saat-kulesi'], 'izmir-elektrik-fabrikasi': [4.8, 3.7], 'tmo-alsancak-silolari': [5.6, 2.5], 'tuzakoglu-un-fabrikasi': [4.4, 3.7], 'bomonti-nektar-bira-fabrikasi': [4.7, 4.1],
   'urla-karantina-adasi': [6.0, 4.2, 'ada'], 'camlik-buharli-lokomotif-muzesi': [4.9, 4.4], 'ildiri': [4.2, 3.8, 'kiyi', 1.2], 'ilica-plaji': [4.7, 3.6, 'kiyi', 0.2], 'alacati-sorf': [4.6, 3.9, 'kiyi', -0.7], 'cesme-marina': [4.6, 3.8, 'kiyi', -0.6], 'dalyankoy': [4.3, 3.7, 'kiyi', -0.2], 'akkum': [4.8, 4.0, 'teos'],
-  'alacati-ot-festivali': [4.0, 3.5], 'germiyan': [3.8, 3.3], 'urla-sanat-sokagi': [3.9, 3.3], 'urla-bag-yolu': [4.3, 3.7], 'barbaros-koyu': [3.8, 3.4], 'necati-cumali-evi': [3.5, 3.2], 'seferihisar-cittaslow': [3.9, 3.5]
+  'alacati-ot-festivali': [4.0, 3.5], 'germiyan': [3.8, 3.3], 'urla-sanat-sokagi': [3.9, 3.3], 'urla-bag-yolu': [4.3, 3.7], 'barbaros-koyu': [3.8, 3.4], 'necati-cumali-evi': [3.5, 3.2], 'seferihisar-cittaslow': [3.9, 3.5],
+  'ayasuluk-kalesi': [4.2, 3.2], 'st-jean-bazilikasi': [4.8, 3.4], 'isa-bey-camii': [3.7, 3.6], 'artemis-tapinagi': [4.3, 3.0], 'efes-muzesi': [4.7, 2.8]
+};
+// Selçuk'ta Ayasuluk Tepesi çevresindeki beş yer balık gözünde bir birimin içine düşer; en yakın boş yere bırakılırlarsa gerçekteki dizilişleri bozulur.
+// Bu yüzden yerleri elle verilir: [x, y, pusula, olcek]. pusula ön cephenin baktığı yöndür (0 kuzey, 90 doğu, 180 güney). Bu modellerde kuzey arkadadır,
+// 180 gerçekteki yönü verir; müzenin ön cephesi güneydoğuya (135) bakar. Diziliş gerçektekini izler: batıdan doğuya Artemis, İsa Bey Camii, bazilika;
+// bazilikanın hemen kuzeyinde kale. İstasyonun kuzeybatısındaki boşluk dar olduğu için dördü 0,8 boydadır. Müze kasabanın evleri arasındadır:
+// bazilikanın altındaki boşluğa ancak 0,65 boyda sığıyor, orada da istasyonla Efes'in kapısı arasında kayboluyor.
+// Araç bunlara yer aramaz, yalnız denetler: biri dolu yere düşer ya da ötekine değerse hiçbir şey yazmadan durur.
+const ELLE = {
+  'artemis-tapinagi': [62.85, -167.05, 180, 0.8], 'isa-bey-camii': [66.38, -167.05, 180, 0.8], 'st-jean-bazilikasi': [70.05, -167.05, 180, 0.8],
+  'ayasuluk-kalesi': [70.4, -164.1, 180, 0.8], 'efes-muzesi': [74.3, -176.6, 135, 0.7]
 };
 function cog(enlem, boylam) {
   const x = (boylam - 27.1287) * 111.32 * Math.cos(38.4189 * Math.PI / 180), y = (enlem - 38.4189) * 110.57, r = Math.hypot(x, y), f = r < 1e-9 ? 0 : 46 * Math.log(1 + r) / r;
@@ -49,7 +60,7 @@ const disHalka = (ilce) => C.dis.parcalar.filter((p) => p.ad === ilce).map((p) =
 // Yeniler için: dış ilçelerdeki eski yapıların ölçülmüş ayak izi ve sayfanın kendi kıyı çizgisi (0,5 birimlik kareler)
 const olcum = YENI ? JSON.parse(oku('araclar/ayak-izi-dis.json')) : null, disHucre = new Set(olcum ? Object.values(olcum.iz).flat() : []);
 const disDolu = ([x, y]) => [[0, 0], [0.35, 0], [-0.35, 0], [0, 0.35], [0, -0.35]].some(([i, j]) => disHucre.has(Math.floor((x + i) * 2) + ',' + Math.floor((y + j) * 2)));
-const konan = YENI ? eskiler.filter((v) => v.tur === 'otel').map((v) => ({ konum: v.konum, olcu: OLCU[v.id][0] })) : [], sonuc = {};
+const konan = YENI ? eskiler.filter((v) => v.tur === 'otel').map((v) => ({ konum: v.konum, olcu: OLCU[v.id][0] })) : [], sonuc = {}, elle = [];
 function dolu(p, v) {
   if (v.dis) {
     const h = disHalka(v.ilce);
@@ -95,6 +106,20 @@ function kiyiyaKoy(v, W, D, bak, h, zk) {
 const ONCE = (v) => (v.id === 'cesme-marina' ? 2 : /kiyi|ada/.test(OLCU[v.id][2]) ? 1 : 0);
 (YENI ? IZ.YENIYERLER.slice().sort((a, b) => ONCE(b) - ONCE(a)) : IZ.OTELLER).forEach((v) => { // listedeki sırayla: önce simge oteller (yenilerde kıyıdakiler) yer seçer
   const g = v.gercek, h = cog(g[0], g[1]), [W, D, bak] = OLCU[v.id];
+  if (ELLE[v.id]) {
+    const [x, y, pusula, k] = ELLE[v.id], a = (90 - pusula) * Math.PI / 180, kutu = { id: v.id, x, y, w: W * k, d: D * k, c: Math.cos(a), s: Math.sin(a) };
+    const icte = (p, q) => { const dx = p[0] - q.x, dy = p[1] - q.y; return Math.abs(dx * q.s - dy * q.c) <= q.w / 2 + 0.25 && Math.abs(dx * q.c + dy * q.s) <= q.d / 2 + 0.25; };
+    const ornek = (q) => ornekler(q.x, q.y, q.w, q.d, q.c, q.s);
+    parcalar = butun.filter(([p, q]) => parcaya([x, y], p, q) < 22);
+    if (ornek(kutu).some((p) => dolu(p, v))) throw new Error('ELLE: ' + v.id + ' dolu bir yere düşüyor');
+    const degen = elle.find((q) => ornek(kutu).some((p) => icte(p, q)) || ornek(q).some((p) => icte(p, kutu))) || konan.find((q) => !q.elle && uzak([x, y], q.konum) < (Math.max(kutu.w, kutu.d) + q.olcu) / 2 + 0.3);
+    if (degen) throw new Error('ELLE: ' + v.id + ' başka bir yere değiyor: ' + (degen.id || degen.konum));
+    elle.push(kutu);
+    konan.push({ konum: [x, y], olcu: kutu.w, elle: true });
+    sonuc[v.id] = { konum: [x, y], donus: +Math.atan2(kutu.c, -kutu.s).toFixed(2), olcek: k };
+    console.log(v.id.padEnd(20), 'elle', sonuc[v.id].konum.join(','), 'pusula', pusula, 'ölçek', k);
+    return;
+  }
   let kx = 0, ky = 0, t = 0;
   if (!v.dis) eskiler.forEach((q) => { const e = !q.kucuk && C.hedef[q.id]; if (!e) return; const a = 1 / (2 + uzak(h, e)) ** 3; kx += (q.konum[0] - e[0]) * a; ky += (q.konum[1] - e[1]) * a; t += a; });
   const ist = t ? [h[0] + kx / t, h[1] + ky / t] : h;

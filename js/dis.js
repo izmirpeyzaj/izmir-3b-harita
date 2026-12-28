@@ -62,7 +62,8 @@
     const yolYakin = (x, y, r) => yolda(x, y, (p) => Math.hypot(p[0] - x, p[1] - y) < r);
 
     // ---------- Yükseklik ----------
-    const yapilar = Object.values(V.konum).concat(IZ.YERLER.filter((v) => !COG.ilceler.includes(v.ilce) && !V.konum[v.id]).map((v) => v.konum));
+    // Yapının çevresi [x, y, yarıçap]: evler ve ağaçlar bu yarıçapın içine girmez. Kasabanın içinde duran küçük yer bunu katalogdaki `cevre` ile daraltır, ev sırası yanı başına kadar gelir.
+    const yapilar = Object.values(V.konum).map((p) => [p[0], p[1], 6]).concat(IZ.YERLER.filter((v) => !COG.ilceler.includes(v.ilce) && !V.konum[v.id]).map((v) => [v.konum[0], v.konum[1], v.cevre || 6]));
     const duzlukler = yapilar.map(([x, y]) => [x, y, 6]).concat(V.yerlesim.map(([, x, y, , n]) => [x, y, Math.sqrt(n) * 1.05 + 1]));
     const ovalar = V.bolgeler.filter((b) => b[0] !== 'zeytin');
     const daglar = V.daglar.map(([m, g, z]) => [m, g < 9 ? g * 1.35 : g, z]).map(([m, g, z]) => ({ // dar sırtın eteği genişler: uzaktan sivri durmaz
@@ -212,7 +213,7 @@
       let konan = 0;
       for (const [x, yy, , i, j] of adaylar) {
         if (konan >= n) break;
-        if (kiyiUzakligi(x, yy) < 1.5 || (merkezde(x, yy) && !B.karada(x, yy, 1)) || yapilar.some((p) => Math.hypot(p[0] - x, p[1] - yy) < 6) || yolYakin(x, yy, 1.35) || !bos(x, yy, 1.35)) continue;
+        if (kiyiUzakligi(x, yy) < 1.5 || (merkezde(x, yy) && !B.karada(x, yy, 1)) || yapilar.some((p) => Math.hypot(p[0] - x, p[1] - yy) < p[2]) || yolYakin(x, yy, 1.35) || !bos(x, yy, 1.35)) continue;
         if (merkezde(x, yy) && (B.caddeyeUzaklik(x, yy) < 1.1 || B.yasaklar.some((q) => Math.hypot(q.x - x, q.y - yy) < q.r + 0.8))) continue;
         const k = Math.floor(x / 2) * 4096 + Math.floor(yy / 2);
         if (!doluluk.has(k)) doluluk.set(k, []);
@@ -277,7 +278,7 @@
         if (merkezde(x, y) || x > DX1 || y > DY1 || kiyiUzakligi(x, y) < 2) continue;
         const h = yukseklik(x, y), o = gurultu(x * 0.12 + 7, y * 0.12), r = karma(i * 3, j * 5);
         const tur = doku(x, y, 'zeytin') > 0.4 ? 'zeytin' : doku(x, y, 'ova') > 0.3 || doku(x, y, 'bag') > 0.3 ? (r < 0.04 ? 'selvi' : null) : h > 1.2 && o > 0.42 && h < 13 ? 'cam' : r < 0.10 ? (r < 0.03 ? 'selvi' : 'zeytin') : null;
-        if (!tur || yolYakin(x, y, 1.1) || !bos(x, y, 1.1) || yapilar.some((p) => Math.hypot(p[0] - x, p[1] - y) < 6) || goller.some(({ g }) => golIci(g, x, y) < 1.25)) continue;
+        if (!tur || yolYakin(x, y, 1.1) || !bos(x, y, 1.1) || yapilar.some((p) => Math.hypot(p[0] - x, p[1] - y) < p[2]) || goller.some(({ g }) => golIci(g, x, y) < 1.25)) continue;
         l.push({ x, y, h, tur, r });
       }
       return l;

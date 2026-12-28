@@ -16,6 +16,8 @@ ROMA = {'I': 1, 'II': 2, 'III': 3, 'IV': 4, 'V': 5, 'VI': 6, 'VII': 7, 'VIII': 8
 KISA = {'MÖ': 'milattan önce', 'MS': 'milattan sonra', 'TCG': 'tecege', 'TCDD': 'tecedede', 'AVM': 'aveme', 'DJ': 'dicey', 'GYO': 'geyeo',
         'DYO': 'deyeo', 'EGS': 'egeese', 'AŞ': 'anonim şirketi', 'AB': 'Avrupa Birliği', 'VIP': 'vi ay pi', 'DNA': 'de en a', 'FM': 'efem',
         'IMAX': 'aymaks', 'IKEA': 'ikea', 'TCONCEPT': 'ti konsept', 'NAR-KOOP': 'narkoop'}
+# Türkçe yazıldığı gibi okununca bozulan yabancı adlar, söylendiği gibi yazılır
+AD = {'St. Jean': 'Senjan', 'John Turtle Wood': 'Con Törtıl Vud', 'British Museum': 'Britiş Müzyum', 'Khersiphron': 'Kersifron', 'Theodora': 'Teodora'}
 
 
 def sirali(n):
@@ -31,12 +33,15 @@ def okunus(m):
     m = re.sub(r"(?<!\d)0?(\d{1,2})\.00(?!\d)", r'\1', m)                           # 23.00 -> 23
     m = re.sub(r'(\d{2})(\d{2})\s?[-–]\s?(\d{2})(?!\d)', r'\1\2 ile \1\3', m)      # 1591-92
     m = re.sub(r'(\d)\s?[-–]\s?(\d)', r'\1 ile \2', m)
+    m = re.sub(r'(?<![\d,.])(\d+),(\d0)(?!\d)', r'\1 virgül \2', m)               # 55,10 -> 55 virgül 10 (ses sondaki sıfırı yutup "virgül bir" diyor)
     m = re.sub(r'(\d+)/(\d+)', r'\1 taksim \2', m)
     m = re.sub(r'(\w)–(\w)', r'\1, \2', m).replace(' & ', ' ve ')
     m = re.sub(r'\b([IVX]+)\. (?=\w)', lambda q: sirali(ROMA[q[1]]) + ' ' if q[1] in ROMA else q[0], m)
     m = re.sub(r"(?<![\d.,'])(?<!taksim )(\d{1,3})\. (?=[a-zçğıöşüA-ZÇĞİÖŞÜ])", lambda q: sirali(int(q[1])) + ' ', m)
     for k, v in KISA.items():
         m = re.sub(r'(?<!\w)' + k + r"(?!\w)'?", v, m)
+    for k, v in AD.items():
+        m = m.replace(k, v)
     return m
 
 

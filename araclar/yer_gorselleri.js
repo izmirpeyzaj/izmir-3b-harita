@@ -72,9 +72,9 @@ function sayfaKur(EN, BOY, EN_COK) {
   const ACILAR = [[28, 0], [-28, 0], [0, 0.15], [55, 0.25], [-55, 0.25], [90, 0.6], [-90, 0.6], [130, 1], [-130, 1], [180, 1.3]], EGIMLER = [[13, 0], [19, 0.25], [26, 0.6], [34, 1]];
   const GUNES = new V(-128, 0, 74).normalize(), DIK = new V(0, 1, 0), NOKTALAR = [[0, 0.7], [0, 0.1], [0, -0.5], [-0.6, 0.2], [0.6, 0.2], [-0.6, -0.5], [0.6, -0.5]];
   const gecici = new THREE.PerspectiveCamera();
-  function aday(k, yon) {
+  function aday(k, yon, enYakin) {
     const ileri = yon.clone().negate(), sag = new V().crossVectors(ileri, DIK).normalize(), ust = new V().crossVectors(sag, ileri), v = new V();
-    let uzaklik = EN_YAKIN, yariEn = 0;
+    let uzaklik = enYakin, yariEn = 0;
     for (let i = 0; i < 8; i++) {
       v.set(i & 1 ? k.kutu.max.x : k.kutu.min.x, i & 2 ? k.kutu.max.y : k.kutu.min.y, i & 4 ? k.kutu.max.z : k.kutu.min.z).sub(k.orta);
       const x = Math.abs(v.dot(sag)), y = Math.abs(v.dot(ust)), z = v.dot(ileri);
@@ -85,9 +85,11 @@ function sayfaKur(EN, BOY, EN_COK) {
   }
   function kadraj(y) {
     const k = kutular.find((o) => o.y === y), d = y.veri, yariBoy = (k.kutu.max.y - k.kutu.min.y) / 2;
+    // Kasaba evlerinin arasında duran küçük yer (katalogda cevre): evler ve istasyon engel sayılamadığı için yukarıdan ve yakından çekilir
+    const evlerArasi = !!d.cevre, enYakin = evlerArasi ? 11 : EN_YAKIN, egimler = evlerArasi ? [[34, 0], [26, 0.3]] : EGIMLER;
     let enIyi = null;
     const dene = (yon, ceza) => {
-      const a = aday(k, yon), yakin = kutular.filter((o) => o !== k && o.orta.distanceTo(k.orta) < a.uzaklik + o.r + k.r);
+      const a = aday(k, yon, enYakin), yakin = kutular.filter((o) => o !== k && o.orta.distanceTo(k.orta) < a.uzaklik + o.r + k.r);
       let engel = 0;
       NOKTALAR.forEach(([x, h]) => { if (kapali(a.konum, k.orta.clone().addScaledVector(a.sag, x * a.yariEn).addScaledVector(DIK, h * yariBoy), yakin)) engel++; });
       if (kot(a.konum.x, a.konum.z) > a.konum.y - 2) engel += NOKTALAR.length; // kamera yamacın içinde
@@ -98,7 +100,7 @@ function sayfaKur(EN, BOY, EN_COK) {
     // Yalnız önden görülen anıt (bakis) ve kendi önünden bakılan model (onden) sitedeki yönüyle çekilir
     if (d.bakis) dene(new V(...d.bakis).normalize(), 0);
     else if (d.onden) dene(new V(...d.onden).applyQuaternion(y.grup.quaternion).normalize(), 0);
-    else EGIMLER.forEach(([egim, c1]) => ACILAR.forEach(([aci, c2]) => {
+    else egimler.forEach(([egim, c1]) => ACILAR.forEach(([aci, c2]) => {
       const a = (d.donus || 0) + aci * RAD, e = egim * RAD;
       dene(new V(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)), c1 + c2);
     }));

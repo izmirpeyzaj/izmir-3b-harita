@@ -18,6 +18,11 @@
     'tuzakoglu-un-fabrikasi': { konum: [69.9, 33.4], donus: 0.01, olcek: 0.7, duraklar: [['tramvay', 'Üniversite', 343], ['metro', 'Halkapınar', 404], ['tren', 'Halkapınar', 407]] },
     'bomonti-nektar-bira-fabrikasi': { konum: [77.9, 35.3], donus: -1.55, olcek: 1, duraklar: [['tramvay', 'Üniversite', 448], ['tren', 'Halkapınar', 498], ['metro', 'Halkapınar', 504]] },
     'camlik-buharli-lokomotif-muzesi': { konum: [69.3, -179.7], donus: -2.83, olcek: 1 },
+    'ayasuluk-kalesi': { konum: [70.4, -164.1], donus: 0, olcek: 0.8, duraklar: [['tren', 'Selçuk', 634]] },
+    'st-jean-bazilikasi': { konum: [70.05, -167.05], donus: 0, olcek: 0.8, duraklar: [['tren', 'Selçuk', 511]] },
+    'isa-bey-camii': { konum: [66.38, -167.05], donus: 0, olcek: 0.8, duraklar: [['tren', 'Selçuk', 621]] },
+    'artemis-tapinagi': { konum: [62.85, -167.05], donus: 0, olcek: 0.8, duraklar: [['tren', 'Selçuk', 813]] },
+    'efes-muzesi': { konum: [74.3, -176.6], donus: 0.79, olcek: 0.7, duraklar: [['tren', 'Selçuk', 530]] },
     'alacati-ot-festivali': { konum: [-182.3, -50.7], donus: 2.52, olcek: 1 },
     'germiyan': { konum: [-182.5, -55], donus: 2.64, olcek: 1 },
     'urla-sanat-sokagi': { konum: [-155.5, -50.4], donus: 1.82, olcek: 1 },
@@ -29,7 +34,9 @@
   };
   // </YERLESIM>
 
-  // gercek: [enlem, boylam]
+  // gercek: [enlem, boylam]. cevre (isteğe bağlı): ilçe dışındaki yerde evlerin ve ağaçların yaklaşabileceği uzaklık; yoksa 6 birimdir (js/dis.js).
+  // uzaklik (isteğe bağlı): kart açılınca kameranın duracağı uzaklık; küçültülmüş model yakından gösterilir (js/sahne.js)
+  // bakis (isteğe bağlı): kart açılınca kameranın yapıya göre duracağı yön [doğu, yukarı, güney]; yoksa yapının önünden bakılır, önü kapalıysa çevresinde dönülür (js/sahne.js)
   IZ.YENIYERLER = [
     {
       id: 'ilk-kursun-aniti', ad: 'İlk Kurşun Anıtı (Hasan Tahsin)', kategori: 'anit', tur: 'anit', ilce: 'Konak', semt: 'Konak Meydanı', yil: '1974', gercek: [38.4194, 27.1284], alan: 2.0,
@@ -65,6 +72,36 @@
       id: 'camlik-buharli-lokomotif-muzesi', ad: 'Çamlık Buharlı Lokomotif Müzesi', kategori: 'kultur', tur: 'acikmuze', ilce: 'Selçuk', semt: 'Çamlık', yil: '1997 (kuruluşu 1991)', gercek: [37.8843, 27.3817], alan: 3.2, dis: true,
       aciklama: 'Selçuk\'un Çamlık köyündeki bu açık hava müzesi eski İzmir-Aydın hattının üzerinde kuruldu. Müzede Almanya\'dan Amerika\'ya pek çok ülkede yapılmış otuz dolayında buharlı lokomotif var. Bir bölümü, lokomotifleri çevirmeye yarayan büyük döner köprünün etrafına dizilmiş. Atatürk\'ün kullandığı salon vagonu da burada. Müze, üç aylık bakımın ardından Temmuz 2026\'da yeniden ziyarete açıldı.',
       web: 'https://en.wikipedia.org/wiki/%C3%87aml%C4%B1k_Railway_Museum', webTur: 'vikipedi', ilgi: ['muze', 'tarih', 'cocuk']
+    },
+    {
+      id: 'ayasuluk-kalesi', ad: 'Ayasuluk Kalesi', kategori: 'tarihi', tur: 'kale', ilce: 'Selçuk', semt: 'Ayasuluk', yil: 'Bizans dönemi', gercek: [37.9552, 27.3683], alan: 2.2, cevre: 3.3, uzaklik: 28, dis: true,
+      aciklama: 'Selçuk\'a tepeden bakan bu kale, Efes\'in en eski yerleşimlerinden birinin üstünde durur. Kazılar tepede Erken Tunç Çağı\'ndan beri yaşandığını gösterdi, Hititler döneminde Arzava\'nın başkenti olan Apasa\'nın da burası olduğu düşünülüyor. Bugün görülen surlar Bizans\'tan kalma. Ayasuluk sonradan Aydınoğulları\'nın başkenti oldu. Doğuda ve batıda birer kapısı var. Surların içinde Kale Camii ile sarnıçlar, bir de 2009\'daki kazıda ortaya çıkan Kale Köşkü bulunur. St. Jean Bazilikası hemen aşağıda, tepenin güney yamacında.',
+      ulasim: 'Basmane Garı\'ndan bölgesel trenle Selçuk\'a gidin, yolculuk yaklaşık bir buçuk saattir. İZBAN\'la da gelinir, Tepeköy\'de tren değiştirilir. Sefer saatlerine yola çıkmadan bakın.',
+      web: 'https://tr.wikipedia.org/wiki/Ayasuluk_Tepesi', webTur: 'vikipedi', ilgi: ['tarih']
+    },
+    {
+      id: 'st-jean-bazilikasi', ad: 'St. Jean Bazilikası', kategori: 'tarihi', tur: 'bazilika', ilce: 'Selçuk', semt: 'Ayasuluk', yil: '6. yy', gercek: [37.9527, 27.3677], alan: 2.4, cevre: 3.5, uzaklik: 28, dis: true,
+      aciklama: 'Ayasuluk Tepesi\'nin güney yamacındaki bu büyük kilise, Havari Yuhanna\'nın mezarı olduğuna inanılan yerin üstüne kuruldu. Mezarın üzerinde önce ahşap çatılı bir bazilika vardı. Bugün kalıntıları duran altı kubbeli, haç planlı yapıyı 6. yüzyılda İmparator Justinianus ile eşi Theodora yaptırdı. Boyu 130, eni 65 metreydi. 1304\'ten sonra bir bölümü cami olarak kullanıldı, 1365 ile 1370 arasındaki depremde yıkıldı. Haçın ortasında, dört sütunun arasındaki mermer platform mezarın yerini gösterir. Kuzeyinde sekizgen vaftizhane, güneyde iki kulenin arasından geçilen Takip Kapısı durur. Kazılar 1921\'de başladı, 2007\'den beri Pamukkale Üniversitesi yürütüyor. Kalıntılar 2015\'ten beri Efes\'le birlikte UNESCO Dünya Mirası Listesi\'nde.',
+      ulasim: 'Basmane Garı\'ndan bölgesel trenle Selçuk\'a gidin, yolculuk yaklaşık bir buçuk saattir. İZBAN\'la da gelinir, Tepeköy\'de tren değiştirilir. Sefer saatlerine yola çıkmadan bakın.',
+      web: 'https://en.wikipedia.org/wiki/Basilica_of_St._John', webTur: 'vikipedi', ilgi: ['tarih']
+    },
+    {
+      id: 'isa-bey-camii', ad: 'İsa Bey Camii', kategori: 'dini', tur: 'cami', ilce: 'Selçuk', semt: 'Ayasuluk', yil: '1375', gercek: [37.9523, 27.3662], alan: 2.1, cevre: 3.3, uzaklik: 28, bakis: [-0.8, 0.5, 0.33], dis: true,
+      aciklama: 'Ayasuluk Tepesi\'nin batı eteğindeki bu camiyi 1375\'te Aydınoğlu İsa Bey yaptırdı. Mimarı Şamlı Ali bin Müşeymeş\'tir. Kuzeyde üstü açık bir avlu, güneyde ibadet bölümü var. İbadet bölümünün ortasındaki iki kubbeyi dört granit sütun taşır. En gösterişli yanı batı cephesi: mermerle kaplı duvarda yüksek bir taçkapı, önünde kapıya çıkan iki kollu merdiven. İki minaresinden doğudaki yıkılmış, batıdaki tuğla minare şerefesine kadar ayakta. Yapı 19. yüzyılda kervansaray olarak kullanıldı, 1934\'te onarıldı. St. Jean Bazilikası hemen doğusunda, yamacın üstünde durur.',
+      ulasim: 'Basmane Garı\'ndan bölgesel trenle Selçuk\'a gidin, yolculuk yaklaşık bir buçuk saattir. İZBAN\'la da gelinir, Tepeköy\'de tren değiştirilir. Sefer saatlerine yola çıkmadan bakın.',
+      web: 'https://tr.wikipedia.org/wiki/İsa_Bey_Camii', webTur: 'vikipedi', ilgi: ['tarih']
+    },
+    {
+      id: 'artemis-tapinagi', ad: 'Artemis Tapınağı', kategori: 'antik', tur: 'tapinak', ilce: 'Selçuk', semt: 'Selçuk', yil: 'MÖ 6. yy', gercek: [37.9497, 27.3639], alan: 2.2, cevre: 3.3, uzaklik: 28, bakis: [-0.62, 0.5, 0.6], dis: true,
+      aciklama: 'Antik dünyanın yedi harikasından biri burada yükseliyordu. İlk mermer tapınak MÖ 560-550 yıllarında, Lidya kralı Kroisos zamanında yapıldı. Mimarları Khersiphron ile Metagenes\'ti. MÖ 356\'da Herostratos\'un çıkardığı yangında yandı, aynı temellerin üstüne yeniden yapıldı. Kültür ve Turizm Bakanlığı tapınağın ölçüsünü 55,10 metreye 115 metre olarak verir. MS 3. yüzyıldaki Got akınında yıkılan tapınağın yerini 1869\'da John Turtle Wood buldu. Bugün su birikmiş kazı çukurunda temel taşları ile parçalardan üst üste dikilmiş tek bir sütun duruyor. Sütunun arkasında İsa Bey Camii, bazilika ve kale aynı karede görünür. Artemis\'in iki ünlü heykeli Selçuk\'taki Efes Müzesi\'nde.',
+      ulasim: 'Basmane Garı\'ndan bölgesel trenle Selçuk\'a gidin, yolculuk yaklaşık bir buçuk saattir. İZBAN\'la da gelinir, Tepeköy\'de tren değiştirilir. Sefer saatlerine yola çıkmadan bakın.',
+      web: 'https://tr.wikipedia.org/wiki/Artemis_Tapınağı', webTur: 'vikipedi', ilgi: ['tarih']
+    },
+    {
+      id: 'efes-muzesi', ad: 'Efes Müzesi', kategori: 'kultur', tur: 'muze', ilce: 'Selçuk', semt: 'Atatürk Mahallesi', yil: '1964', gercek: [37.94886, 27.3676], alan: 2.0, cevre: 3, uzaklik: 26, dis: true,
+      aciklama: 'Efes\'te bulunan eserler burada sergilenir. Kültür Portalı\'na göre envanterde 64 bin dolayında eser var. Kazıların ilk yıllarında çıkanlar yurt dışına götürülmüştü: 1867-1905 arasındakiler British Museum\'a, 1905-1923 arasındakiler Viyana\'ya gitti. Selçuk\'ta 1929\'da bir depo kuruldu, müze 1964\'te açıldı, 1976\'da kuzeyine bir bölüm eklendi. Eserler bulundukları yere göre dizilir, sözgelimi Yamaç Evler\'den çıkanlar bir salonda, mezar buluntuları başka bir salondadır. En ünlüleri Büyük Artemis ile Güzel Artemis heykelleri. Yunuslu Eros, Sokrates başı, bir de fildişi friz bu müzede. Güneybatı ucundaki kubbeli yapı 16. yüzyıldan kalma Saadet Hatun Hamamı\'dır. Müze onu 1972\'de onarıp etnografya bölümüne kattı. 2012 sonunda yenileme için kapanan müze 2014\'ün sonunda yeniden açıldı.',
+      ulasim: 'Basmane Garı\'ndan bölgesel trenle Selçuk\'a gidin, yolculuk yaklaşık bir buçuk saattir. İZBAN\'la da gelinir, Tepeköy\'de tren değiştirilir. Sefer saatlerine yola çıkmadan bakın.',
+      web: 'https://www.kulturportali.gov.tr/turkiye/izmir/gezilecekyer/selcuk-efes-muzesi', webTur: 'resmi', ilgi: ['muze', 'tarih']
     },
     {
       id: 'ildiri', ad: 'Ildırı ve Erythrai', kategori: 'antik', tur: 'koy', ilce: 'Çeşme', semt: 'Ildır', gercek: [38.3827, 26.4807], alan: 3.0, dis: true,
@@ -676,6 +713,338 @@
     K.kutu(3.0, 0.14, -1.0, 0.5, 0.05, 2.1, '#a3845e', AHSAP); K.kutu(1.2, 0.14, -2.9, 1.9, 0.85, 0.8, '#f1ece0', SIVA); K.kutu(1.2, 0.99, -2.75, 2.2, 0.07, 1.2, '#b59a6a', AHSAP); K.pencereler(1.2, 0.4, -2.5, 0, 1.7, 1, 1, 3, 0.36, 0.4, { kume: 'salon' });
     [[-1.0, 1.7], [0.6, 2.0], [1.8, 1.5]].forEach(([x, z], i) => K.P.kisi(K.g, x, y - 0.24, z, ['#c94f3d', '#f0b545', '#3f6c8f'][i])); tekne(K, -1.8, y, 3.4, 1.3, 0.4, '#3f6c8f', true); tekne(K, 2.4, y, 3.2, 1.0, -0.4, '#c5573f');
     agaclar(K, [[-3.4, -1.2, 0.7], [3.5, -3.1, 0.75], [-1.2, -3.1, 0.65], [2.6, -3.2, 0.6]], 'cam');
+    return K.bitir();
+  };
+
+  // ---------- Selçuk: Ayasuluk Tepesi çevresi ----------
+  // Modellerde kuzey -z yönündedir (müzede ön cephe güneydoğuya bakar); haritadaki yönlerini araclar/oteller_yerlestir.js içindeki ELLE çizelgesi verir.
+  const S_MERMER = '#ddd6c6', S_TUGLA = '#a97a63', S_KIZIL = '#b0694c', S_TAS = '#c6b99c', S_KURSUN = '#8b9399', S_CIM = '#9b9a66', S_KOYU = '#463f37';
+  // Mermer sütun: kaide, gövde, başlık (kirik ise başlıksız). Tepesinin yüksekliğini verir.
+  function sutun(K, x, y, z, h, r, kirik, renk) {
+    const c = renk || '#e6e2d8';
+    K.g.add(koy(IZ.kutu(r * 2.8, r * 0.6, r * 2.8, c, MERMER), x, y, z), koy(IZ.silindir(r * 0.86, r, h, 10, c, MERMER), x, y + r * 0.6, z));
+    if (!kirik) K.g.add(koy(IZ.kutu(r * 3, r * 0.9, r * 3, c, MERMER), x, y + r * 0.6 + h, z));
+    return y + r * 0.6 + h + (kirik ? 0 : r * 0.9);
+  }
+  // Yıkık duvar: iki nokta arasında boyu parça parça değişen örgü
+  function yikik(K, x0, z0, x1, z1, y, kalin, hMin, hMax, renkler, doku) {
+    const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / 0.42)), ry = Math.atan2(z0 - z1, x1 - x0);
+    for (let i = 0; i < n; i++) {
+      const t = (i + 0.5) / n, c = renkler[Math.floor(K.r() * renkler.length)];
+      K.kutu(x0 + (x1 - x0) * t, y, z0 + (z1 - z0) * t, L / n + 0.02, hMin + K.r() * (hMax - hMin), kalin, c, c === S_TUGLA ? TUGLA : doku || TAS, ry);
+    }
+  }
+  // Çimene saçılmış kalıntı blokları: [x, z, en]
+  function bloklar(K, liste, y) {
+    liste.forEach(([x, z, w], i) => K.kutu(x, y, z, w, 0.07 + K.r() * 0.1, w * (0.55 + K.r() * 0.3), i % 3 ? S_MERMER : '#cfc7b6', MERMER, K.r() * PI));
+  }
+  // Ortak ağaçlar 0,1 yüksekliğine basar; bu, ağacı verilen yüksekliğe oturtur
+  function agacY(K, tur, x, z, s, y, renk) { const t = new window.THREE.Group(); K.P[tur](t, x, z, s, renk); t.position.y = y - 0.1; K.g.add(t); }
+  // Kendi ekseninde dönmeyen parçayı (duvara yaslı kemer alınlığı gibi) bir grubun içinde çevirir
+  function cevir(K, nesne, x, y, z, ry) { const q = new window.THREE.Group(); q.add(nesne); K.g.add(koy(q, x, y, z, ry)); }
+
+  // St. Jean (Aziz Yuhanna) Bazilikası: haç planlı kalıntı, yeniden dikilen mermer sütunlar, tuğla ayaklar, güneyde Takip Kapısı
+  M['st-jean-bazilikasi'] = function () {
+    const K = IZ.modelKurucu(611), g = K.g, Y = 0.12, Z = -0.45, B = 1.25, yz = Y + 0.05, DOSEME = '#d9d1be';
+    const X = [-2.475, -1.225, 0.025, 1.275, 2.525];
+    K.kutu(0, 0, 0, 9.6, 0.12, 6.8, S_CIM, CIM);
+    // Haç planlı döşeme: batı kolunda iki, öbür kollarda birer kubbe açıklığı
+    K.kutu(0.025, Y, Z, 5.3, 0.05, B + 0.8, DOSEME, PARKE);
+    K.kutu(0.65, Y, Z, B + 0.8, 0.05, 3 * B + 0.3, DOSEME, PARKE);
+    // Dış duvarlar: kuzeyde yüksek, güneyde alçak kalıntı
+    const a = B / 2 + 0.4, u = 1.5 * B + 0.15, xb = -2.65, xd = 2.7, x1 = 0.65 - a, x2 = 0.65 + a, DR = [S_TUGLA, S_TAS, '#bfb294', '#cdc1a6'], RS = 0.062, HS = 0.66;
+    [[xb, -a, x1, -a], [x1, -a, x1, -u], [x1, -u, x2, -u], [x2, -u, x2, -a], [x2, -a, xd, -a], [xd, -a, xd, -0.5]].forEach(([p, q, r, s]) => yikik(K, p, Z + q, r, Z + s, Y, 0.16, 0.35, 0.95, DR));
+    [[xb, a, x1, a], [x1, a, x1, u], [x1, u, x2, u], [x2, u, x2, a], [x2, a, xd, a], [xd, a, xd, 0.5]].forEach(([p, q, r, s]) => yikik(K, p, Z + q, r, Z + s, Y, 0.16, 0.12, 0.42, DR));
+    yikik(K, xb, Z - a, xb, Z + a, Y, 0.16, 0.2, 0.5, DR);
+    // Nartekse açılan üç kapının mermer söveleri
+    for (const q of [-0.55, 0, 0.55]) { for (const s of [-1, 1]) K.kutu(xb, Y, Z + q + s * 0.15, 0.09, 0.62, 0.07, '#e6e2d8', MERMER); K.kutu(xb, Y + 0.62, Z + q, 0.1, 0.07, 0.42, '#e6e2d8', MERMER); }
+    // Doğuda yarım daire apsis
+    for (let i = 0; i < 6; i++) { const a0 = -PI / 2 + i * PI / 6, a1 = a0 + PI / 6; yikik(K, xd + Math.cos(a0) * 0.5, Z + Math.sin(a0) * 0.5, xd + Math.cos(a1) * 0.5, Z + Math.sin(a1) * 0.5, Y, 0.16, 0.5, 0.9, [S_TUGLA, S_TAS]); }
+    // Kubbeleri taşıyan ayaklar: altı kesme taş, üstü tuğla
+    const ayak = (x, z, h) => { const t = h > 1 ? Math.max(0.4, h * (0.55 + K.r() * 0.15)) : h; K.kutu(x, Y, z, 0.42, t, 0.42, '#cfc3a6', TAS); if (h > 1 && h > t + 0.08) { K.kutu(x, Y + t, z, 0.45, 0.04, 0.45, S_MERMER, MERMER); const b = h - t - 0.04; K.kutu(x, Y + t + 0.04, z, 0.38, b * 0.6, 0.38, S_TUGLA, TUGLA); K.kutu(x + (K.r() - 0.5) * 0.12, Y + t + 0.04 + b * 0.6, z + (K.r() - 0.5) * 0.12, 0.24, b * 0.4, 0.26, S_TUGLA, TUGLA); } };
+    [1.3, 2.05, 2.15, 1.55, 1.1].forEach((h, i) => ayak(X[i], Z - B / 2, h));
+    [0.55, 0.75, 0.9, 1.05, 0.7].forEach((h, i) => ayak(X[i], Z + B / 2, h));
+    [[1.3, 1.5], [0.6, 0.75]].forEach((l, k) => l.forEach((h, i) => ayak(X[2 + i], Z + (k ? 1 : -1) * 1.5 * B, h)));
+    // Orta nefin sütun dizileri: kuzeyde tuğla kemerleriyle iki kat yeniden dikilen bölüm
+    const kemerler = (x0, y, z, h) => { for (let k = 0; k < 4; k++) g.add(koy(IZ.kemerli(B / 4, h, 0.15, B / 4 - 0.09, h - 0.06, S_TUGLA, TUGLA), x0 + B * (k + 0.5) / 4, y, z)); K.kutu(x0 + B / 2, y + h, z, B + 0.04, 0.035, 0.2, S_MERMER, MERMER); };
+    for (let i = 0; i < 4; i++) for (let k = 1; k < 4; k++) {
+      const x = X[i] + B * k / 4;
+      if (i < 2) sutun(K, x, yz, Z - B / 2, HS, RS); else sutun(K, x, yz, Z - B / 2, 0.2 + K.r() * 0.35, RS, true);
+      if (K.r() < 0.55) sutun(K, x, yz, Z + B / 2, HS, RS); else sutun(K, x, yz, Z + B / 2, 0.15 + K.r() * 0.3, RS, true);
+    }
+    const yk = yz + RS * 1.5 + HS, y2 = yk + 0.26 + 0.035;
+    kemerler(X[0], yk, Z - B / 2, 0.26); kemerler(X[1], yk, Z - B / 2, 0.26);
+    for (let k = 1; k < 4; k++) sutun(K, X[1] + B * k / 4, y2, Z - B / 2, 0.42, 0.05);
+    kemerler(X[1], y2 + 0.05 * 1.5 + 0.42, Z - B / 2, 0.22);
+    // Haçın ortasında Aziz Yuhanna'nın mezarı: mermer platform ve dört sütun
+    K.kutu(0.65, yz, Z, 0.84, 0.07, 0.84, S_MERMER, MERMER); K.kutu(0.65, yz + 0.07, Z, 0.5, 0.06, 0.5, '#e8e2d5', MERMER);
+    for (const p of [-1, 1]) for (const q of [-1, 1]) sutun(K, 0.65 + p * 0.33, yz + 0.07, Z + q * 0.33, 0.5, 0.04);
+    // Batıda narteks ve sütunlu avlu (atrium)
+    K.kutu(-2.86, Y, Z, 0.42, 0.04, 2 * a, DOSEME, PARKE); K.kutu(-3.85, Y, Z, 1.56, 0.03, 2 * a, '#cfc6b0', PARKE);
+    yikik(K, -4.63, Z - a, -4.63, Z + a, Y, 0.14, 0.15, 0.4, DR); yikik(K, -4.63, Z - a, xb, Z - a, Y, 0.14, 0.2, 0.55, DR); yikik(K, -4.63, Z + a, xb, Z + a, Y, 0.14, 0.1, 0.3, DR);
+    yikik(K, -3.07, Z - a, -3.07, Z + a, Y, 0.12, 0.1, 0.3, DR);
+    const avlu = [];
+    for (let i = 0; i < 4; i++) avlu.push([-4.3 + i * 0.36, Z - 0.72], [-4.3 + i * 0.36, Z + 0.72]);
+    for (let i = 0; i < 3; i++) avlu.push([-4.3, Z - 0.36 + i * 0.36]);
+    avlu.forEach(([x, z]) => { if (K.r() < 0.45) sutun(K, x, Y + 0.03, z, 0.55, 0.048); else sutun(K, x, Y + 0.03, z, 0.12 + K.r() * 0.3, 0.048, true); });
+    // Kuzeyde sekizgen vaftizhane ve havuzu
+    const bx = -1.5, bz = Z - a - 0.62;
+    g.add(koy(IZ.silindir(0.5, 0.5, 0.04, 16, DOSEME, PARKE), bx, Y, bz));
+    for (let i = 0; i < 8; i++) { const a0 = PI / 8 + i * PI / 4, a1 = a0 + PI / 4; yikik(K, bx + Math.cos(a0) * 0.54, bz + Math.sin(a0) * 0.54, bx + Math.cos(a1) * 0.54, bz + Math.sin(a1) * 0.54, Y, 0.13, 0.25, 0.6, [S_TUGLA, S_TAS]); }
+    g.add(koy(IZ.silindir(0.18, 0.18, 0.07, 14, S_MERMER, MERMER), bx, Y + 0.04, bz), koy(IZ.silindir(0.12, 0.12, 0.075, 14, '#7f8f8b', DUZ), bx, Y + 0.04, bz));
+    // Güneyde Takip Kapısı: iki kare kule arasında kemerli geçit, iki yanında sur
+    const gx = -2.2, gz = 2.72, SUR = '#cdc2a6';
+    for (const s of [-1, 1]) { K.kutle(gx + s * 0.74, Y, gz, 0.62, 1.5, 0.62, SUR, TAS); K.kutu(gx + s * 0.74, Y + 1.5, gz, 0.68, 0.06, 0.68, '#d9d1bb', TAS); }
+    g.add(koy(IZ.kemerli(0.9, 1.28, 0.4, 0.48, 0.86, '#d3c8ac', TAS), gx, Y, gz)); K.kutu(gx, Y + 0.95, gz + 0.2, 0.62, 0.15, 0.03, '#e6e0d3', MERMER);
+    yikik(K, gx - 1.05, gz, -4.75, gz, Y, 0.3, 0.5, 1.0, [SUR, '#bfb294']); yikik(K, gx + 1.05, gz, 1.6, gz, Y, 0.3, 0.3, 0.9, [SUR, '#bfb294']);
+    K.kutu(gx, Y, 1.75, 0.5, 0.022, 1.6, '#cfc5ac', PARKE); K.kutu(-2.53, Y, 0.78, 1.16, 0.022, 0.4, '#cfc5ac', PARKE);
+    bloklar(K, [[-0.9, 1.3, 0.3], [-0.3, 1.9, 0.26], [0.5, 2.4, 0.34], [1.4, 2.0, 0.28], [2.3, 2.6, 0.3], [3.0, 1.5, 0.26], [3.6, 2.2, 0.32], [3.5, 0.6, 0.24], [-1.2, 2.3, 0.22], [2.2, 1.3, 0.2], [3.9, -1.2, 0.3], [3.4, -2.2, 0.26], [-3.4, -2.3, 0.3], [-2.6, -2.7, 0.24]], Y);
+    agacY(K, 'cam', 4.15, 2.75, 0.85, Y); agacY(K, 'cam', -4.2, -2.75, 0.9, Y); K.P.agac(g, 3.3, -2.9, 0.7, '#8a9468'); K.P.agac(g, 4.2, 0.2, 0.62, '#8a9468'); K.P.agac(g, -3.9, 1.75, 0.6, '#8a9468'); K.P.selvi(g, 1.9, Y, -3.0, 0.8); K.P.selvi(g, -0.2, Y, -3.05, 0.9);
+    K.insan(gx, 1.6, '#c94f3d'); K.insan(-0.6, Z + 0.15, '#4d5f75', yz); K.insan(-0.25, Z - 0.1, '#d9b45a', yz); K.insan(1.5, Z + 0.3, '#5f7c56', yz);
+    return K.bitir();
+  };
+
+  // İsa Bey Camii: kuzeyde üstü açık avlu, güneyde iki sahınlı harim, ortada iki kubbe, batıda mermer cephe ve şerefesine kadar ayakta tuğla minare
+  M['isa-bey-camii'] = function () {
+    const K = IZ.modelKurucu(617), g = K.g, Y = 0.12, W = 2.1, ZS = 2.3, ZH = 0.8, ZN = -2.5, H = 1.55, HA = 1.3, zo = (ZH + ZS) / 2, za = (ZN + ZH) / 2;
+    const DUVAR = '#c4b79b', MER = '#e7e2d6';
+    K.kutu(0, 0, 0, 7.4, 0.12, 7.2, S_CIM, CIM);
+    K.kutu(-3.05, Y, 0, 1.3, 0.022, 7.2, '#cbc2ab', PARKE);
+    // Harim ve iki paralel beşik çatısı
+    K.kutu(0, Y, zo, 2 * W, H, ZS - ZH, DUVAR, TAS);
+    K.kutu(-W - 0.012, Y, zo, 0.03, H, ZS - ZH, MER, MERMER);
+    for (const s of [-1, 1]) for (const k of [0, 1]) {
+      const z = ZH + 0.375 + k * 0.75;
+      g.add(koy(IZ.besikCati(0.8, 0.3, 1.52, S_KURSUN, { doku: 'kursun' }), s * 1.29, Y + H, z, PI / 2));
+      g.add(koy(IZ.besikCati(0.75, 0.34, 0.11, s < 0 ? MER : DUVAR, s < 0 ? MERMER : TAS), s * (W - 0.045), Y + H, z, PI / 2));
+    }
+    // Mihrap eksenindeki yüksek bölüm ve iki kubbe
+    K.kutu(0, Y, zo, 1.08, H + 0.34, ZS - ZH + 0.02, DUVAR, TAS); K.kutu(0, Y + H + 0.34, zo, 1.14, 0.05, ZS - ZH + 0.08, '#d3c8ad', TAS);
+    [[ZS - 0.4, 0.35], [ZH + 0.36, 0.3]].forEach(([z, r]) => {
+      const y = Y + H + 0.39;
+      g.add(koy(IZ.silindir(r, r * 1.04, 0.2, 8, S_TUGLA, TUGLA), 0, y, z, PI / 8), koy(IZ.kure(r * 0.97, S_KURSUN, { doku: 'kursun' }, true), 0, y + 0.2, z), koy(IZ.silindir(0.012, 0.02, 0.15, 5, '#b8923f', METAL), 0, y + 0.2 + r * 0.95, z));
+    });
+    // Pencere: mermer söve içinde koyu açıklık; ry duvarın baktığı yön
+    const pencere = (x, y, z, w, h, ry) => { const c = Math.cos(ry), q = Math.sin(ry); K.kutu(x, y - 0.03, z, w + 0.07, h + 0.06, 0.02, '#d9d2c2', MERMER, ry); K.kutu(x + q * 0.008, y, z + c * 0.008, w, h, 0.02, S_KOYU, DUZ, ry); };
+    for (const x of [-1.75, -1.3, -0.85, 0.85, 1.3, 1.75]) { pencere(x, Y + 0.3, ZS + 0.005, 0.16, 0.34, 0); pencere(x, Y + 0.95, ZS + 0.005, 0.14, 0.24, 0); }
+    pencere(0, Y + 0.3, ZS + 0.015, 0.16, 0.34, 0); pencere(0, Y + 1.1, ZS + 0.015, 0.16, 0.3, 0);
+    for (const k of [0, 1]) { const z = ZH + 0.375 + k * 0.75; pencere(W + 0.005, Y + 0.3, z, 0.16, 0.34, PI / 2); pencere(W + 0.005, Y + 0.95, z, 0.14, 0.24, PI / 2); pencere(-W - 0.03, Y + 0.3, z, 0.16, 0.34, -PI / 2); pencere(-W - 0.03, Y + 0.95, z, 0.14, 0.24, -PI / 2); }
+    for (const x of [-1.5, -0.95, 0.95, 1.5]) { pencere(x, Y + 0.33, ZH - 0.005, 0.16, 0.34, PI); pencere(x, Y + 0.95, ZH - 0.005, 0.14, 0.24, PI); }
+    // Avlu: üç yanında duvar, batısı mermer kaplı
+    K.kutu(0, Y, za, 2 * W - 0.3, 0.03, ZH - ZN - 0.16, '#cdc5b0', PARKE);
+    K.kutu(-W + 0.08, Y, za, 0.16, H, ZH - ZN, MER, MERMER); K.kutu(0, Y, ZN + 0.08, 2 * W, HA, 0.16, DUVAR, TAS); K.kutu(W - 0.08, Y, za, 0.16, HA, ZH - ZN, DUVAR, TAS);
+    for (const z of [-2.05, -1.5, -0.95]) { pencere(-W - 0.005, Y + 0.3, z, 0.17, 0.36, -PI / 2); pencere(-W - 0.005, Y + 0.98, z, 0.14, 0.24, -PI / 2); pencere(W + 0.005, Y + 0.3, z, 0.16, 0.34, PI / 2); }
+    pencere(-W - 0.005, Y + 0.98, -0.4, 0.14, 0.24, -PI / 2);
+    // Batı taçkapısı: yüksek mermer niş, önünde çift kollu merdiven
+    const PZ = 0.3, BASAMAK = '#dcd5c5';
+    K.kutu(-W - 0.1, Y, PZ, 0.3, H + 0.3, 0.9, MER, MERMER);
+    K.kutu(-W - 0.255, Y + 0.42, PZ, 0.02, 1.0, 0.46, S_KOYU, DUZ); cevir(K, K.P.alinlik(0.23, S_KOYU, DUZ), -W - 0.225, Y + 1.42, PZ, -PI / 2);
+    K.kutu(-W - 0.262, Y + 0.42, PZ, 0.02, 0.5, 0.24, '#6b5a45', AHSAP);
+    K.kutu(-W - 0.47, Y, PZ, 0.5, 0.42, 0.62, BASAMAK, MERMER); K.kutu(-W - 0.725, Y + 0.04, PZ, 0.02, 0.3, 0.26, S_KOYU, DUZ);
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) K.kutu(-W - 0.47, Y, PZ + s * (0.41 + i * 0.2), 0.5, 0.42 * (4 - i) / 5, 0.2, BASAMAK, MERMER);
+    // Batı minaresi: sekizgen kürsü, tuğla gövde, şerefe; üstü yok
+    const mx = -W - 0.02, mz = PZ + 0.18, my = Y + H + 0.3;
+    g.add(koy(IZ.silindir(0.2, 0.22, 0.3, 8, '#d6cdb8', TAS), mx, my, mz, PI / 8), koy(IZ.silindir(0.125, 0.14, 1.45, 12, S_KIZIL, TUGLA), mx, my + 0.3, mz), koy(IZ.silindir(0.22, 0.13, 0.12, 12, '#cdc1a6', TAS), mx, my + 1.75, mz), koy(IZ.silindir(0.235, 0.235, 0.08, 12, '#d9d0bb', TAS), mx, my + 1.87, mz), koy(IZ.silindir(0.1, 0.112, 0.22, 12, S_KIZIL, TUGLA), mx, my + 1.95, mz));
+    // Doğu kapısı ve yıkılan doğu minaresinin kürsüsü, kuzey kapısı
+    K.kutu(W + 0.05, Y, PZ, 0.2, H + 0.05, 0.62, '#cbbd9f', TAS); K.kutu(W + 0.155, Y, PZ, 0.02, 0.85, 0.3, S_KOYU, DUZ);
+    g.add(koy(IZ.silindir(0.2, 0.22, 0.2, 8, '#c9bda2', TAS), W + 0.02, Y + H + 0.05, PZ + 0.18, PI / 8));
+    K.kutu(0, Y, ZN - 0.02, 0.62, 1.1, 0.1, MER, MERMER); K.kutu(0, Y, ZN - 0.075, 0.28, 0.78, 0.02, S_KOYU, DUZ);
+    // Harimin avluya açılan üç kemeri
+    K.kutu(0, Y + 0.03, ZH - 0.012, 1.04, 1.1, 0.02, S_KOYU, DUZ);
+    for (let i = -1; i <= 1; i++) g.add(koy(IZ.kemerli(0.36, 1.25, 0.07, 0.25, 1.02, MER, MERMER), i * 0.36, Y + 0.03, ZH - 0.055, PI));
+    // Avluda revaklardan kalan on iki sütun ve sekizgen şadırvan
+    [-1.95, -1.3, -0.65, 0.0].forEach((z, i) => { sutun(K, -W + 0.62, Y + 0.03, z, i === 1 ? 0.4 : 0.86, 0.068, i === 1); sutun(K, W - 0.62, Y + 0.03, z, i === 2 ? 0.3 : 0.86, 0.068, i === 2); });
+    [-0.78, -0.26, 0.26, 0.78].forEach((x, i) => sutun(K, x, Y + 0.03, ZN + 0.62, i === 3 ? 0.5 : 0.86, 0.068, i === 3));
+    g.add(koy(IZ.silindir(0.3, 0.33, 0.2, 8, MER, MERMER), 0, Y + 0.03, -0.95, PI / 8), koy(IZ.silindir(0.25, 0.25, 0.02, 8, '#6a9aa0', { doku: 'duz', puruz: 0.15, saf: true }), 0, Y + 0.225, -0.95, PI / 8));
+    K.P.agac(g, 0.95, -0.3, 0.5); K.P.agac(g, -0.95, -1.25, 0.45);
+    palmiyeler(K, [[-3.2, -2.7, 0.8], [-3.3, 2.6, 0.75]]); for (const [x, z, s] of [[3.1, 2.9, 0.85], [3.2, -0.6, 0.9], [3.05, -2.9, 0.8], [-1.2, 3.1, 0.8]]) K.P.selvi(g, x, Y, z, s);
+    tezgah(K, -3.25, -1.4, PI / 2, '#b4533f', ['#c9a23f', '#3f7fa8', '#b4533f']);
+    K.insan(-2.95, 1.5, '#c94f3d'); K.insan(-3.1, 0.2, '#4d5f75'); K.insan(0.5, -0.4, '#d9b45a', Y + 0.03); K.insan(-W - 0.5, PZ, '#5f7c56', Y + 0.42);
+    return K.bitir();
+  };
+
+  // Ayasuluk Kalesi: tepenin üstünde burçlu sur halkası, içinde Kale Camii ve sarnıçlar, yamaçta zeytinler
+  M['ayasuluk-kalesi'] = function () {
+    const K = IZ.modelKurucu(619), g = K.g, THREE = window.THREE, Y = 0.12, A = 3.8, D = 2.75, HT = 1.5, KALE = '#cbb78f';
+    const PROFIL = [[1, 0], [0.97, 0.04], [0.93, 0.14], [0.89, 0.3], [0.85, 0.5], [0.81, 0.7], [0.77, 0.86], [0.73, 0.95], [0.69, 0.99], [0.4, 1], [0, 1]];
+    K.kutu(0, 0, 0, 8.4, 0.12, 6.4, S_CIM, CIM);
+    const tepe = IZ.torna(PROFIL.map(([r, y]) => [r, y * HT]), 40, '#98975f', CIM); tepe.scale.set(A, 1, D); g.add(koy(tepe, 0, Y, 0));
+    // Tepenin (x, z) noktasındaki yüksekliği
+    const yuk = (x, z) => { const p = Math.hypot(x / A, z / D); for (let i = 0; i < PROFIL.length - 1; i++) { const a = PROFIL[i], b = PROFIL[i + 1]; if (p <= a[0] && p >= b[0]) return Y + HT * (a[1] + (b[1] - a[1]) * (a[0] - p) / ((a[0] - b[0]) || 1)); } return Y; };
+    // Sur halkası: doğuda ve batıda birer kapı
+    const RX = 2.45, RZ = 1.66, N = 14, yD = Y + HT * 0.9, HD = 0.64, yT = Y + HT;
+    const kose = (i) => { const a = (i + 0.5) / N * PI * 2; return [Math.cos(a) * RX, Math.sin(a) * RZ, a]; };
+    for (let i = 0; i < N; i++) {
+      const [x0, z0] = kose(i), [x1, z1] = kose(i + 1), L = Math.hypot(x1 - x0, z1 - z0), ry = Math.atan2(z0 - z1, x1 - x0), xm = (x0 + x1) / 2, zm = (z0 + z1) / 2, renk = i % 2 ? KALE : '#c3ae86', kapi = i === 6 || i === N - 1;
+      if (kapi) g.add(koy(IZ.kemerli(L, HD + 0.18, 0.17, 0.3, 0.52, renk, MOLOZ), xm, yD, zm, ry)); else K.kutu(xm, yD, zm, L, HD, 0.14, renk, MOLOZ, ry);
+      const n = Math.floor(L / 0.19), ust = yD + HD + (kapi ? 0.18 : 0);
+      for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; K.kutu(x0 + (x1 - x0) * t, ust, z0 + (z1 - z0) * t, 0.1, 0.1, 0.16, renk, MOLOZ, ry); }
+    }
+    // Burçlar: kare ve çokgen; güneydeki büyük burçta bayrak
+    for (let i = 0; i < N; i++) {
+      const [x, z, a] = kose(i), buyuk = i === 3, kare = i % 3 !== 1, w = buyuk ? 0.54 : 0.4, h = 0.34 + HD + (buyuk ? 0.5 : 0.3), tx = x * 1.03, tz = z * 1.03, y0 = yD - 0.34, renk = i % 2 ? '#c6b189' : '#d0bc95';
+      if (kare) K.kutu(tx, y0, tz, w, h, w, renk, MOLOZ, -a); else g.add(koy(IZ.silindir(0.25, 0.27, h, 6, renk, MOLOZ), tx, y0, tz, -a));
+      const ust = y0 + h, c = Math.cos(a), q = Math.sin(a), e = w / 2 - 0.05, n = kare ? 8 : 6;
+      for (let k = 0; k < n; k++) {
+        const b = k / 6 * PI * 2 + PI / 6, [lx, lz] = kare ? [[-e, -e], [0, -e], [e, -e], [e, 0], [e, e], [0, e], [-e, e], [-e, 0]][k] : [Math.cos(b) * 0.2, Math.sin(b) * 0.2];
+        K.kutu(tx + lx * c - lz * q, ust, tz + lx * q + lz * c, 0.1, 0.1, 0.1, renk, MOLOZ, -a);
+      }
+      if (buyuk) { const f = new THREE.Group(); K.P.bayrak(f, 0, 0, 0.95); f.scale.setScalar(0.62); g.add(koy(f, tx, ust - 0.062, tz)); }
+    }
+    // Kale Camii: kübik gövde, basık kubbe, kuzeybatısında yarım kalan tuğla minare
+    K.kutu(0.75, yT - 0.03, 0.45, 0.46, 0.36, 0.46, '#c4b594', MOLOZ); K.kutu(0.75, yT + 0.33, 0.45, 0.5, 0.045, 0.5, S_TUGLA, TUGLA); K.kutu(0.75, yT - 0.03, 0.69, 0.14, 0.24, 0.02, S_KOYU, DUZ);
+    const kub = IZ.kure(0.21, '#b9ad94', SIVA, true); kub.scale.y = 0.6;
+    g.add(koy(kub, 0.75, yT + 0.375, 0.45), koy(IZ.silindir(0.062, 0.075, 0.66, 10, S_TUGLA, TUGLA), 0.49, yT - 0.03, 0.19));
+    // Sarnıçlar ve tepedeki köşkün duvar kalıntıları
+    [[-0.95, -0.4, 0.2], [-0.15, -0.8, -0.3]].forEach(([x, z, ry]) => { K.kutu(x, yT - 0.03, z, 0.56, 0.13, 0.3, '#bfb192', MOLOZ, ry); g.add(koy(K.P.tonoz(0.56, 0.15, 0.55, '#c8ba9c'), x, yT + 0.1, z, ry)); });
+    [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]].forEach(([p, q, r, s]) => yikik(K, -0.3 + p * 0.27, 0.25 + q * 0.25, -0.3 + r * 0.27, 0.25 + s * 0.25, yT - 0.03, 0.09, 0.12, 0.42, [KALE, '#bfae88'], MOLOZ));
+    // Yamaçta zeytinler ve dağınık taşlar
+    for (let i = 0; i < 18; i++) { const a = i / 18 * PI * 2 + 0.17, p = 0.85 + (i % 3) * 0.05, x = Math.cos(a) * p * A, z = Math.sin(a) * p * D; agacY(K, 'agac', x, z, 0.42 + K.r() * 0.12, yuk(x, z), '#8a9468'); }
+    for (let i = 0; i < 22; i++) { const a = K.r() * PI * 2, p = 0.76 + K.r() * 0.22, x = Math.cos(a) * p * A, z = Math.sin(a) * p * D; K.kutu(x, yuk(x, z) - 0.03, z, 0.14 + K.r() * 0.16, 0.08 + K.r() * 0.08, 0.12 + K.r() * 0.1, i % 3 ? '#c9c2b2' : '#b3ab98', TAS, K.r() * PI); }
+    agacY(K, 'agac', 1.35, -0.75, 0.45, yT, '#8a9468'); agacY(K, 'agac', -1.5, 0.4, 0.4, yT, '#7f8a58');
+    K.insan(0.1, 0.9, '#c94f3d', yT); K.insan(-0.6, 0.75, '#4d5f75', yT); K.insan(1.3, -0.2, '#d9b45a', yT);
+    K.P.selvi(g, 3.95, Y, 2.95, 0.8); K.P.selvi(g, -3.95, Y, -2.95, 0.85); agacY(K, 'cam', -3.9, 2.9, 0.8, Y); agacY(K, 'cam', 3.9, -2.85, 0.85, Y);
+    return K.bitir();
+  };
+
+  // Artemis Tapınağı: kazı çukurunda sazlı su, temel blokları ve parçalardan üst üste dikilen tek sütun
+  M['artemis-tapinagi'] = function () {
+    const K = IZ.modelKurucu(623), g = K.g, Y = 0.12, YU = 0.32, MR = ['#d9d3c6', '#cfc8ba', '#e1dbcf', '#c7c0b1'];
+    K.kutu(0, 0, 0, 8.6, 0.12, 6.0, '#8d945c', CIM);
+    // Kazı çukurunun kenarı: çevre, tapınak düzleminden yüksekte kalır
+    [[0, -2.6, 8.6, 0.8], [0, 2.65, 8.6, 0.7], [-3.95, 0.02, 0.7, 4.5], [3.95, 0.02, 0.7, 4.5]].forEach(([x, z, w, d]) => K.kutu(x, Y, z, w, YU - Y, d, S_CIM, CIM));
+    [[0, -2.1, 7.2, 0.24], [0, 2.2, 7.2, 0.24], [-3.5, 0.05, 0.24, 4.1], [3.5, 0.05, 0.24, 4.1]].forEach(([x, z, w, d]) => K.kutu(x, Y, z, w, (YU - Y) / 2, d, '#959a61', CIM));
+    // Taban suyu ve çevresindeki sazlık
+    const kiyi = (a, f) => 1 + Math.sin(a * 3 + f) * 0.1 + Math.sin(a * 5 + f * 2) * 0.06;
+    const golet = (cx, cz, rx, rz, f, saz) => {
+      const cevre = (k, n) => Array.from({ length: n }, (_, i) => { const a = i / n * PI * 2, p = kiyi(a, f) * k; return [cx + Math.cos(a) * rx * p, cz + Math.sin(a) * rz * p]; });
+      g.add(koy(IZ.kabarik(cevre(1.17, 32), 0.012, '#7c8750', CIM), 0, Y, 0), koy(IZ.kabarik(cevre(1, 32), 0.02, '#5a8177', { doku: 'duz', puruz: 0.14, saf: true }), 0, Y + 0.004, 0));
+      for (let i = 0; i < saz; i++) {
+        const a = i / saz * PI * 2 + K.r() * 0.12, p = kiyi(a, f) * (0.94 + K.r() * 0.2), s = IZ.koni(0.022 + K.r() * 0.014, 0.3 + K.r() * 0.3, 4, ['#aab45e', '#cdc177', '#96a658'][i % 3], { doku: 'yaprak' });
+        s.rotation.z = (K.r() - 0.5) * 0.4; g.add(koy(s, cx + Math.cos(a) * rx * p, Y, cz + Math.sin(a) * rz * p, K.r() * PI));
+      }
+      for (let i = 0; i < saz / 6; i++) { const a = K.r() * PI * 2, p = K.r() * 0.7; g.add(koy(IZ.silindir(0.07, 0.07, 0.006, 8, '#7d9a58', DUZ), cx + Math.cos(a) * rx * p, Y + 0.024, cz + Math.sin(a) * rz * p)); }
+    };
+    golet(-1.55, 0.65, 1.6, 1.05, 0.7, 66); golet(2.45, 1.35, 0.6, 0.4, 2.1, 22);
+    // Tapınağın temel çerçevesi: düzensiz mermer bloklar
+    const blok = (x, z, ry, y) => K.kutu(x + (K.r() - 0.5) * 0.05, y || Y, z + (K.r() - 0.5) * 0.05, 0.34 + K.r() * 0.12, 0.11 + K.r() * 0.07, 0.22 + K.r() * 0.08, MR[Math.floor(K.r() * 4)], MERMER, ry + (K.r() - 0.5) * 0.2);
+    for (let x = -2.2; x <= 2.95; x += 0.43) { blok(x, -1.55, 0); if (K.r() < 0.4) blok(x, -1.55, 0, Y + 0.14); if (x > 0.5) blok(x, 0.85, 0); }
+    for (let z = -1.15; z <= 0.5; z += 0.4) { blok(2.95, z, PI / 2); if (z < -0.5) blok(-2.3, z, PI / 2); }
+    // Parçalardan üst üste dikilen tek sütun
+    const cx = 1.2, cz = -0.45; let y = Y + 0.27;
+    K.kutu(cx, Y, cz, 0.92, 0.13, 0.92, MR[1], MERMER); K.kutu(cx, Y + 0.13, cz, 0.68, 0.14, 0.68, MR[0], MERMER);
+    for (let i = 0; i < 13; i++) { const h = 0.19 + K.r() * 0.07, r = 0.19 - i * 0.0025 + (K.r() - 0.5) * 0.02; g.add(koy(IZ.silindir(r - 0.004, r, h, 14, MR[(i * 3 + 1) % 4], MERMER), cx + (K.r() - 0.5) * 0.022, y, cz + (K.r() - 0.5) * 0.022, K.r() * PI)); y += h; }
+    g.add(koy(IZ.silindir(0.175, 0.205, 0.1, 14, MR[2], MERMER), cx, y, cz));
+    // Kaidesi üstünde yarım kalan ikinci sütun, blok yığınları ve yere yatmış tamburlar
+    K.kutu(-1.45, Y, -0.95, 0.8, 0.16, 0.8, MR[3], MERMER); for (let i = 0; i < 3; i++) g.add(koy(IZ.silindir(0.2, 0.205, 0.2, 16, MR[i], MERMER), -1.45 + (i - 1) * 0.012, Y + 0.16 + i * 0.2, -0.95, i * 0.4));
+    [[0.1, -0.9, 7], [2.3, 0.25, 6], [0.75, 0.3, 5], [-2.85, -1.15, 5], [2.5, -1.05, 4], [-0.55, -1.25, 4]].forEach(([px, pz, n]) => { for (let i = 0; i < n; i++) K.kutu(px + (K.r() - 0.5) * 0.8, Y + (i > n - 3 ? 0.1 : 0), pz + (K.r() - 0.5) * 0.5, 0.2 + K.r() * 0.2, 0.09 + K.r() * 0.09, 0.15 + K.r() * 0.13, MR[Math.floor(K.r() * 4)], MERMER, K.r() * PI); });
+    [[0.5, -0.45, 0.4], [2.05, -0.35, 1.9], [-1.0, -1.35, 0.9], [3.0, 0.35, 2.6]].forEach(([x, z, ry], i) => { const d = IZ.silindir(0.16, 0.16, 0.24, 12, MR[i % 4], MERMER); d.rotation.z = PI / 2; g.add(koy(d, x, Y + 0.16, z, ry)); });
+    // Çukurun kenarında ağaçlar, güneyden inen yol ve bilgi panosu
+    [[-3.75, -2.65, 0.75], [-2.3, -2.7, 0.8], [-0.7, -2.62, 0.7], [1.1, -2.72, 0.85], [2.7, -2.65, 0.75], [3.95, -1.5, 0.7], [-3.95, 2.55, 0.65], [3.9, 2.6, 0.7]].forEach(([x, z, s], i) => agacY(K, 'agac', x, z, s, YU, i % 3 ? undefined : '#7f8f52'));
+    K.P.selvi(g, 4.0, YU, -2.7, 0.8); K.P.selvi(g, -4.05, YU, -1.2, 0.75);
+    K.kutu(0.9, Y, 2.62, 0.5, YU - Y + 0.012, 0.76, '#cdc3aa', PARKE); K.kutu(0.9, Y, 2.12, 0.5, (YU - Y) / 2 + 0.012, 0.4, '#cdc3aa', PARKE); K.kutu(0.9, Y, 1.4, 0.5, 0.02, 1.1, '#cdc3aa', PARKE);
+    K.kutu(1.5, Y, 1.75, 0.04, 0.3, 0.04, '#6f5a43', AHSAP); K.kutu(1.5, Y + 0.26, 1.75, 0.4, 0.24, 0.03, '#e9e3d4', DUZ, -0.3);
+    K.insan(0.9, 1.5, '#c94f3d'); K.insan(1.95, 0.2, '#4d5f75'); K.insan(0.35, -0.2, '#d9b45a');
+    return K.bitir();
+  };
+
+  // Düşey kesit: [[x, y], ...] çokgeni z ekseninde `kalin` kadar geriye uzar (eğik çatılı kütleler için)
+  function dikKesit(K, noktalar, x, y, z, kalin, renk, o) { const m = IZ.kabarik(noktalar, kalin, renk, o); m.rotation.x = -PI / 2; K.g.add(koy(m, x, y, z)); }
+
+  // Selçuk Efes Müzesi: güneybatı ucunda kubbeli Saadet Hatun Hamamı, sokak boyunca alçak kanat, kare planlı bölüm, büyük salon, kuzeydoğu ucunda giriş
+  M['efes-muzesi'] = function () {
+    const K = IZ.modelKurucu(631), g = K.g, THREE = window.THREE, Y = 0.12, ZF = 0.6;
+    const TERRA = '#c8734f', GRI = '#c9cdce', ACIK = '#dfe1e0', FRIZ = '#4f5659', BASAMAK = '#33383b', CATI = '#8a4c46', SIVALI = '#d9d0be', CERCEVE = '#6b4a3a', DEMIR = '#3b4144', YESIL = '#86965a';
+    K.kutu(0, 0, 0, 9.4, 0.12, 5.6, '#d6cebb', PARKE);
+    K.kutu(0, Y, -2.4, 9.4, 0.03, 0.8, YESIL, CIM); K.kutu(-3.15, Y, -1.1, 3.1, 0.03, 1.8, YESIL, CIM); K.kutu(1.25, Y, 2.575, 6.9, 0.03, 0.45, YESIL, CIM);
+    // Saadet Hatun Hamamı: taş ve tuğla sıralı duvarlar, kurşun kubbeler, büyük kubbenin fenerinde leylek yuvası
+    const almasik = (x, z, w, h, d) => {
+      let y = Y, i = 0;
+      while (y < Y + h - 0.001) { const t = Math.min(i % 2 ? 0.035 : 0.105, Y + h - y), e = i % 2 ? 0.008 : 0; K.kutu(x, y, z, w + e, t, d + e, i % 2 ? '#a9684f' : '#cfc2a6', i % 2 ? TUGLA : TAS); y += t; i++; }
+      K.kutu(x, Y + h, z, w + 0.05, 0.035, d + 0.05, '#b0694c', TUGLA);
+    };
+    const hx = -3.59, hz = ZF - 0.2, kubbe = (x, y, z, r, bas, goz) => {
+      const k = IZ.kure(r, S_KURSUN, { doku: 'kursun' }, true); k.scale.y = bas; g.add(koy(k, x, y, z));
+      for (let i = 0; i < goz; i++) { const a = (i + 0.5) / goz * PI * 2, p = r * 0.64; g.add(koy(IZ.kure(0.017, '#e6eded', DUZ), x + Math.cos(a) * p, y + Math.sqrt(r * r - p * p) * bas - 0.006, z + Math.sin(a) * p)); }
+    };
+    almasik(hx, hz, 0.78, 0.95, 0.86); almasik(-2.965, hz + 0.01, 0.47, 0.68, 0.9); almasik(-4.145, hz, 0.33, 0.45, 0.8);
+    K.kutu(-4.145, Y + 0.485, hz, 0.37, 0.035, 0.84, S_KURSUN, { doku: 'kursun' });
+    g.add(koy(IZ.silindir(0.37, 0.39, 0.16, 8, '#c4b497', TAS), hx, Y + 0.985, hz, PI / 8), koy(IZ.silindir(0.395, 0.395, 0.03, 8, '#a9684f', TUGLA), hx, Y + 1.145, hz, PI / 8));
+    const yk = Y + 1.175, yf = yk + 0.37 * 0.82 - 0.03;
+    kubbe(hx, yk, hz, 0.37, 0.82, 8);
+    g.add(koy(IZ.silindir(0.07, 0.076, 0.14, 8, '#b9a68b', SIVA), hx, yf, hz, PI / 8), koy(IZ.koni(0.097, 0.06, 8, S_KURSUN, { doku: 'kursun' }), hx, yf + 0.14, hz, PI / 8), koy(IZ.silindir(0.115, 0.085, 0.045, 9, '#5d4b37', AHSAP), hx, yf + 0.185, hz));
+    for (let i = 0; i < 4; i++) { const a = i * PI / 2; K.kutu(hx + Math.sin(a) * 0.071, yf + 0.035, hz + Math.cos(a) * 0.071, 0.034, 0.075, 0.012, S_KOYU, DUZ, a); }
+    const leylek = new THREE.Group(), govde = IZ.kure(0.04, '#f3f1ea', DUZ); govde.scale.set(1.5, 1, 0.9);
+    leylek.add(koy(govde, 0, 0.05, 0), koy(IZ.kutu(0.05, 0.03, 0.05, '#2b2b2b', DUZ), -0.055, 0.04, 0), koy(IZ.silindir(0.009, 0.012, 0.075, 5, '#f3f1ea', DUZ), 0.045, 0.06, 0), koy(IZ.kure(0.018, '#f3f1ea', DUZ), 0.047, 0.145, 0), koy(IZ.kutu(0.055, 0.008, 0.008, '#c8442f', DUZ), 0.086, 0.14, 0));
+    g.add(koy(leylek, hx, yf + 0.215, hz, 0.6));
+    for (const s of [-1, 1]) { g.add(koy(IZ.silindir(0.2, 0.21, 0.06, 8, '#c4b497', TAS), -2.965, Y + 0.715, hz + 0.01 + s * 0.225, PI / 8)); kubbe(-2.965, Y + 0.775, hz + 0.01 + s * 0.225, 0.2, 0.8, 6); }
+    K.kutu(hx, Y, hz + 0.435, 0.17, 0.36, 0.02, S_KOYU, DUZ); K.kutu(hx, Y + 0.36, hz + 0.44, 0.23, 0.035, 0.03, '#d9d2c2', MERMER);
+    for (let i = 0; i < 7; i++) K.kutu(-2.71 + i * 0.06, Y, ZF - 0.05, 0.012, 0.32, 0.012, DEMIR, DUZ);
+    K.kutu(-2.53, Y + 0.3, ZF - 0.05, 0.38, 0.014, 0.014, DEMIR, DUZ);
+    // Hamamın önündeki otopark
+    K.kutu(-3.45, Y, 1.95, 2.3, 0.012, 1.6, '#8b8d8c', { doku: 'asfalt' });
+    for (let i = 0; i < 5; i++) K.kutu(-4.3 + i * 0.5, Y + 0.012, 1.75, 0.015, 0.003, 0.82, '#e9e7df', DUZ);
+    K.P.araba(g, -4.05, 1.75, '#b9433a', PI / 2); K.P.araba(g, -3.55, 1.8, '#e8e6e0', PI / 2); K.P.araba(g, -2.55, 1.72, '#3f6c8f', -PI / 2);
+    // Sokak boyunca alçak, düz çatılı kanat
+    K.kutu(-0.89, Y, ZF - 0.32, 2.9, 0.62, 0.64, SIVALI, SIVA); K.kutu(-0.89, Y, ZF + 0.005, 2.9, 0.1, 0.02, '#b9ad98', TAS); K.kutu(-0.89, Y + 0.62, ZF - 0.32, 2.96, 0.045, 0.7, '#ebe8e0', DUZ);
+    for (let i = 0; i < 9; i++) K.kutu(-2.09 + i * 0.3, Y + 0.24, ZF + 0.004, 0.19, 0.25, 0.02, CERCEVE, AHSAP);
+    K.pencereler(-0.89, Y + 0.265, ZF, 0, 2.7, 1, 1, 9, 0.14, 0.2, { yanan: 0.2 });
+    // Kare planlı, ortası aydınlıklı kiremit çatılı bölüm
+    const ax = -0.875, az = ZF - 1.38;
+    K.kutu(ax, Y, az, 1.25, 0.52, 1.36, '#d9cdb6', SIVA); g.add(koy(IZ.piramit(1.37, 0.36, 1.48, KIREMIT), ax, Y + 0.52, az));
+    K.kutu(ax, Y + 0.72, az, 0.44, 0.19, 0.48, '#e4dfd2', SIVA); K.kutu(ax, Y + 0.91, az, 0.14, 0.03, 0.14, '#4b555a', { doku: 'cam' });
+    for (const dz of [-0.4, 0, 0.4]) K.kutu(ax + 0.63, Y, az + dz, 0.02, 0.36, 0.2, S_KOYU, DUZ);
+    // İç bahçe: lahitler, sütun parçaları, güneş saati
+    const bx = 0.155, bz = ZF - 1.045, yb = Y + 0.02;
+    K.kutu(bx, Y, bz, 0.81, 0.02, 0.81, '#cbc3ae', MOLOZ);
+    [[bx - 0.2, bz - 0.24, 0], [bx + 0.17, bz + 0.22, 0.5]].forEach(([x, z, ry]) => { K.kutu(x, yb, z, 0.3, 0.11, 0.13, '#e3ded2', MERMER, ry); g.add(koy(IZ.besikCati(0.15, 0.05, 0.32, '#d8d2c4', MERMER), x, yb + 0.11, z, ry + PI / 2)); });
+    sutun(K, bx - 0.28, yb, bz + 0.26, 0.16, 0.04, true); sutun(K, bx - 0.05, yb, bz + 0.3, 0.09, 0.04, true); K.kutu(bx + 0.3, yb, bz - 0.05, 0.11, 0.07, 0.11, S_MERMER, MERMER, 0.4);
+    K.kutu(bx + 0.2, yb, bz - 0.27, 0.19, 0.1, 0.08, '#d5cfc1', MERMER); const kadran = IZ.silindir(0.085, 0.085, 0.035, 12, '#e4dfd2', MERMER); kadran.rotation.x = PI / 2; g.add(koy(kadran, bx + 0.2, yb + 0.1, bz - 0.2875));
+    [[bx - 0.33, bz - 0.02], [bx + 0.33, bz + 0.33]].forEach(([x, z]) => g.add(koy(IZ.silindir(0.05, 0.04, 0.06, 8, '#b0694c', DUZ), x, yb, z), koy(IZ.kure(0.07, '#5d7d48', { doku: 'yaprak' }), x, yb + 0.11, z)));
+    // Büyük sergi salonu: kırmızı kahverengi çatı, ortasında ışıklık
+    const sx = 1.61, sz = ZF - 1.07, sH = 1.05;
+    K.kutu(sx, Y, sz, 2.1, sH, 2.14, TERRA, DUZ); K.kutu(0.3, Y, ZF - 1.795, 0.66, 0.9, 0.69, TERRA, DUZ); K.kutu(0.3, Y + 0.9, ZF - 1.795, 0.7, 0.05, 0.73, CATI, { doku: 'kiremit' });
+    cati(K, sx - 0.055, Y + sH, sz, 2.09, 0.28, 2.24, CATI); K.kutu(sx + 0.15, Y + sH + 0.17, sz, 0.62, 0.13, 0.66, '#eef0ee', DUZ);
+    K.bant(sx, Y, ZF, 0, 2.1, 0.14, 0.025, GRI); K.bant(sx, Y + sH - 0.09, ZF, 0, 2.1, 0.09, 0.025, GRI);
+    for (const x of [0.6, 1.2935, 1.9265]) K.kutu(x, Y, ZF + 0.017, 0.07, sH, 0.04, ACIK, DUZ);
+    K.pencereler(sx, Y + 0.62, ZF, 0, 1.9, 1, 1, 9, 0.13, 0.13, { yanan: 0.25 });
+    K.kutu(0.553, Y, ZF - 1.0, 0.02, 0.4, 0.22, S_KOYU, DUZ);
+    K.bant(sx, Y, sz - 1.07, PI, 2.1, 0.14, 0.025, GRI); K.bant(sx, Y + sH - 0.09, sz - 1.07, PI, 2.1, 0.09, 0.025, GRI); K.pencereler(sx, Y + 0.62, sz - 1.07, PI, 1.9, 1, 1, 6, 0.13, 0.13, { kume: 'sonuk' });
+    // Kuzeydoğu ucu: giriş, saçağında kabartmalı koyu friz; sağında eğik çatılı gri ve kiremit rengi kütleler
+    const ex = 3.09;
+    K.kutu(3.44, Y, ZF - 0.835, 1.56, 0.86, 1.47, GRI, DUZ); K.kutu(3.44, Y + 0.86, ZF - 0.835, 1.6, 0.04, 1.51, '#8f9496', DUZ);
+    K.kutu(ex, Y, ZF + 0.2, 0.98, 0.12, 0.6, BASAMAK, DUZ); K.kutu(ex, Y, ZF + 0.56, 0.98, 0.08, 0.12, BASAMAK, DUZ); K.kutu(ex, Y, ZF + 0.68, 0.98, 0.04, 0.12, BASAMAK, DUZ);
+    K.levha('salon', ex, Y + 0.12, ZF - 0.088, 0.8, 0.54, 0);
+    for (let i = 0; i < 5; i++) K.kutu(ex - 0.4 + i * 0.2, Y + 0.12, ZF - 0.082, 0.016, 0.54, 0.014, '#2c3135', DUZ);
+    K.kutu(ex, Y + 0.66, ZF - 0.082, 0.82, 0.02, 0.014, '#2c3135', DUZ);
+    K.kutu(ex, Y + 0.68, ZF + 0.07, 0.86, 0.23, 0.38, FRIZ, TAS);
+    for (let i = 0; i < 6; i++) K.kutu(ex - 0.35 + i * 0.14 + (K.r() - 0.5) * 0.03, Y + 0.715 + K.r() * 0.03, ZF + 0.262, 0.07 + K.r() * 0.05, 0.1 + K.r() * 0.05, 0.012, '#7f8689', TAS);
+    K.kutu(2.595, Y, ZF - 0.02, 0.13, 1.42, 0.3, ACIK, DUZ);
+    K.kutu(3.115, Y + 0.9, ZF - 0.62, 0.91, 0.52, 0.8, TERRA, DUZ); K.kutu(3.115, Y + 0.96, ZF - 0.215, 0.91, 0.2, 0.012, ACIK, DUZ); K.kutu(3.115, Y + 1.42, ZF - 0.62, 0.95, 0.035, 0.84, GRI, DUZ);
+    K.pencereler(3.115, Y + 1.0, ZF - 0.232, 0, 0.78, 1, 1, 4, 0.15, 0.11, { kume: 'sonuk' });
+    dikKesit(K, [[-0.37, 0], [0.39, 0], [0.39, 1.21], [-0.37, 1.62]], 3.87, Y, ZF - 0.07, 1.23, TERRA, DUZ);
+    dikKesit(K, [[-0.4, 1.636], [0.42, 1.194], [0.42, 1.254], [-0.4, 1.696]], 3.87, Y, ZF - 0.05, 1.27, GRI, DUZ);
+    dikKesit(K, [[-0.39, 0], [0.39, 0], [0.39, 0.74], [-0.39, 1.24]], 3.91, Y, ZF + 0.25, 0.45, GRI, DUZ);
+    for (const x of [3.78, 4.06]) { K.kutu(x, Y + 0.24, ZF + 0.255, 0.15, 0.22, 0.012, CERCEVE, AHSAP); K.levha('sonuk', x, Y + 0.26, ZF + 0.264, 0.11, 0.18, 0); }
+    K.kutu(3.91, Y, ZF + 0.27, 0.8, 0.07, 0.06, BASAMAK, DUZ);
+    // Kapıdaki heykel, bayraklar ve müzenin adını taşıyan koyu pano
+    K.kutu(ex, Y + 0.12, ZF + 0.14, 0.11, 0.04, 0.1, S_MERMER, MERMER); K.kutu(ex, Y + 0.16, ZF + 0.14, 0.07, 0.27, 0.06, '#d9d2c2', MERMER); g.add(koy(IZ.kure(0.036, '#ddd6c6', MERMER), ex, Y + 0.455, ZF + 0.14));
+    [[1.9, 0.3], [2.22, 0.44]].forEach(([x, dz]) => { const f = new THREE.Group(); K.P.bayrak(f, 0, 0, 1.9); f.scale.setScalar(0.5); g.add(koy(f, x, Y - 0.05, ZF + dz)); });
+    K.kutu(4.45, Y, ZF + 0.6, 0.13, 0.72, 0.05, '#24282b', DUZ); K.kutu(4.475, Y + 0.12, ZF + 0.627, 0.012, 0.5, 0.004, '#e3b830', DUZ); K.kutu(4.43, Y + 0.3, ZF + 0.627, 0.02, 0.3, 0.004, '#e9e9e4', DUZ);
+    // Arkadaki kiremit çatılı ek ve küçük yapı
+    K.kutu(3.19, Y, ZF - 2.05, 1.06, 0.62, 0.9, '#e6dfcf', SIVA); g.add(koy(IZ.piramit(1.18, 0.3, 1.02, KIREMIT), 3.19, Y + 0.62, ZF - 2.05)); K.kutu(3.98, Y, ZF - 1.95, 0.45, 0.4, 0.6, '#eceae3', SIVA);
+    // Girişin önünde kırmızı karolu döşeme, yaya yolu boyunca iki sıra ağaç
+    for (const x of [2.54, 3.09, 3.64]) { K.kutu(x, Y, ZF + 1.2, 0.5, 0.012, 0.5, '#b4594a', PARKE); K.kutu(x, Y + 0.012, ZF + 1.2, 0.36, 0.004, 0.36, '#d9d1be', PARKE); K.kutu(x, Y + 0.016, ZF + 1.2, 0.16, 0.004, 0.16, '#b4594a', PARKE); }
+    for (const x of [-1.9, -1.3, -0.7, -0.1, 0.5, 1.1, 1.7, 4.05]) K.P.agac(g, x, ZF + 1.62, 0.27, '#6f9a4e');
+    for (const x of [-1.6, -0.4, 0.8]) K.P.agac(g, x, ZF + 0.92, 0.25, '#6f9a4e');
+    K.P.agac(g, 4.42, ZF + 1.0, 0.34, '#4f7a3c');
+    for (const x of [-1.25, 0.75, 2.25]) K.P.lamba(g, x, Y, ZF + 1.28, 0.8);
+    K.P.bank(g, 0.2, Y, ZF + 1.62, PI); K.P.bank(g, 1.4, Y, ZF + 1.62, PI);
+    // Hamamla kanat arasındaki ulu ağaç, arkada ve parkta ağaçlar
+    K.P.agac(g, -2.2, ZF - 1.3, 1.15, '#4f7340');
+    K.P.agac(g, -4.2, -1.3, 0.7); K.P.agac(g, -1.0, -2.4, 0.6); K.P.agac(g, 1.2, -2.45, 0.65); K.P.agac(g, 4.35, -2.3, 0.6); K.P.selvi(g, -3.3, Y, -2.3, 0.8); K.P.selvi(g, 2.2, Y, -2.4, 0.75);
+    K.P.agac(g, -1.9, 2.58, 0.5); K.P.agac(g, 4.35, 2.58, 0.48);
+    K.insan(3.32, ZF + 0.3, '#c94f3d', Y + 0.12); K.insan(2.85, ZF + 0.98, '#4d5f75'); K.insan(0.9, ZF + 1.25, '#d9b45a'); K.insan(-1.45, ZF + 1.3, '#5f7c56'); K.insan(0.02, ZF - 1.15, '#3f6c8f', yb); K.insan(-3.2, ZF + 0.62, '#b4533f');
     return K.bitir();
   };
 
